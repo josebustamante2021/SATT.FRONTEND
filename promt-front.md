@@ -1,6 +1,6 @@
 # promt-front.md — Reglas de frontend SATT (versión compacta)
 
-Resumen operativo de `promt-front..md` (prompt maestro original, 1286 líneas; consultarlo para detalle).
+Resumen operativo de `promt-front..md`, que contiene el prompt maestro actualizado.
 
 ## Rol
 Arquitecto senior Angular y UI/UX para aplicaciones institucionales: profesional, minimalista, responsive, mantenible.
@@ -10,7 +10,7 @@ SATT — Sistema de Asesoría de Tesis y Titulación (UPSJB). Módulos: Tesista,
 Estados de negocio: Pendiente, En proceso, Observado, Aprobado, Rechazado, Vencido, Anulado, Cancelado.
 
 ## Tecnología
-Angular actual, componentes standalone, TypeScript strict, Router, SCSS, signals, control flow `@if/@for/@switch`. Sin AngularJS, sin APIs obsoletas, sin NgModules nuevos.
+Angular 22, componentes standalone, TypeScript 6, Router, SCSS, signals y control flow `@if/@for/@switch`. Sin AngularJS, sin APIs obsoletas, sin NgModules nuevos. `strict` está desactivado en el proyecto actual; no introducir `any` ni ampliar esa deuda sin solicitud.
 
 ## Arquitectura
 Separación de responsabilidades, componentes pequeños y reutilizables, bajo acoplamiento, tipado fuerte. Nada de lógica en `AppComponent` ni componentes gigantes. Layout compuesto por componentes independientes: main-layout, header, sidebar, footer.
@@ -33,3 +33,12 @@ Propuesta original (referencia): `core/{layout,models}`, `shared/`, `features/<m
 
 ## Regla de los tres archivos
 Cada componente visual: `.ts` + `.html` + `.scss`. Prohibido `template:` y `styles:` inline.
+
+## Estado funcional vigente
+
+- Sesión y autorización simuladas en navegador; `SessionService` usa `satt-session` y `AccessControlService` controla rutas y menú.
+- `ProposalReviewService` es la única fuente de verdad para propuestas.
+- Persistencia local de catálogos, reglas, flujos, usuarios/perfiles, menú, notificaciones y Programa plan/Motivo acción.
+- Menús jerárquicos de hasta cinco niveles, filtros consistentes y acciones por perfil.
+- Integraciones reales con PS-CAMPUS, Turnitin y SUNEDU aún no existen.
+- No hay tests automatizados; validar cambios funcionales con `npm run build`.

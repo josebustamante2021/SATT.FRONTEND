@@ -3,7 +3,7 @@
 **Todo agente debe leer este archivo y `promt-front.md` al iniciar cada mensaje/tarea.**
 
 ## Proyecto
-- App Angular standalone en `satt-app/` (Angular 22, TypeScript, SCSS, signals). Sin backend: estado en signals, `sessionStorage` y `localStorage`.
+- App Angular standalone en `satt-app/` (Angular 22, TypeScript 6, SCSS y signals). Sin backend: estado en signals, `sessionStorage` y `localStorage`.
 - Diseño funcional: `docs/satt-review-advising-jury-design.md`. Diseño visual y reglas de frontend: `promt-front.md`.
 - Perfiles: Tesista, Docente (revisor/asesor/jurado), Escuela Profesional, CIEI, Dirección de Grados y Títulos, Administrador.
 
@@ -13,13 +13,13 @@ La estructura real NO es la `core/shared/features` de `promt-front.md`; usa esta
 - `auth/` — `session.service.ts` (sesión en `sessionStorage` `satt-session`), `profile-options.ts`.
 - `layout/` — `app-header`, `app-sidebar`, `app-notificacion`.
 - `shared/` — `app-icon.ts`, `module-page.ts`, `profile-navigation.ts`.
-- `services/` — `access-control` (perfiles, usuarios, permisos), `proposal-review` (propuestas, clave `satt-proposals`), `proposal-workflow` (flujos/etapas), `research-catalog` (líneas/áreas), `academic-structure` (facultades/sedes), `system-rules-config` (reglas/plazos).
+- `services/` — `access-control` (perfiles, usuarios, permisos), `proposal-review` (propuestas, clave `satt-proposals`), `proposal-workflow` (flujos/etapas), `research-catalog` (líneas/áreas), `academic-structure` (facultades/sedes), `system-rules-config` (reglas/plazos), `notification-center` (notificaciones y configuración local).
 - `pages/<nombre>/<nombre>.ts` — una página por ruta. Estilos globales: `src/styles.scss`.
 
 ### Rutas → página
 - Público: `/login` → `pages/login`.
 - Por perfil: `/tesista`, `/tesista-detalle`, `/expediente` → tesista; `/docentes`, `/revisiones`, `/actas` → docente; `/escuela`, `/bandeja-solicitudes` → escuela; `/ciei` → CIEI; `/grados`, `/defensa`, `/graduacion`, `/documentos` → grados y títulos; `/administrativo`, `/home`, `/inicio`, `/perfil`, `/alertas`.
-- Administración (`/configuracion/...`): `lineas-investigacion`, `areas-investigacion`, `sedes-filiales`, `sedes-locales`, `facultades`, `flujos-propuesta`, `requisitos-etapa`, `modalidades-titulacion`, `grados-programas`, `tipos-asesoria`, `plazos-sla`, `formatos-oficiales`, `reglas-negocio`, `etapas`, `menu`, `menu-perfiles`, `usuarios-perfiles`, `notificaciones`. Páginas en `pages/configuracion*`.
+- Administración (`/configuracion/...`): `lineas-investigacion`, `areas-investigacion`, `sedes-locales`, `facultades`, `flujos-propuesta`, `requisitos-etapa`, `modalidades-titulacion`, `grados-programas`, `tipos-asesoria`, `programa-plan-motivo-accion`, `plazos-sla`, `formatos-oficiales`, `reglas-negocio`, `etapas`, `menu`, `usuarios-perfiles`, `notificaciones`. Páginas en `pages/configuracion*`.
 - Dónde tocar según la tarea: menú/permisos → `access-control.service.ts` + `profile-navigation.ts`; flujo de propuestas → `proposal-review.service.ts` + `proposal-workflow.service.ts`; login/sesión → `pages/login` + `auth/session.service.ts`.
 
 ## Comandos (dentro de `satt-app/`)
@@ -37,16 +37,16 @@ La estructura real NO es la `core/shared/features` de `promt-front.md`; usa esta
 9. Verificar con `npm run build` antes de dar un cambio por terminado.
 
 ## Problemas conocidos (auditoría del `explorador`)
-Autorización solo en cliente, login sin validar contraseña, perfil maestro por id fijo, `satt-proposals` escrita por 4 módulos, `strict` desactivado, `tesista.ts` (1770 líneas), carpeta `public` inexistente en `angular.json`, sin tests.
+Autorización solo en cliente, login sin validar contraseña, perfil maestro por id fijo, persistencia local distribuida, `strict` desactivado, `tesista.ts` sigue siendo una página extensa y no hay tests automatizados.
 
-## Cambios funcionales a�adidos
-- `pages/configuracion-programa-plan/` mantiene localmente los c�digos/descripciones de Programa plan y Motivo acci�n; ruta `/configuracion/programa-plan-motivo-accion`, CRUD simulado por `localStorage` (`satt-programa-plan-motivo-accion`).
-- `services/notification-center.service.ts` es la fuente compartida del centro de notificaciones, le�do/no le�do y configuraci�n persistida localmente. El env�o de correo no est� conectado a backend.
-- `access-control.service.ts` incorpora notificaci�n por expediente como acci�n `notificar` de `/alertas`; Tesista no recibe esa acci�n. Men�s personalizados se guardan en `satt-access-menus`, acciones en `satt-access-menu-actions`, cat�logo en `satt-menu-catalog`.
-- Navegaci�n Tesista: `Inicio` usa `/tesista?section=home` y `Mis propuestas` usa `/tesista?section=propuestas` como hijo del men� de titulaci�n. El men� admite niveles anidados (m�ximo cinco) y `isMain` marca accesos principales.
-- Los formularios de usuario admiten carreras/locales m�ltiples; el correo es �nico al guardar. Los datos y permisos siguen siendo simulados en navegador hasta integrar servicios institucionales.
+## Cambios funcionales añadidos
+- `pages/configuracion-programa-plan/` mantiene localmente los códigos/descripciones de Programa plan y Motivo acción; ruta `/configuracion/programa-plan-motivo-accion`, CRUD simulado por `localStorage` (`satt-programa-plan-motivo-accion`).
+- `services/notification-center.service.ts` es la fuente compartida del centro de notificaciones, leído/no leído y configuración persistida localmente. El envío de correo no está conectado a backend.
+- `access-control.service.ts` incorpora notificación por expediente como acción `notificar` de `/alertas`; Tesista no recibe esa acción. Menús personalizados se guardan en `satt-access-menus`, acciones en `satt-access-menu-actions`, catálogo en `satt-menu-catalog`.
+- Navegación Tesista: `Inicio` usa `/tesista?section=home` y `Mis propuestas` usa `/tesista?section=propuestas` como hijo del menú de titulación. El menú admite niveles anidados (máximo cinco) y `isMain` marca accesos principales.
+- Los formularios de usuario admiten carreras/locales múltiples; el correo es único al guardar. Los datos y permisos siguen siendo simulados en navegador hasta integrar servicios institucionales.
 
-## Lineamientos a�adidos
-- Los filtros con opci�n global deben iniciar en �Todos�; filtros sin opci�n global deben iniciar en �Seleccionar� y no seleccionar autom�ticamente el primer dato.
-- En asignaciones de men�, priorizar opciones activas, b�squeda por men�/acci�n y controles compactos por secci�n.
-- Las configuraciones locales de notificaciones y cat�logos son prototipos de persistencia; no equivalen a seguridad de servidor ni a entrega real de correo.
+## Lineamientos añadidos
+- Los filtros con opción global deben iniciar en `Todos`; filtros sin opción global deben iniciar en `Seleccionar` y no seleccionar automáticamente el primer dato.
+- En asignaciones de menú, priorizar opciones activas, búsqueda por menú/acción y controles compactos por sección.
+- Las configuraciones locales de notificaciones y catálogos son prototipos de persistencia; no equivalen a seguridad de servidor ni a entrega real de correo.
