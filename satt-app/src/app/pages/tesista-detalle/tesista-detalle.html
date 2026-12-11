@@ -1,0 +1,10 @@
+<section class="profile-page">
+  <header class="welcome-row"><div><span class="eyebrow">MI CUENTA</span><h1>Perfil académico</h1><p>Información personal, condición académica y carreras vinculadas a tu cuenta.</p></div><span class="profile-role">{{ profileLabel() }}</span></header>
+  <section class="profile-hero" aria-label="Resumen del perfil"><div class="large-avatar" aria-hidden="true">{{ initials() }}</div><div class="profile-identity"><h2>{{ fullName() }}</h2><span class="active-chip"><span class="status-dot" aria-hidden="true"></span>Cuenta activa</span><p>{{ current()?.email || 'Correo institucional no registrado' }}</p></div></section>
+  <div class="profile-grid">
+    <section class="panel" aria-labelledby="personal-title"><span class="eyebrow" id="personal-title">DATOS DE LA CUENTA</span><div class="data-list"><div class="data-item"><small>Nombre y apellidos</small><strong>{{ fullName() }}</strong></div><div class="data-item"><small>Correo institucional</small><strong>{{ current()?.email || 'No registrado' }}</strong></div><div class="data-item"><small>Perfil de acceso</small><strong>{{ profileLabel() }}</strong></div></div></section>
+    <section class="panel academic-panel" aria-labelledby="academic-title"><span class="eyebrow" id="academic-title">DATOS ACADÉMICOS</span><div class="data-item career-count"><small>Carreras vinculadas</small><strong>{{ programCount() }}</strong></div>
+      @if (careers().length) { <label class="career-selector">Carrera con la que ingresas<select [value]="selectedCareer()?.id ?? ''" (change)="setCareer($event)">@for (career of careers(); track career.id) {<option [value]="career.id">{{ career.name }}</option>}</select></label><div class="current-career"><span class="career-icon" aria-hidden="true">⌘</span><div><small>CARRERA DE INGRESO</small><strong>{{ selectedCareer()?.name }}</strong><span>{{ selectedCareer()?.facultyName }}</span></div></div> } @else { <p class="empty-careers">No hay carreras vinculadas a esta cuenta. Contacta a la administración para actualizar tu perfil académico.</p> }
+    </section>
+  </div>
+</section>

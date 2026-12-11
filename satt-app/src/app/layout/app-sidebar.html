@@ -1,0 +1,65 @@
+<aside class="sidebar" [class.sidebar--collapsed]="collapsed">
+ 
+
+  <ng-template #renderItems let-items let-depth="depth">
+    <ul [class.nav-list]="depth === 0" [class.nav-sub-list]="depth > 0" [style.--nav-depth]="depth">
+      @for (item of items; track item.path + (item.queryParams?.['section'] ?? '') + item.label) {
+        <li>
+          @if (item.children?.length) {
+            <button type="button" class="nav-item nav-item--toggle" [class.is-active]="isExpanded(item)" [attr.title]="item.label" (click)="toggleItem(item)">
+              <span class="nav-item__icon"><app-icon [name]="item.icon" [size]="depth ? 16 : 19" /></span>
+              @if (!collapsed) { <span class="nav-item__label">{{ item.label }}</span><span class="nav-item__chevron" [class.is-open]="isExpanded(item)" aria-hidden="true"><app-icon name="chevron" [size]="16" /></span> }
+            </button>
+          } @else {
+            <a [routerLink]="item.path" [queryParams]="item.queryParams" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: item.path === '/' }" class="nav-item" [attr.title]="item.label">
+              <span class="nav-item__icon"><app-icon [name]="item.icon" [size]="depth ? 16 : 19" /></span>
+              @if (!collapsed) { <span class="nav-item__label">{{ item.label }}</span> }
+              @if (!collapsed && item.badge) { <span class="nav-item__badge">{{ item.badge }}</span> }
+            </a>
+          }
+          @if (!collapsed && item.children?.length && isExpanded(item)) {
+            <ng-container *ngTemplateOutlet="renderItems; context: { $implicit: item.children, depth: depth + 1 }" />
+          }
+        </li>
+      }
+    </ul>
+  </ng-template>
+
+  <nav class="nav" aria-label="Menú principal">
+    @for (section of sections; track section.title) {
+      <div class="nav-section">
+        @if (!collapsed) { 
+          <span class="nav-section__title">{{ section.title }}</span> 
+        }
+        <ng-container *ngTemplateOutlet="renderItems; context: { $implicit: section.items, depth: 0 }" />
+      </div>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    @if (!collapsed) {
+      <section class="support-box">
+        <span class="support-box__icon"><app-icon name="book" [size]="18" /></span>
+        <strong>¿Necesitas orientación?</strong>
+        <p>Consulta nuestra guía de titulación.</p>
+        <button class="support-box__link" type="button" (click)="guideOpen = !guideOpen">
+          {{ guideOpen ? 'Ocultar guía' : 'Ver guía' }} 
+          <app-icon [name]="guideOpen ? 'chevron' : 'arrow'" [size]="14" />
+        </button>
+        @if (guideOpen) {
+          <ol class="guide-steps">
+            <li>Registra tu propuesta y completa sus requisitos.</li>
+            <li>Revisa el estado y atiende las observaciones.</li>
+            <li>Continúa con asesoría, sustentación y certificación.</li>
+          </ol>
+        }
+      </section>
+    }
+    <button class="session-action" type="button" (click)="sessionAction.emit()">
+      <span class="session-action__icon"><app-icon name="logout" [size]="18" /></span>
+      @if (!collapsed) { 
+        <span>{{ isLoggedIn ? 'Cerrar sesión' : 'Iniciar sesión' }}</span> 
+      }
+    </button>
+  </div>
+</aside>

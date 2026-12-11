@@ -1,0 +1,105 @@
+
+    <div class="notificaciones">
+
+      <button
+        type="button"
+        class="notificacion-trigger"
+        aria-label="Abrir notificaciones"
+        [attr.aria-expanded]="isOpen()"
+        (click)="togglePanel()">
+
+        <span class="notificacion-icon" aria-hidden="true">??</span>
+
+        @if (unreadCount() > 0) {
+          <span class="notificacion-badge">
+            {{ unreadCount() > 99 ? '99+' : unreadCount() }}
+          </span>
+        }
+      </button>
+
+      @if (isOpen()) {
+        <section
+          class="notificacion-panel"
+          aria-label="Centro de notificaciones">
+
+          <header class="notificacion-panel__header">
+            <div>
+              <h3>Notificaciones</h3>
+              <p>{{ unreadCount() }} sin leer</p>
+            </div>
+
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Cerrar notificaciones"
+              (click)="closePanel()">
+              ×
+            </button>
+          </header>
+
+          <div class="notificacion-actions">
+            <button
+              type="button"
+              (click)="markAllAsRead()">
+              Marcar todas como leídas
+            </button>
+          </div>
+
+          @if (notificacionesEnabled()) {
+            <div class="notificacion-list">
+              @for (item of notificaciones(); track item.id) {
+                <article
+                  class="notificacion-item"
+                  [class.notificacion-item--unread]="!item.read">
+
+                  <span
+                    class="notificacion-dot"
+                    [class.notificacion-dot--warning]="item.type === 'warning'"
+                    [class.notificacion-dot--success]="item.type === 'success'">
+                  </span>
+
+                  <div class="notificacion-content">
+                    <strong>{{ item.title }}</strong>
+                    <p>{{ item.message }}</p>
+                    <small>{{ item.time }}</small>
+                  </div>
+
+                  <button type="button" class="mark-read" (click)="toggleRead(item.id)">{{ item.read ? 'Marcar como no le�da' : 'Marcar como le�da' }}</button>
+                  @if (!item.read) {
+                    <button
+                      type="button"
+                      class="mark-read"
+                      aria-label="Marcar como leída"
+                      title="Marcar como leída"
+                      (click)="markAsRead(item.id)">
+                      ✓
+                    </button>
+                  }
+                </article>
+              } @empty {
+                <p class="empty-state">
+                  No tienes notificaciones pendientes.
+                </p>
+              }
+            </div>
+          } @else {
+            <p class="empty-state">
+              Las notificaciones están desactivadas.
+            </p>
+          }
+
+          <footer class="notificacion-panel__footer">
+            @if (showSettings()) { <button type="button" (click)="openSettings()">Configuraci�n</button> }
+
+            <button
+              type="button"
+              class="view-all"
+              (click)="viewAll()">
+              Ver todas
+            </button>
+          </footer>
+
+        </section>
+      }
+    </div>
+  

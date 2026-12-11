@@ -1,0 +1,26 @@
+
+    @if (proposals.length) {
+      <section class="review-documents">
+        <h2>Documentos de revisión</h2>
+        <p>Carga el informe de revisión o genera la resolución directoral para cada propuesta aprobada.</p>
+        @for (proposal of proposals; track proposal.id) {
+          <article>
+            <div><strong>{{ proposal.title || 'Propuesta sin título' }}</strong><small>{{ proposal.modality }} · {{ proposal.reviewVerdict || 'En revisión' }}</small></div>
+            <label>Informe de revisión<input type="file" accept=".pdf,.doc,.docx" (change)="uploadReport(proposal, $event)" /></label>
+            <span>{{ documentName(proposal, 'informe-revision') || 'Pendiente' }}</span>
+            @if (isApproved(proposal)) {
+              <button type="button" (click)="generateResolution(proposal)">Generar resolución directoral</button>
+              <span>{{ documentName(proposal, 'resolucion-directoral') || 'Pendiente' }}</span>
+            }
+          </article>
+        }
+      </section>
+    } @else {
+    <app-module-page
+      title="Docentes"
+      subtitle="Asignación de revisión, asesoría y participación en sustentaciones."
+      [cards]="metrics"
+      [rows]="rows"
+    ></app-module-page>
+    }
+  

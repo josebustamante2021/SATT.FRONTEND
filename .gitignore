@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+*.log
+.DS_Store
+Thumbs.db
+
+# Accidental root-level npm artifact; the application lockfile is in satt-app/.
+/package-lock.json

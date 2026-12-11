@@ -1,0 +1,35 @@
+@if (isLoginPage()) {
+  <router-outlet></router-outlet>
+} @else {
+  <div class="app-layout">
+
+    <app-header
+      [userName]="userName()"
+      [notificacionCount]="0"
+      (toggleSidebar)="toggleSidebar()"
+      (notificacionesClick)="onNotificacionesClick()">
+    </app-header>
+
+    <div
+      class="app-body"
+      [class.sidebar-collapsed]="sidebarCollapsed()">
+
+      <app-sidebar
+        [sections]="sidebarSections()"
+        [collapsed]="sidebarCollapsed()"
+        [isLoggedIn]="isLoggedIn()"
+        (sessionAction)="endSession()">
+      </app-sidebar>
+
+      <main class="main-content">
+        <router-outlet></router-outlet>
+      </main>
+
+    </div>
+
+    <footer class="app-footer">
+      <span>© Universidad Privada San Juan Bautista 2026 · Todos los derechos reservados</span>
+    </footer>
+
+  </div>
+}

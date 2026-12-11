@@ -1,0 +1,223 @@
+:host {
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 100;
+  box-sizing: border-box;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* HEADER BASE BLANCO MINIMALISTA */
+.app-header {
+  width: 100%;
+  height: 64px;
+  min-height: 64px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  padding: 0 24px;
+
+  background: #ffffff; /* Fondo blanco limpio */
+  color: #1e293b;
+  border-bottom: 2px solid #c8102e; /* Línea delgada de acento rojo SJB */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* LADO IZQUIERDO */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.hamburger-btn {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #07558f;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.hamburger-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.brand-box {
+  display: flex;
+  align-items: center;
+  height: 100%;
+
+  .brand-logo,
+  .sjb-logo {
+    display: block;
+    height: 38px;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+
+.brand-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  border-left: 1px solid #e2e8f0;
+  padding-left: 12px;
+
+  strong {
+    color: #07558f;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-top: 2px;
+  }
+}
+
+/* LADO DERECHO */
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  flex: 1 1 auto; /* Permite espacio suficiente para el nombre largo */
+}
+
+.notification-container {
+  display: flex;
+  align-items: center;
+
+  app-notificacion {
+    display: flex;
+    align-items: center;
+  }
+
+  button {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+
+  svg, i {
+    color: #07558f !important;
+    fill: #07558f !important;
+  }
+}
+
+/* PERFIL DE USUARIO LARGO Y PLANO SOBRE BLANCO */
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: transparent; /* Sin caja ni píldora de fondo */
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+.avatar-circle {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  background: #e11d48; /* Tono rosa/rojo idéntico al círculo de la muestra */
+  color: #ffffff;
+
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.user-name-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.user-name {
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal; /* Permite mostrar el nombre entero sin cortar */
+  word-break: keep-all;
+}
+
+.dropdown-chevron {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.user-role {
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-top: 1px;
+}
+
+/* RESPONSIVO */
+@media (max-width: 900px) {
+  .brand-title span {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    padding: 0 12px;
+  }
+
+  .user-info {
+    display: none;
+  }
+}

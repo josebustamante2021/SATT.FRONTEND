@@ -1,0 +1,223 @@
+
+    <main class="rules-page">
+      <header class="page-header">
+        <div>
+          <span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span>
+          <h1>{{ pageTitle() }}</h1>
+          <p>{{ pageDescription() }}</p>
+        </div>
+      </header>
+
+      <section class="catalog-card">
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <label class="search-box">
+            <span>Buscar</span>
+            <input
+              type="text"
+              placeholder="Buscar por código, nombre o descripción..."
+              [value]="searchQuery()"
+              (input)="setSearchQuery($event)"
+            />
+          </label>
+          <span class="count-tag">{{ recordCount() }} registros</span>
+        </div>
+
+        <!-- Tabla Grados Académicos -->
+        @if (mode() === 'degrees') {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Grado / Programa</th>
+                  <th>Nivel</th>
+                  <th>¿Sustenta?</th>
+                  <th>Idiomas Requeridos</th>
+                  <th>Modalidades Permitidas</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredDegrees(); track item.id) {
+                  <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td><span class="level-chip">{{ item.level }}</span></td>
+                    <td>
+                      <span class="badge" [class.badge--success]="item.requiresDefense" [class.badge--info]="!item.requiresDefense">
+                        {{ item.requiresDefense ? 'Sí sustenta' : 'No sustenta' }}
+                      </span>
+                    </td>
+                    <td>{{ item.requiredForeignLanguages }} idioma(s)</td>
+                    <td>
+                      <div class="tag-group">
+                        @for (m of item.allowedModalities; track m) {
+                          <span class="sub-tag">{{ m }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge" [class.badge--success]="item.active" [class.badge--off]="!item.active">
+                        {{ item.active ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- Tabla Tipos de Asesoría -->
+        @if (mode() === 'advising') {
+          <div class="advising-actions"><button type="button" class="btn-primary" (click)="openAdvising()">Crear</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo de Asesoría</th>
+                  <th>Vigencia Reglamentaria</th>
+                  <th>Programa plan</th>
+                  <th>Motivo acción</th>
+                  <th>Frecuencia</th>
+                  <th>Código de ítem</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredAdvising(); track item.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ item.name }}</strong>
+                      <small class="sub-info">{{ item.description }}</small>
+                    </td>
+                    <td><strong>{{ item.durationMonths }} meses</strong></td>
+                    <td><span class="level-chip">{{ (item.programPlans ?? []).join(', ') || 'Sin asignar' }}</span></td>
+                    <td><span class="level-chip">{{ item.conditionRequired }}</span></td>
+                    <td>
+                      <span class="badge" [class.badge--warning]="item.singleUseOnly" [class.badge--info]="!item.singleUseOnly">
+                        {{ item.singleUseOnly ? 'Por única vez' : 'Renovable' }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="format-code">{{ item.itemCode ?? '—' }}</span>
+                    </td>
+                    <td><button type="button" (click)="openAdvising(item)">Modificar</button><button type="button" (click)="annulAdvising(item.id)">Anular</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (advisingFormOpen()) { <div class="modal-backdrop" (click)="advisingFormOpen.set(false)"><form class="advising-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="saveAdvising($event)"><h2>{{ editingAdvisingId() ? 'Modificar tipo de asesoría' : 'Nuevo tipo de asesoría' }}</h2><label>Tipo de asesoría<input required [value]="advisingDraft().name" (input)="setAdvisingField('name',$event)" /></label><label>Código de ítem (número)<input type="text" inputmode="numeric" pattern="[0-9]+" required [value]="advisingDraft().itemCode ?? ''" (input)="setAdvisingField('itemCode',$event)" /></label><label>Programa plan<input [value]="(advisingDraft().programPlans ?? []).join(', ')" (input)="setProgramPlans($event)" placeholder="Filtrar/seleccionar varios separados por coma" /></label><label>Motivo acción<input required [value]="advisingDraft().conditionRequired" (input)="setAdvisingField('conditionRequired',$event)" /></label><label>Vigencia (meses)<input type="number" min="1" [value]="advisingDraft().durationMonths" (input)="setAdvisingField('durationMonths',$event)" /></label><label>Descripción<textarea [value]="advisingDraft().description" (input)="setAdvisingField('description',$event)"></textarea></label><footer><button type="button" (click)="advisingFormOpen.set(false)">Cancelar</button><button class="btn-primary" type="submit">Guardar</button></footer></form></div> }
+
+        <!-- Tabla Plazos y SLAs -->
+        @if (mode() === 'slas') {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Etapa / Trámite</th>
+                  <th>Acción Evaluada</th>
+                  <th>Plazo Máximo</th>
+                  <th>Regla de Bloqueo</th>
+                  <th>Autorizador de Desbloqueo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredSlas(); track item.id) {
+                  <tr>
+                    <td><strong>{{ item.stageName }}</strong></td>
+                    <td>
+                      <span>{{ item.actionName }}</span>
+                      <small class="sub-info">{{ item.description }}</small>
+                    </td>
+                    <td>
+                      <span class="sla-chip">{{ item.limitDays }} días {{ item.daysType }}</span>
+                    </td>
+                    <td>
+                      <span class="badge" [class.badge--danger]="item.autoBlockOnExpire" [class.badge--info]="!item.autoBlockOnExpire">
+                        {{ item.autoBlockOnExpire ? 'Bloqueo automático' : 'Notificación' }}
+                      </span>
+                    </td>
+                    <td>
+                      <strong class="authorizer-name">{{ item.unlockAuthorizer }}</strong>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- Tabla Formatos Oficiales GYT / INV -->
+        @if (mode() === 'formats') {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Nombre del Formato Institucional</th>
+                  <th>Etapa</th>
+                  <th>Rol Emisor / Responsable</th>
+                  <th>Obligatoriedad</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredFormats(); track item.code) {
+                  <tr>
+                    <td><strong class="format-code">{{ item.code }}</strong></td>
+                    <td>
+                      <strong>{{ item.name }}</strong>
+                      <small class="sub-info">{{ item.description }}</small>
+                    </td>
+                    <td><span class="level-chip">{{ item.process }}</span></td>
+                    <td>{{ item.issuerRole }}</td>
+                    <td>
+                      <span class="badge" [class.badge--danger]="item.mandatory" [class.badge--off]="!item.mandatory">
+                        {{ item.mandatory ? 'Obligatorio' : 'Opcional / Condicional' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- Tabla Políticas e Incompatibilidades Docentes -->
+        @if (mode() === 'policies') {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Regla / Política Institucional</th>
+                  <th>Condición Aprobada</th>
+                  <th>Descripción y Justificación</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of filteredPolicies(); track item.id) {
+                  <tr>
+                    <td><strong>{{ item.ruleTitle }}</strong></td>
+                    <td>
+                      <span class="badge" [class.badge--success]="item.allowed" [class.badge--danger]="!item.allowed">
+                        {{ item.allowed ? 'PERMITIDO' : 'PROHIBIDO' }}
+                      </span>
+                    </td>
+                    <td>{{ item.ruleDescription }}</td>
+                    <td>
+                      <button type="button" class="btn-toggle" (click)="togglePolicy(item.id)">
+                        Cambiar a {{ item.allowed ? 'Prohibir' : 'Permitir' }}
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </main>
+  

@@ -1,0 +1,207 @@
+
+    :host {
+      display: inline-flex;
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .notificaciones {
+      position: relative;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .notificacion-trigger {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      color: #374151;
+    }
+
+    .notificacion-trigger:hover,
+    .icon-button:hover {
+      background: #f3f4f6;
+    }
+
+    .notificacion-icon {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .notificacion-badge {
+      position: absolute;
+      top: 0;
+      right: -2px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid white;
+      border-radius: 999px;
+      background: #dc2626;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .notificacion-panel {
+      position: absolute;
+      z-index: 1000;
+      top: calc(100% + 12px);
+      right: 0;
+      width: min(370px, calc(100vw - 24px));
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      background: white;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, .16);
+      color: #374151;
+    }
+
+    .notificacion-panel__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .notificacion-panel__header h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: #53565a;
+    }
+
+    .notificacion-panel__header p {
+      margin: 5px 0 0;
+      font-size: .75rem;
+      color: #6b7280;
+    }
+
+    .icon-button {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 1.4rem;
+    }
+
+    .notificacion-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding: 8px 14px;
+    }
+
+    .notificacion-actions button,
+    .notificacion-panel__footer button {
+      border: 0;
+      background: transparent;
+      color: #005078;
+      font-size: .76rem;
+      font-weight: 600;
+    }
+
+    .notificacion-list {
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .notificacion-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 13px 14px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .notificacion-item--unread {
+      background: #f8fbff;
+    }
+
+    .notificacion-dot {
+      flex: 0 0 9px;
+      width: 9px;
+      height: 9px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: #2563eb;
+    }
+
+    .notificacion-dot--warning {
+      background: #d97706;
+    }
+
+    .notificacion-dot--success {
+      background: #16a34a;
+    }
+
+    .notificacion-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notificacion-content strong {
+      display: block;
+      font-size: .82rem;
+      color: #374151;
+    }
+
+    .notificacion-content p {
+      margin: 4px 0;
+      font-size: .76rem;
+      line-height: 1.45;
+      color: #6b7280;
+    }
+
+    .notificacion-content small {
+      font-size: .68rem;
+      color: #9ca3af;
+    }
+
+    .mark-read {
+      border: 0;
+      background: transparent;
+      color: #15803d;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      padding: 20px 16px;
+      text-align: center;
+      color: #6b7280;
+      font-size: .82rem;
+    }
+
+    .notificacion-panel__footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-top: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+
+    .notificacion-panel__footer .view-all {
+      color: #b41e3c;
+    }
+
+    @media (max-width: 420px) {
+      .notificacion-panel {
+        position: fixed;
+        top: 72px;
+        right: 12px;
+      }
+    }
+  

@@ -1,0 +1,32 @@
+
+    <main class="page">
+      <header class="heading"><div><span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span><h1>Sedes, filiales y locales</h1><p>Organiza las sedes o filiales y los locales relacionados que utilizan los módulos del sistema.</p></div></header>
+      <section class="panel">
+        <nav class="tabs"><button type="button" [class.selected]="tab() === 'branches'" (click)="setTab('branches')">Sedes / Filiales <span>{{ catalog.branches().length }}</span></button><button type="button" [class.selected]="tab() === 'locals'" (click)="setTab('locals')">Locales <span>{{ catalog.campuses().length }}</span></button></nav>
+        <header class="toolbar"><label>Buscar<input type="search" [value]="query()" (input)="query.set(value($event))" [placeholder]="tab() === 'branches' ? 'Código o nombre de sede/filial' : 'Código, local o sede/filial'" /></label><label>Estado<select [value]="stateFilter()" (change)="stateFilter.set(value($event))"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label><button class="primary" type="button" (click)="openCreate()">＋ {{ tab() === 'branches' ? 'Nueva sede / filial' : 'Nuevo local' }}</button></header>
+        @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
+        <div class="table-wrap">
+          @if (tab() === 'branches') {
+            <table><thead><tr><th>Código</th><th>Sede / Filial</th><th>Locales</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+              @for (branch of filteredBranches(); track branch.id) { <tr><td class="code">{{ branch.code }}</td><td><strong>{{ branch.name }}</strong></td><td>{{ localCount(branch) }}</td><td><span class="badge" [class.off]="!branch.active">{{ branch.active ? 'Activo' : 'Inactivo' }}</span></td><td class="actions"><button class="soft" type="button" (click)="editBranch(branch)">Editar</button><button class="soft" type="button" (click)="toggleBranch(branch)">{{ branch.active ? 'Inactivar' : 'Activar' }}</button><button class="danger" type="button" (click)="deleteBranch(branch)">Eliminar</button></td></tr> }
+              @empty { <tr><td colspan="5" class="empty">No hay sedes o filiales para los filtros seleccionados.</td></tr> }
+            </tbody></table>
+          } @else {
+            <table><thead><tr><th>Código</th><th>Local</th><th>Sede / Filial</th><th>Áreas asociadas</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+              @for (local of filteredLocals(); track local.id) { <tr><td class="code">{{ local.code || '—' }}</td><td><strong>{{ local.name }}</strong></td><td>{{ local.branch }}</td><td>{{ local.areas.length }}</td><td><span class="badge" [class.off]="!local.active || !catalog.branchIsActive(local)">{{ !local.active || !catalog.branchIsActive(local) ? 'Inactivo' : 'Activo' }}</span></td><td class="actions"><button class="soft" type="button" (click)="editLocal(local)">Editar</button><button class="soft" type="button" (click)="toggleLocal(local)">{{ local.active ? 'Inactivar' : 'Activar' }}</button><button class="danger" type="button" (click)="deleteLocal(local)">Eliminar</button></td></tr> }
+              @empty { <tr><td colspan="6" class="empty">No hay locales para los filtros seleccionados.</td></tr> }
+            </tbody></table>
+          }
+        </div>
+      </section>
+      @if (formOpen()) { <div class="backdrop" (click)="closeForm()"><section class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">MANTENIMIENTO DE LOCALES</span><h2>{{ editId() ? 'Editar' : 'Nuevo' }} {{ tab() === 'branches' ? 'sede / filial' : 'local' }}</h2></div><button type="button" class="close" (click)="closeForm()" aria-label="Cerrar">×</button></header>
+        <form (submit)="save($event)">
+          @if (tab() === 'branches') { <label>Código<input [value]="code()" (input)="code.set(value($event))" required maxlength="30" placeholder="SEDE-001" /></label><label>Nombre de sede / filial<input [value]="name()" (input)="name.set(value($event))" required maxlength="120" /></label> }
+          @else { <label>Sede / Filial<select [value]="branchId()" (change)="branchId.set(value($event))" required>@for (branch of selectableBranches(); track branch.id) {<option [value]="branch.id">{{ branch.name }}{{ branch.active ? '' : ' · Inactiva' }}</option>}</select></label><label>Código del local<input type="text" [value]="code()" (input)="code.set(value($event))" required maxlength="30" placeholder="LOCAL-001" /></label><label>Local<input type="text" [value]="name()" (input)="name.set(value($event))" required maxlength="120" placeholder="Nombre del local" /></label> }
+          <label class="check"><input type="checkbox" [checked]="active()" (change)="active.set(checked($event))" /> Registro activo</label>
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <footer><button type="button" class="secondary" (click)="closeForm()">Cancelar</button><button class="primary" type="submit">Guardar</button></footer>
+        </form>
+      </section></div> }
+    </main>
+  

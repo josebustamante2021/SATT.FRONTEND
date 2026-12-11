@@ -1,0 +1,52 @@
+
+    <main class="menu-page">
+      <section class="panel">
+        <header class="heading">
+          <div><span class="eyebrow">CONFIGURACIÓN</span><h1>Menús</h1><p>Catálogo de navegación del sistema, con estructura de menús y submenús.</p></div>
+          <button class="primary" type="button" (click)="openCreate()">Registrar menú</button>
+        </header>
+        <div class="filters">
+          <label>Buscar<input type="search" [value]="search()" (input)="search.set(inputValue($event))" placeholder="Nombre, ruta o ícono" /></label>
+          <label>Estado<select [value]="stateFilter()" (change)="stateFilter.set(inputValue($event))"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label>
+          <label>Ubicación<select [value]="locationFilter()" (change)="locationFilter.set(inputValue($event))"><option value="all">Todas</option><option value="sidebar">Barra lateral</option><option value="topbar">Menú superior</option><option value="settings">Configuraciones</option></select></label>          <label>Tipo<select [value]="typeFilter()" (change)="typeFilter.set(inputValue($event))"><option value="all">Todos</option><option value="main">Men� principal</option><option value="submenu">Submen�</option></select></label>
+          <label>Nivel<select [value]="levelFilter()" (change)="levelFilter.set(inputValue($event))"><option value="all">Todos los niveles</option>@for (level of [1,2,3,4,5]; track level) { <option [value]="level">Nivel {{ level }}</option> }</select></label>
+          <label>Sección<select [value]="sectionFilter()" (change)="sectionFilter.set(inputValue($event))"><option value="all">Todas las secciones</option>@for (section of sections(); track section) { <option [value]="section">{{ section }}</option> }</select></label>
+        </div>
+        @if (error()) { <p class="error global-error" role="alert">{{ error() }}</p> }
+        @if (formOpen()) {
+          <div class="modal-backdrop" (click)="closeForm()"><form class="editor" role="dialog" aria-modal="true" aria-labelledby="menu-form-title" (click)="$event.stopPropagation()" (submit)="save($event)">
+            <div class="editor-heading"><div><span class="eyebrow">{{ draft().id ? 'EDICIÓN' : 'NUEVO REGISTRO' }}</span><h2 id="menu-form-title">{{ draft().id ? 'Modificar menú o submenú' : 'Registrar menú o submenú' }}</h2></div><button type="button" class="quiet" (click)="closeForm()">Cerrar</button></div>
+            <div class="form-grid">
+              <label>Nombre<input required maxlength="100" [value]="draft().label" (input)="setField('label',$event)" /></label>
+              <label>Tipo<select [value]="draft().parentPath" (change)="setParent($event)"><option value="">Men� principal</option>@for (parent of parentOptions(); track parent.id) {<option [value]="parent.id">Submen� de {{ parent.item.label }} � nivel {{ depth(parent) }}</option>}</select></label>
+              <label>Nivel del men�<input type="number" [value]="draft().parentPath ? depth(entries().find(entry => entry.id === draft().parentPath)!) + 1 : 1" readonly /></label>
+              <label>Ubicaci�n<select [value]="draft().location" (change)="setField('location',$event)"><option value="sidebar">Barra lateral</option><option value="settings">Configuraciones</option></select></label>
+              <label>Secci�n<input required maxlength="80" [value]="draft().sectionTitle" (input)="setField('sectionTitle',$event)" placeholder="ADMINISTRACI�N" /></label>
+              <label class="wide">Ruta<input required [value]="draft().path" (input)="setField('path',$event)" placeholder="/configuracion/menu" /><small>Se normaliza con una barra inicial y sin barras consecutivas.</small></label>              <label class="wide">Parámetros de consulta<input [value]="draft().queryParams" (input)="setField('queryParams',$event)" placeholder="section=propuestas" /><small>Opcional. Escríbelos como clave=valor, sin el signo ?.</small></label>
+              <label>Ícono<select [value]="draft().icon" (change)="setField('icon',$event)">@for (icon of icons; track icon) {<option [value]="icon">{{ icon }}</option>}</select></label>
+              <div class="icon-preview"><app-icon [name]="draft().icon" [size]="24" /><span>Vista previa · {{ draft().icon }}</span></div>
+              <label>Orden<input type="number" min="0" step="1" required [value]="draft().order" (input)="setOrder($event)" /></label>
+              <label class="check"><input type="checkbox" [checked]="draft().active" (change)="setActive($event)" /> Activo</label>
+              <label class="check"><input type="checkbox" [checked]="draft().isMain" (change)="setMain($event)" /> Marcar como menú principal (inicio)</label>
+            </div>
+            <footer><button type="button" class="secondary" (click)="closeForm()">Cancelar</button><button class="primary" type="submit">Guardar</button></footer>
+          </form></div>
+        }
+        <div class="table-wrap"><table>
+          <thead><tr><th>Menú / submenú</th><th>Ruta</th><th>Ubicación</th><th>Orden</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            @for (entry of filteredEntries(); track entry.id) {
+              <tr [class.child-row]="!!entry.parentPath">
+                <td><div class="entry-name" [style.padding-left.rem]="(depth(entry) - 1) * 1.1"><app-icon [name]="entry.item.icon" [size]="19" /><div><strong>{{ entry.item.label }} @if (entry.item.isMain) { <span class="main-badge">Inicio</span> }</strong><small>{{ entry.parentPath ? 'Submenú · nivel ' + depth(entry) : 'Menú principal' }} · {{ entry.sectionTitle }} · {{ entry.item.icon }}</small></div></div></td>
+                <td><code>{{ menuPath(entry) }}</code></td><td><span class="location">{{ locationLabel(entry.location) }}</span></td><td>{{ entry.order }}</td>
+                <td><span class="badge" [class.off]="entry.effectiveActive === false">{{ entry.effectiveActive === false ? 'Inactivo' : 'Activo' }}</span></td>
+                <td class="actions"><button type="button" class="text-button" (click)="edit(entry)">Editar</button><button type="button" class="text-button" [disabled]="isParentInactive(entry)" (click)="toggle(entry)">{{ isParentInactive(entry) ? 'Padre inactivo' : entry.item.active === false ? 'Activar' : 'Inactivar' }}</button><button type="button" class="danger" (click)="remove(entry)">Eliminar</button></td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="empty">No hay opciones para estos filtros.</td></tr> }
+          </tbody>
+        </table></div>
+        <p class="footnote">Las opciones activas se reflejan en la asignación de Menú y Acciones de cada perfil. Si un registro tiene submenús o está asignado, desactívalo en lugar de eliminarlo.</p>
+      </section>
+    </main>
+    @if (pendingDelete(); as entry) { <div class="modal-backdrop confirm-layer" (click)="cancelDelete()"><section class="delete-confirm" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()"><span class="delete-icon">!</span><h2>Eliminar “{{ entry.item.label }}”</h2><p>Esta opción dejará de estar disponible en la navegación. Si tiene submenús o está asignada, el sistema conservará el registro.</p>@if (error()) { <p class="error" role="alert">{{ error() }}</p> }<footer><button type="button" class="quiet" (click)="cancelDelete()">Cancelar</button><button type="button" class="danger-confirm" (click)="confirmDelete()">Eliminar menú</button></footer></section></div> }
+  

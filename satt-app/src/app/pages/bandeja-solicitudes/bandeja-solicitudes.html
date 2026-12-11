@@ -1,0 +1,31 @@
+
+    <main class="inbox-page">
+      <header class="inbox-intro"><div><span class="eyebrow">GESTIÓN ACADÉMICA</span><h1>Bandeja de solicitudes</h1><p>Revisa las propuestas recibidas, sus requisitos y el avance de cada tesista.</p></div><span class="inbox-total">{{ filteredRequests().length }} solicitudes</span></header>
+      <section class="inbox-filters"><label class="search-field"><span aria-hidden="true">⌕</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="Buscar por tesista, propuesta o modalidad" aria-label="Buscar solicitudes" /></label><label><span>Etapa</span><select [value]="stageFilter()" (change)="setStageFilter($event)"><option value="todas">Todas las etapas</option>@for (stage of workflow.stages(); track stage.id) { <option [value]="stage.id">{{ stage.name }}</option> }</select></label><label><span>Estado</span><select [value]="statusFilter()" (change)="setStatusFilter($event)"><option value="todas">Todos</option><option value="observado">Con observaciones</option><option value="revision">En revisión</option><option value="pendiente">Pendiente</option><option value="completado">Completado</option></select></label></section>
+      <section class="request-list">
+        @for (request of filteredRequests(); track request.id) {
+          <article class="request-card" [class.request-card--expanded]="expandedId() === request.id">
+            <button class="request-summary" type="button" (click)="toggleDetails(request.id)" [attr.aria-expanded]="expandedId() === request.id">
+              <span class="request-avatar">{{ ownerName(request).charAt(0).toUpperCase() }}</span>
+              <span class="request-primary"><strong>{{ request.title || 'Propuesta sin título' }}</strong><small>{{ ownerName(request) }} · {{ request.modality || 'Modalidad pendiente' }}</small></span>
+              <span class="request-stage"><small>ETAPA ACTUAL</small><strong>{{ stageName(request) }}</strong></span>
+              <span class="request-status" [class.request-status--warning]="isObserved(request)" [class.request-status--success]="request.completed">{{ request.status }}</span>
+              <span class="request-chevron" [class.request-chevron--open]="expandedId() === request.id" aria-hidden="true">⌄</span>
+            </button>
+            @if (expandedId() === request.id) {
+              <div class="request-detail">
+                <div class="detail-facts"><div><small>Tesista</small><strong>{{ ownerName(request) }}</strong></div><div><small>Modalidad</small><strong>{{ request.modality || 'Pendiente' }}</strong></div><div><small>Última actualización</small><strong>{{ request.updated }}</strong></div><div><small>Etapa</small><strong>{{ stageName(request) }}</strong></div></div>
+                @if (request.reviewObservation) { <aside class="observation-note"><strong>Observaciones registradas</strong><p>{{ request.reviewObservation }}</p></aside> }
+                <section class="checklist"><header><div><span class="eyebrow">REVISIÓN DOCUMENTAL</span><h2>Requisitos de {{ stageName(request) }}</h2></div><span>{{ uploadedCount(request) }} / {{ currentDocuments(request).length }} cargados</span></header>
+                  @for (document of currentDocuments(request); track document.id) {
+                    <div class="checklist-row"><span class="checklist-mark" [class.checklist-mark--done]="!!document.fileName">{{ document.fileName ? '✓' : '!' }}</span><span class="checklist-name"><strong>{{ document.title }}</strong><small>{{ document.required === false ? 'Opcional' : 'Obligatorio' }}</small></span>@if (document.fileName) { <a class="document-link" [href]="document.dataUrl || latestVersion(document)?.dataUrl || null" [attr.download]="document.fileName" target="_blank">{{ document.fileName }} · Ver</a> } @else { <span class="missing-file">Pendiente</span> }</div>
+                  } @empty { <p class="no-requirements">No hay requisitos documentales configurados para esta etapa.</p> }
+                </section>
+                <footer class="request-actions"><span>El avance se registra al aprobar la etapa actual.</span><button type="button" class="approve-button" [disabled]="!canApprove(request) || request.completed" (click)="approveCurrentStage(request)">{{ request.completed ? 'Proceso completado' : 'Aprobar etapa y continuar' }}</button></footer>
+              </div>
+            }
+          </article>
+        } @empty { <div class="empty-inbox"><span aria-hidden="true">▤</span><strong>{{ requests().length ? 'No hay solicitudes con estos filtros' : 'Aún no hay solicitudes registradas' }}</strong><p>{{ requests().length ? 'Prueba con otros criterios de búsqueda.' : 'Las propuestas enviadas por los tesistas aparecerán aquí.' }}</p></div> }
+      </section>
+    </main>
+  

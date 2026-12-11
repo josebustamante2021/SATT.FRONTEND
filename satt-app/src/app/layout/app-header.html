@@ -1,0 +1,46 @@
+<header class="app-header">
+  <!-- Lado izquierdo: menú, logo y nombre del sistema -->
+  <div class="header-left">
+    <button
+      type="button"
+      class="hamburger-btn"
+      (click)="toggleSidebar.emit()"
+      aria-label="Abrir o cerrar menú"
+    >
+      <span class="hamburger-icon">☰</span>
+    </button>
+    
+    <div class="brand-box">
+      <img
+        src="/upsjb-logo.png"
+        alt="Logo UPSJB"
+        class="brand-logo"
+      />
+    </div>
+
+    <div class="brand-title">
+      <strong>SATT</strong>
+      <span>SISTEMA DE ASESORÍA DE TESIS Y TITULACIÓN</span>
+    </div>
+  </div>
+
+  <!-- Lado derecho: notificaciones y usuario -->
+  <div class="header-right">
+    <app-notificacion
+      (notificacionesClick)="onNotificacionesClick()">
+    </app-notificacion>
+
+    @if (userName) {
+      <div class="user-profile">
+        <div class="avatar-circle" aria-hidden="true">
+          {{ userInitial }}
+        </div>
+
+        <div class="user-info">
+          <span class="user-name">{{ userName }}</span>
+          <span class="user-role">Usuario</span>
+        </div>
+      </div>
+    }
+  </div>
+</header>

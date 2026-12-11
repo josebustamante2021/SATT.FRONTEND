@@ -1,0 +1,84 @@
+
+    <main class="formats-page">
+      <header class="page-header">
+        <div>
+          <span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span>
+          <h1>Formatos oficiales</h1>
+          <p>Administra los formatos institucionales y su plantilla para emisión automática.</p>
+        </div>
+      </header>
+
+      <section class="catalog-card">
+        <div class="toolbar">
+          <label class="search-box">
+            <span>Buscar</span>
+            <input type="search" [value]="searchQuery()" (input)="setSearch($event)" placeholder="Código, nombre o descripción" />
+          </label>
+          <span class="count-tag">{{ filteredFormats().length }} formatos</span>
+          <button type="button" class="primary" (click)="openCreate()">Crear nuevo formato</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Código</th><th>Formato institucional</th><th>Etapa</th><th>Responsable</th><th>Obligatoriedad</th><th>Emisión automática</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              @for (item of filteredFormats(); track item.code) {
+                <tr>
+                  <td><strong class="format-code">{{ item.code }}</strong></td>
+                  <td><strong>{{ item.name }}</strong><small>{{ item.description }}</small></td>
+                  <td>{{ item.process }}</td>
+                  <td>{{ item.issuerRole }}</td>
+                  <td><span class="badge" [class.badge--required]="requirement(item) === 'Obligatorio'">{{ requirement(item) }}</span></td>
+                  <td><button class="link-button" type="button" (click)="openDetails(item)">{{ item.autoEmission && item.templateFileName ? 'Plantilla configurada' : 'Configurar plantilla' }}</button></td>
+                  <td><span class="status" [class.status--inactive]="!item.active">{{ item.active ? 'Activo' : 'Anulado' }}</span></td>
+                  <td class="actions"><button type="button" (click)="openEdit(item)" [disabled]="!item.active">Editar</button><button type="button" (click)="annul(item)" [disabled]="!item.active">Anular</button><button type="button" (click)="openDetails(item)">Ver detalles</button></td>
+                </tr>
+              } @empty {
+                <tr><td class="empty" colspan="9">No hay formatos que coincidan con la búsqueda.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (formOpen()) {
+        <div class="backdrop" (click)="closeForm()">
+          <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="form-title" (click)="$event.stopPropagation()">
+            <header class="dialog-header"><div><span class="eyebrow">FORMATOS OFICIALES</span><h2 id="form-title">{{ editingCode() ? 'Editar formato' : 'Crear formato' }}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="closeForm()">×</button></header>
+            <form (submit)="$event.preventDefault(); save()">
+              <div class="form-grid">
+                <label>Código del formato<input [value]="draft().code" (input)="setField('code',$event)" required maxlength="40" /></label>
+                <label>Nombre del formato institucional<input [value]="draft().name" (input)="setField('name',$event)" required maxlength="180" /></label>
+                <label>Etapa<select [value]="draft().process" (change)="setField('process',$event)" required><option value="">Seleccionar etapa</option>@for (option of processOptions(); track option) {<option [value]="option">{{ option }}</option>}</select></label>
+                <label>Facultad<select [value]="draft().faculty || ''" (change)="setField('faculty',$event)" required><option value="">Seleccionar facultad</option>@for (faculty of facultyOptions(); track faculty) {<option [value]="faculty">{{ faculty }}</option>}</select></label>
+                <label>Rol emisor / responsable<input [value]="draft().issuerRole" (input)="setField('issuerRole',$event)" required maxlength="120" /></label>
+                <label>Obligatoriedad<select [value]="draft().requiredness || (draft().mandatory ? 'Obligatorio' : 'Opcional')" (change)="setField('requiredness',$event)" required><option>Obligatorio</option><option>Opcional</option><option>Condicional</option></select></label>
+                <label class="full">Descripción / regla breve<textarea [value]="draft().description" (input)="setField('description',$event)" rows="3" required maxlength="1000"></textarea></label>
+              </div>
+
+              <fieldset class="template-panel">
+                <legend>Plantilla para Emisión Automática</legend>
+                <label class="check"><input type="checkbox" [checked]="draft().autoEmission || false" (change)="setField('autoEmission',$event)" /> Habilitar emisión automática del sistema</label>
+                <label>Plantilla base<input type="file" (change)="selectTemplate($event)" /></label>
+                <small>{{ draft().templateFileName ? 'Plantilla asociada: ' + draft().templateFileName : 'No hay una plantilla base asociada.' }}</small>
+                <label>Cómo se insertan o completan los datos automáticamente<textarea [value]="draft().templateInstructions || ''" (input)="setField('templateInstructions',$event)" rows="4" placeholder="Describe el mapeo de datos que completará el sistema."></textarea></label>
+              </fieldset>
+
+              @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+              <footer class="form-actions"><button type="button" class="secondary" (click)="closeForm()">Cancelar</button><button type="submit" class="primary">{{ editingCode() ? 'Guardar cambios' : 'Crear formato' }}</button></footer>
+            </form>
+          </section>
+        </div>
+      }
+
+      @if (details(); as item) {
+        <div class="backdrop" (click)="details.set(null)">
+          <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+            <header class="dialog-header"><div><span class="eyebrow">DETALLE DEL FORMATO</span><h2 id="details-title">{{ item.code }} · {{ item.name }}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="details.set(null)">×</button></header>
+            <div class="details-content"><p><strong>Descripción:</strong> {{ item.description || 'Sin descripción' }}</p><p><strong>Proceso asociado:</strong> {{ item.process }}</p><p><strong>Facultad:</strong> {{ item.faculty || 'Sin facultad asociada' }}</p><p><strong>Rol responsable:</strong> {{ item.issuerRole }}</p><p><strong>Obligatoriedad:</strong> {{ requirement(item) }}</p><p><strong>Emisión automática:</strong> {{ item.autoEmission ? 'Habilitada' : 'No habilitada' }}</p><p><strong>Plantilla base:</strong> {{ item.templateFileName || 'Sin plantilla' }}</p><p><strong>Mapeo de datos:</strong> {{ item.templateInstructions || 'Sin instrucciones' }}</p><h3>Historial</h3>@for (entry of historyFor(item.code); track $index) {<p>{{ entry.date | date:'short' }} · {{ entry.action }} · {{ entry.detail }}</p>} @empty {<p>Sin cambios registrados.</p>}</div>
+            <footer class="form-actions"><button type="button" class="secondary" (click)="details.set(null)">Cerrar</button></footer>
+          </section>
+        </div>
+      }
+    </main>
+  

@@ -1,0 +1,1069 @@
+:host { 
+  display: block; 
+  min-height: 100vh; 
+}
+
+/* ========================================================= PÁGINA PRINCIPAL ========================================================= */
+
+.login-page { 
+  min-height: 100vh;
+  display: flex; 
+  flex-direction: column;
+  background: radial-gradient( circle at 5% 10%, rgba(0, 63, 125, 0.055), transparent 28% ), 
+              radial-gradient( circle at 95% 90%, rgba(255, 10, 65, 0.035), transparent 25% ), 
+              #f6f8fa;
+  color: #263238;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; 
+}
+
+/* ========================================================= HEADER CON LOGO AMPLIA PRESENCIA ========================================================= */
+
+.topbar { 
+  height: 90px; /* Aumentado para dar aire al logo */
+  display: flex; 
+  align-items: center;
+  padding: 0 clamp(20px, 6vw, 90px);
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid rgba(225, 231, 235, 0.9);
+  backdrop-filter: blur(14px);
+  position: relative;
+  z-index: 10; 
+}
+
+/* ========================================================= MARCA ========================================================= */
+
+.brand { 
+  display: flex; 
+  align-items: center;
+  gap: 16px; 
+}
+
+/* LOGO AGRANDADO Y DESTACADO */
+.brand-logo { 
+  width: auto; 
+  height: 58px; /* Incrementado para resaltar en el inicio de sesión */
+  display: flex; 
+  align-items: center; 
+  justify-content: center;
+  flex-shrink: 0; 
+
+  img { 
+    width: auto; 
+    height: 100%;
+    max-height: 58px;
+    max-width: 240px; /* Soporta formatos horizontales de logo */
+    object-fit: contain; 
+  }
+}
+
+.brand-info { 
+  display: flex; 
+  flex-direction: column;
+  gap: 2px; 
+  border-left: 2px solid #e1e7eb;
+  padding-left: 14px;
+}
+
+.brand-info strong { 
+  color: #07558f;
+  font-size: 18px; 
+  font-weight: 800;
+  letter-spacing: -0.025em; 
+  line-height: 1.1;
+}
+
+.brand-info span { 
+  color: #64727a;
+  font-size: 11px; 
+  font-weight: 500; 
+}
+
+.brand-info::after { 
+  content: "";
+  width: 34px; 
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: #ff0a41; 
+}
+
+/* ========================================================= CONTENIDO ========================================================= */
+
+.login-content { 
+  width: min(1180px, 92%);
+  margin: auto;
+  padding: 58px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(420px, 0.95fr);
+  gap: 70px;
+  align-items: center;
+  box-sizing: border-box; 
+}
+
+/* ========================================================= PANEL DE BIENVENIDA ========================================================= */
+
+.welcome-panel { 
+  min-height: 570px;
+  display: flex; 
+  flex-direction: column; 
+  justify-content: space-between;
+  padding: clamp(42px, 5vw, 58px);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 24px;
+  color: #ffffff;
+  background: linear-gradient( 145deg, #ff0a41 0%, #f80a42 45%, #d90738 100% );
+  box-shadow: 0 25px 60px rgba(255, 10, 65, 0.20); 
+}
+
+.welcome-panel::before { 
+  content: "";
+  position: absolute;
+  width: 7px; 
+  height: 145px;
+  top: 68px; 
+  left: 0;
+  border-radius: 0 6px 6px 0;
+  background: #07558f; 
+}
+
+.welcome-panel::after { 
+  content: "";
+  position: absolute;
+  width: 230px; 
+  height: 230px;
+  right: -110px; 
+  bottom: -105px;
+  border-radius: 50%;
+  border: 45px solid rgba(0, 63, 125, 0.12);
+  pointer-events: none; 
+}
+
+.welcome-decoration { 
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none; 
+}
+
+.decoration-one { 
+  width: 440px; 
+  height: 440px;
+  right: -245px; 
+  top: -220px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: radial-gradient( circle, rgba(255, 255, 255, 0.12), transparent 68% ); 
+}
+
+.decoration-two { 
+  width: 310px; 
+  height: 310px;
+  left: -210px; 
+  bottom: -215px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035); 
+}
+
+.welcome-content, 
+.welcome-footer { 
+  position: relative;
+  z-index: 2; 
+}
+
+/* ========================================================= EYEBROW ========================================================= */
+
+.eyebrow { 
+  display: inline-flex; 
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 24px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em; 
+}
+
+.eyebrow::before { 
+  content: "";
+  width: 28px; 
+  height: 3px;
+  border-radius: 999px;
+  background: #07558f; 
+}
+
+/* ========================================================= TÍTULO ========================================================= */
+
+.welcome-content h1 { 
+  max-width: 580px;
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(40px, 4.3vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  font-weight: 750; 
+}
+
+.welcome-content h1 span { 
+  display: block;
+  color: rgba(255, 255, 255, 0.72); 
+}
+
+/* ========================================================= DESCRIPCIÓN ========================================================= */
+
+.welcome-description { 
+  max-width: 500px;
+  margin: 28px 0 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 15px;
+  line-height: 1.7; 
+}
+
+/* ========================================================= BENEFICIOS ========================================================= */
+
+.welcome-features { 
+  margin-top: 38px;
+  display: flex; 
+  flex-direction: column;
+  gap: 18px; 
+}
+
+.feature { 
+  display: flex; 
+  align-items: flex-start;
+  gap: 13px; 
+}
+
+.feature-icon { 
+  width: 25px; 
+  height: 25px;
+  display: flex; 
+  align-items: center; 
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #07558f;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 63, 125, 0.18); 
+}
+
+.feature div { 
+  display: flex; 
+  flex-direction: column;
+  gap: 3px; 
+}
+
+.feature strong { 
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700; 
+}
+
+.feature span { 
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 12px;
+  line-height: 1.5; 
+}
+
+/* ========================================================= FOOTER DEL PANEL ========================================================= */
+
+.welcome-footer { 
+  display: flex; 
+  align-items: center;
+  gap: 14px;
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16); 
+}
+
+/* ========================================================= LOGIN SECTION ========================================================= */
+
+.login-section { 
+  display: flex;
+  justify-content: center;
+  position: relative;
+  z-index: 1; 
+}
+
+/* ========================================================= LOGIN CARD ========================================================= */
+
+.login-card { 
+  width: 100%;
+  max-width: 480px;
+  padding: 42px;
+  box-sizing: border-box;
+  border: 1px solid #e1e7eb;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.08), 0 5px 18px rgba(15, 23, 42, 0.035); 
+}
+
+/* ========================================================= HEADER DEL LOGIN ========================================================= */
+
+.card-header { 
+  margin-bottom: 30px; 
+}
+
+.step-indicator { 
+  display: flex;
+  gap: 7px;
+  margin-bottom: 13px; 
+}
+
+.step-indicator span { 
+  width: 32px; 
+  height: 4px;
+  border-radius: 999px;
+  background: #e5eaee;
+  transition: width 0.25s ease, background 0.25s ease; 
+}
+
+.step-indicator span.active { 
+  width: 44px;
+  background: #ff0a41; 
+}
+
+.step-label { 
+  display: block;
+  margin-bottom: 10px;
+  color: #ff0a41;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.13em; 
+}
+
+.card-header h2 { 
+  margin: 0;
+  color: #07558f;
+  font-size: 29px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-weight: 750; 
+}
+
+.card-header p { 
+  margin: 10px 0 0;
+  color: #64727a;
+  font-size: 14px;
+  line-height: 1.6; 
+}
+
+/* ========================================================= FORMULARIO ========================================================= */
+
+.credential-form { 
+  display: flex;
+  flex-direction: column;
+  gap: 21px; 
+}
+
+.field { 
+  display: flex;
+  flex-direction: column;
+  gap: 8px; 
+}
+
+.field-header { 
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px; 
+}
+
+.field label { 
+  color: #263238;
+  font-size: 13px;
+  font-weight: 700; 
+}
+
+/* ========================================================= CONTRASEÑA ========================================================= */
+
+.forgot-password { 
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ff0a41;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  transition: color 0.2s ease; 
+}
+
+.forgot-password:hover { 
+  color: #07558f;
+  text-decoration: underline; 
+}
+
+/* ========================================================= INPUTS ========================================================= */
+
+.input-wrapper { 
+  height: 52px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #e1e7eb;
+  border-radius: 12px;
+  background: #fcfdfe;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; 
+}
+
+.input-wrapper:focus-within { 
+  border-color: #07558f;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(0, 63, 125, 0.08); 
+}
+
+.input-icon { 
+  width: 48px;
+  display: flex;
+  justify-content: center;
+  color: #07558f;
+  font-size: 17px;
+  font-weight: 700; 
+}
+
+.input-wrapper input { 
+  width: 100%;
+  height: 100%;
+  padding: 0 14px 0 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #263238;
+  font: inherit;
+  font-size: 14px; 
+}
+
+.input-wrapper input::placeholder { 
+  color: #a7b1ba; 
+}
+
+/* ========================================================= BOTÓN PRINCIPAL ========================================================= */
+
+.primary-button { 
+  min-height: 52px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-top: 3px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient( 135deg, #ff0a41 0%, #e9093d 100% );
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(255, 10, 65, 0.20);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; 
+}
+
+.primary-button:hover:not(:disabled) { 
+  background: linear-gradient( 135deg, #ff0a41 0%, #07558f 100% );
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(0, 63, 125, 0.22); 
+}
+
+.primary-button:active:not(:disabled) { 
+  transform: translateY(0); 
+}
+
+.primary-button:disabled { 
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none; 
+}
+
+.button-arrow { 
+  font-size: 18px;
+  transition: transform 0.2s ease; 
+}
+
+.primary-button:hover:not(:disabled) .button-arrow { 
+  transform: translateX(3px); 
+}
+
+/* ========================================================= AYUDA ========================================================= */
+
+.card-help { 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 25px;
+  color: #98a4aa;
+  font-size: 11px;
+  text-align: center; 
+}
+
+.card-help strong { 
+  color: #07558f;
+  font-weight: 700; 
+}
+
+.help-icon { 
+  width: 18px; 
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #d9e1e6;
+  border-radius: 50%;
+  color: #07558f;
+  font-size: 10px;
+  font-weight: 800; 
+}
+
+/* ========================================================= USUARIO ACTUAL ========================================================= */
+
+.current-user { 
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 22px;
+  padding: 14px;
+  box-sizing: border-box;
+  border: 1px solid #e5ebef;
+  border-radius: 12px;
+  background: #f8fafc; 
+}
+
+.user-avatar { 
+  width: 42px; 
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient( 135deg, #07558f, #0b6aa8 );
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800; 
+}
+
+.current-user-info { 
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px; 
+}
+
+.current-user-info strong { 
+  overflow: hidden;
+  color: #07558f;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap; 
+}
+
+.current-user-info span { 
+  color: #98a4aa;
+  font-size: 10px; 
+}
+
+/* ========================================================= PERFILES ========================================================= */
+
+.profile-options { 
+  display: flex;
+  flex-direction: column;
+  gap: 10px; 
+}
+
+.profile-option { 
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #e1e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; 
+}
+
+.profile-option:hover { 
+  border-color: rgba(0, 63, 125, 0.25);
+  background: #edf5fb;
+  transform: translateY(-1px); 
+}
+
+.profile-option.selected { 
+  border-color: #ff0a41;
+  background: #fff1f4;
+  box-shadow: 0 0 0 3px rgba(255, 10, 65, 0.06); 
+}
+
+/* ========================================================= AVATAR DEL PERFIL ========================================================= */
+
+.profile-avatar { 
+  width: 42px; 
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: #edf5fb;
+  color: #07558f;
+  font-size: 11px;
+  font-weight: 800;
+  transition: background 0.2s ease, color 0.2s ease; 
+}
+
+.profile-option.selected .profile-avatar { 
+  background: #ff0a41;
+  color: #ffffff; 
+}
+
+/* ========================================================= INFORMACIÓN DEL PERFIL ========================================================= */
+
+.profile-info { 
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px; 
+}
+
+.profile-info strong { 
+  color: #263238;
+  font-size: 13px;
+  font-weight: 700; 
+}
+
+.profile-info small { 
+  color: #64727a;
+  font-size: 11px;
+  line-height: 1.4; 
+}
+
+/* ========================================================= RADIO ========================================================= */
+
+.profile-radio { 
+  width: 18px; 
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 2px solid #cbd5db;
+  border-radius: 50%;
+  transition: border-color 0.2s ease; 
+}
+
+.profile-option.selected .profile-radio { 
+  border-color: #ff0a41; 
+}
+
+.profile-option.selected .profile-radio::after { 
+  content: "";
+  width: 8px; 
+  height: 8px;
+  border-radius: 50%;
+  background: #ff0a41; 
+}
+
+/* ========================================================= ACCIONES DEL PERFIL ========================================================= */
+
+.profile-actions { 
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 10px;
+  margin-top: 24px; 
+}
+
+.profile-actions .primary-button { 
+  margin-top: 0; 
+}
+
+/* ========================================================= BOTÓN SECUNDARIO ========================================================= */
+
+.secondary-button { 
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #e1e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #07558f;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; 
+}
+
+.secondary-button:hover { 
+  border-color: rgba(0, 63, 125, 0.25);
+  background: #edf5fb;
+  color: #07558f; 
+}
+
+/* ========================================================= FOOTER ========================================================= */
+
+.login-footer { 
+  display: flex;
+  justify-content: center; 
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px clamp(20px, 6vw, 90px);
+  color: #98a4aa;
+  font-size: 10px;
+  text-align: center; 
+}
+
+.footer-separator { 
+  color: #cbd5db; 
+}
+
+/* ========================================================= ACCESIBILIDAD ========================================================= */
+
+button:focus-visible, 
+input:focus-visible { 
+  outline: 3px solid rgba(255, 10, 65, 0.20);
+  outline-offset: 3px; 
+}
+
+/* ========================================================= MODAL DEL PASO 2 ========================================================= */
+
+.profile-modal-backdrop { 
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  animation: modalBackdropIn 0.2s ease-out; 
+}
+
+/* ========================================================= PANEL MODAL ========================================================= */
+
+.profile-modal { 
+  position: relative;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 24px;
+  background: #ffffff;
+  color: #263238;
+  box-shadow: 0 35px 90px rgba(15, 23, 42, 0.28), 0 10px 35px rgba(15, 23, 42, 0.14);
+  animation: modalPanelIn 0.28s ease-out; 
+}
+
+/* ========================================================= BARRA ROJA SUPERIOR ========================================================= */
+
+.profile-modal::before { 
+  content: "";
+  position: absolute;
+  top: 0; 
+  left: 50%;
+  width: 60px; 
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 0 0 999px 999px;
+  background: #ff0a41; 
+}
+
+/* ========================================================= CONTENIDO DEL MODAL ========================================================= */
+
+.profile-modal .card-header { 
+  margin-bottom: 24px; 
+}
+
+.profile-modal .current-user { 
+  margin-bottom: 18px; 
+}
+
+.profile-modal .profile-options { 
+  max-height: 330px;
+  overflow-y: auto;
+  padding-right: 3px; 
+}
+
+.profile-modal .profile-actions { 
+  margin-top: 20px; 
+}
+
+/* ========================================================= BOTÓN CERRAR ========================================================= */
+
+.profile-modal-close { 
+  position: absolute;
+  top: 16px; 
+  right: 16px;
+  width: 34px; 
+  height: 34px;
+  display: flex;
+  align-items: center; 
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #e1e7eb;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #64727a;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; 
+}
+
+.profile-modal-close:hover { 
+  border-color: rgba(255, 10, 65, 0.25);
+  background: #fff1f4;
+  color: #ff0a41; 
+}
+
+/* ========================================================= ANIMACIONES ========================================================= */
+
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPanelIn {
+  from { 
+    opacity: 0;
+    transform: translateY(20px) scale(0.97); 
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0) scale(1); 
+  }
+}
+
+/* ========================================================= TABLET ========================================================= */
+
+@media (max-width: 1000px) {
+  .login-content { 
+    grid-template-columns: 1fr;
+    gap: 40px;
+    width: min(620px, 92%);
+    padding: 45px 0; 
+  }
+
+  .welcome-panel { 
+    min-height: auto;
+    padding: 42px; 
+  }
+
+  .login-card { 
+    max-width: none; 
+  }
+}
+
+/* ========================================================= TABLET PEQUEÑO ========================================================= */
+
+@media (max-width: 760px) {
+  .login-content { 
+    width: min(620px, 94%);
+    padding: 38px 0; 
+  }
+
+  .welcome-panel { 
+    min-height: 500px; 
+  }
+
+  .welcome-content h1 { 
+    font-size: 42px; 
+  }
+
+  .profile-modal-backdrop { 
+    padding: 20px; 
+  }
+
+  .profile-modal { 
+    width: min(520px, 100%);
+    max-height: calc(100vh - 40px);
+    padding: 34px 28px; 
+  }
+}
+
+/* ========================================================= MÓVIL ========================================================= */
+
+@media (max-width: 600px) {
+  .topbar { 
+    height: 76px;
+    padding: 0 20px; 
+  }
+
+  .brand-logo { 
+    height: 48px; 
+    
+    img {
+      max-height: 48px;
+    }
+  }
+
+  .brand-info strong { 
+    font-size: 16px; 
+  }
+
+  .brand-info span { 
+    display: none; 
+  }
+
+  .login-content { 
+    width: 100%;
+    padding: 24px 16px 35px;
+    gap: 24px; 
+  }
+
+  .welcome-panel { 
+    min-height: auto;
+    padding: 34px 26px;
+    border-radius: 18px; 
+  }
+
+  .welcome-panel::before { 
+    height: 100px;
+    top: 45px; 
+  }
+
+  .welcome-content h1 { 
+    font-size: 36px; 
+  }
+
+  .welcome-description { 
+    font-size: 14px; 
+  }
+
+  .welcome-features { 
+    margin-top: 30px;
+    gap: 15px; 
+  }
+
+  .welcome-footer { 
+    margin-top: 32px;
+    padding-top: 22px; 
+  }
+
+  .login-card { 
+    padding: 28px 22px;
+    border-radius: 18px; 
+  }
+
+  .card-header h2 { 
+    font-size: 26px; 
+  }
+
+  .field-header { 
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px; 
+  }
+
+  .profile-actions { 
+    grid-template-columns: 1fr; 
+  }
+
+  .login-footer { 
+    padding: 16px 20px 24px; 
+  }
+
+  /* ------------------------------------------------------- MODAL MÓVIL ------------------------------------------------------- */
+
+  .profile-modal-backdrop { 
+    align-items: flex-end;
+    padding: 0; 
+  }
+
+  .profile-modal { 
+    width: 100%;
+    max-height: calc(100vh - 15px);
+    padding: 30px 22px 24px;
+    border-radius: 24px 24px 0 0;
+    animation: modalMobileIn 0.28s ease-out; 
+  }
+
+  .profile-modal .profile-options { 
+    max-height: 300px; 
+  }
+}
+
+/* ========================================================= MÓVIL PEQUEÑO ========================================================= */
+
+@media (max-width: 420px) {
+  .topbar { 
+    padding: 0 16px; 
+  }
+
+  .brand-logo { 
+    height: 42px; 
+
+    img {
+      max-height: 42px;
+    }
+  }
+
+  .brand-info strong { 
+    font-size: 14px; 
+  }
+
+  .login-content { 
+    padding: 18px 12px 28px; 
+  }
+
+  .welcome-panel { 
+    padding: 28px 22px; 
+  }
+
+  .welcome-content h1 { 
+    font-size: 32px; 
+  }
+
+  .login-card { 
+    padding: 24px 18px; 
+  }
+
+  .card-header h2 { 
+    font-size: 24px; 
+  }
+
+  .profile-option { 
+    padding: 10px; 
+  }
+
+  .profile-avatar { 
+    width: 38px; 
+    height: 38px; 
+  }
+
+  .profile-modal { 
+    padding: 26px 18px 22px;
+    max-height: calc(100vh - 10px); 
+  }
+}
+
+/* ========================================================= ANIMACIÓN MÓVIL ========================================================= */
+
+@keyframes modalMobileIn {
+  from { 
+    opacity: 0;
+    transform: translateY(100%); 
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0); 
+  }
+}

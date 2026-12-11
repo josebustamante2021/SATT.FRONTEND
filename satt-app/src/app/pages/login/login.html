@@ -1,0 +1,297 @@
+<div class="login-page">
+  <!-- ENCABEZADO CON LOGO DESTACADO Y AGRANDADO -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <img src="upsjb-logo.png" alt="Logo institucional" />
+      </div>
+
+      <div class="brand-info">
+        <strong>SATT</strong>
+        <span>Sistema de Asesoría de Tesis y Titulación</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- PASO 1: CREDENCIALES -->
+  <main
+    *ngIf="step === 'credentials'"
+    class="login-content"
+  >
+    <section class="welcome-panel">
+      <div class="welcome-decoration decoration-one"></div>
+      <div class="welcome-decoration decoration-two"></div>
+
+      <div class="welcome-content">
+        <span class="eyebrow">PLATAFORMA INSTITUCIONAL</span>
+
+        <h1>
+          Tu camino hacia la
+          <span>excelencia académica.</span>
+        </h1>
+
+        <p class="welcome-description">
+          Gestiona los procesos de titulación, asesoría, revisión y
+          sustentación desde un único espacio digital.
+        </p>
+
+        <div class="welcome-features">
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <div>
+              <strong>Gestión académica centralizada</strong>
+              <span>Accede a tus actividades y procesos institucionales.</span>
+            </div>
+          </div>
+
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <div>
+              <strong>Seguimiento de tus procesos</strong>
+              <span>Consulta avances, revisiones y actividades pendientes.</span>
+            </div>
+          </div>
+
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <div>
+              <strong>Acceso según tu perfil</strong>
+              <span>Utiliza las herramientas correspondientes a tus funciones.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-section">
+      <div class="login-card">
+        <div class="card-header">
+          <div class="step-indicator">
+            <span class="active"></span>
+            <span></span>
+          </div>
+
+          <span class="step-label">PASO 01 · IDENTIFICACIÓN</span>
+          <h2>Bienvenido</h2>
+          <p>Ingresa tus datos institucionales para continuar.</p>
+        </div>
+
+        <form
+          #loginForm="ngForm"
+          class="credential-form"
+          (ngSubmit)="continueToProfile(loginForm.valid === true)"
+        >
+          <div class="field">
+            <label for="email">Correo institucional</label>
+
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">@</span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                [(ngModel)]="email"
+                #emailModel="ngModel"
+                placeholder="usuario@institucion.edu.pe"
+                autocomplete="username"
+                required
+                email
+              />
+            </div>
+
+            <small
+              *ngIf="emailModel.invalid && emailModel.touched"
+              class="validation-message"
+            >
+              Ingresa un correo electrónico válido.
+            </small>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label for="password">Contraseña</label>
+              <button
+                type="button"
+                class="forgot-password"
+                (click)="forgotPassword()"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">●</span>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                [(ngModel)]="password"
+                #passwordModel="ngModel"
+                placeholder="Ingresa tu contraseña"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+
+            <small
+              *ngIf="passwordModel.invalid && passwordModel.touched"
+              class="validation-message"
+            >
+              Ingresa tu contraseña.
+            </small>
+          </div>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="loginForm.invalid || isSubmitting"
+          >
+            Continuar
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="card-help">
+          <span class="help-icon">i</span>
+          <span>¿Necesitas ayuda? <strong>Contacta con soporte académico.</strong></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PASO 2: PANTALLA INDEPENDIENTE DE SELECCIÓN DE PERFIL -->
+  <main
+    *ngIf="step === 'profile'"
+    class="login-content profile-screen"
+  >
+    <section class="welcome-panel">
+      <div class="welcome-decoration decoration-one"></div>
+      <div class="welcome-decoration decoration-two"></div>
+
+      <div class="welcome-content">
+        <span class="eyebrow">ACCESO INSTITUCIONAL</span>
+
+        <h1>
+          Un espacio para
+          <span>cada función.</span>
+        </h1>
+
+        <p class="welcome-description">
+          Selecciona el perfil adecuado para acceder a las herramientas
+          y funcionalidades que corresponden a tus actividades.
+        </p>
+
+        <div class="welcome-features">
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <div>
+              <strong>Perfiles disponibles</strong>
+              <span>Consulta los roles habilitados para tu cuenta.</span>
+            </div>
+          </div>
+
+          <div class="feature">
+            <span class="feature-icon">✓</span>
+            <div>
+              <strong>Acceso personalizado</strong>
+              <span>Continúa hacia el módulo correspondiente a tu perfil.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="welcome-footer">
+        <span class="feature-icon">S</span>
+        <div>
+          <strong>Selección de perfil</strong>
+          <span>Paso 2 de 2 · Configuración del acceso.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-section">
+      <div class="login-card">
+        <div class="card-header">
+          <div class="step-indicator">
+            <span class="active"></span>
+            <span class="active"></span>
+          </div>
+
+          <span class="step-label">PASO 02 · PERFIL DE ACCESO</span>
+          <h2>Elige tu perfil</h2>
+          <p>Selecciona el perfil con el que deseas ingresar.</p>
+        </div>
+
+        <div class="current-user">
+          <div class="user-avatar">{{ userInitials }}</div>
+
+          <div class="current-user-info">
+            <strong>{{ userName }}</strong>
+            <span>{{ email }}</span>
+          </div>
+        </div>
+
+        <div class="profile-options">
+          <button
+            *ngFor="let profile of profiles"
+            type="button"
+            class="profile-option"
+            [class.selected]="selectedProfile === profile.key"
+            [attr.aria-pressed]="selectedProfile === profile.key"
+            (click)="selectProfile(profile.key)"
+          >
+            <span class="profile-avatar">{{ profile.initials }}</span>
+
+            <span class="profile-info">
+              <strong>{{ profile.label }}</strong>
+              <small>{{ profile.description }}</small>
+            </span>
+
+            <span class="profile-radio" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <p *ngIf="profiles.length === 0" class="empty-profiles">
+          No hay perfiles activos disponibles para esta cuenta.
+          Contacta con el administrador del sistema.
+        </p>
+
+        <div class="profile-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="backToCredentials()"
+            [disabled]="isSubmitting"
+          >
+            <span aria-hidden="true">←</span>
+            Volver
+          </button>
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="enterWithProfile()"
+            [disabled]="!selectedProfile || isSubmitting"
+          >
+            {{ isSubmitting ? 'Ingresando...' : 'Ingresar' }}
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div class="card-help">
+          <span class="help-icon">i</span>
+          <span>¿Necesitas ayuda? <strong>Contacta con soporte académico.</strong></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="login-footer">
+    <span>© {{ currentYear }} SATT</span>
+    <span class="footer-separator">•</span>
+    <span>Sistema de gestión académica</span>
+    <span class="footer-separator">•</span>
+    <span>Todos los derechos reservados</span>
+  </footer>
+</div>

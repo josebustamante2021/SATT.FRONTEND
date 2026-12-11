@@ -1,0 +1,634 @@
+@if (isAdministrative) {
+
+  <section class="admin-home">
+
+    <!-- =====================================================
+         BIENVENIDA
+         ===================================================== -->
+
+    <header class="admin-welcome">
+
+      <div class="welcome-copy">
+
+        <span class="welcome-date">
+          PANEL DE GESTIÓN · {{ greeting }}
+        </span>
+
+        <h1>
+          Hola, {{ firstName }}
+          <span aria-hidden="true">👋</span>
+        </h1>
+
+        <p>
+          Este es el estado general de los proyectos de
+          titulación. Identifica pendientes, revisa
+          observaciones y realiza el seguimiento del
+          proceso académico.
+        </p>
+
+      </div>
+
+
+      <div class="welcome-actions">
+
+        <a
+          routerLink="/bandeja-solicitudes"
+          class="welcome-primary">
+
+          <span>
+            Gestionar solicitudes
+          </span>
+
+          <span aria-hidden="true">
+            →
+          </span>
+
+        </a>
+
+        <a
+          routerLink="/configuracion/lineas-investigacion"
+          class="welcome-secondary">
+
+          <span>
+            Configurar líneas
+          </span>
+
+        </a>
+
+      </div>
+
+
+      <div
+        class="welcome-decoration"
+        aria-hidden="true">
+
+        <span></span>
+        <span></span>
+        <span></span>
+
+      </div>
+
+    </header>
+
+
+    <!-- =====================================================
+         INDICADORES
+         ===================================================== -->
+
+    <section
+      class="admin-kpis"
+      aria-label="Indicadores de proyectos">
+
+
+      <article
+        class="admin-kpi admin-kpi--blue">
+
+        <div class="kpi-heading">
+
+          <span
+            class="kpi-icon"
+            aria-hidden="true">
+            ▤
+          </span>
+
+          <span>
+            Proyectos registrados
+          </span>
+
+        </div>
+
+        <strong>
+          {{ registeredProjects }}
+        </strong>
+
+        <small>
+          {{ projects.length }}
+          propuestas en el sistema
+        </small>
+
+      </article>
+
+
+      <article
+        class="admin-kpi admin-kpi--teal">
+
+        <div class="kpi-heading">
+
+          <span
+            class="kpi-icon"
+            aria-hidden="true">
+            ◷
+          </span>
+
+          <span>
+            En proceso
+          </span>
+
+        </div>
+
+        <strong>
+          {{ activeProjects }}
+        </strong>
+
+        <small>
+          Con etapas por completar
+        </small>
+
+      </article>
+
+
+      <article
+        class="admin-kpi admin-kpi--gold">
+
+        <div class="kpi-heading">
+
+          <span
+            class="kpi-icon"
+            aria-hidden="true">
+            ⌕
+          </span>
+
+          <span>
+            En revisión
+          </span>
+
+        </div>
+
+        <strong>
+          {{ reviewProjects }}
+        </strong>
+
+        <small>
+          Requieren seguimiento académico
+        </small>
+
+      </article>
+
+
+      <article
+        class="admin-kpi admin-kpi--red">
+
+        <div class="kpi-heading">
+
+          <span
+            class="kpi-icon"
+            aria-hidden="true">
+            !
+          </span>
+
+          <span>
+            Requieren atención
+          </span>
+
+        </div>
+
+        <strong>
+          {{ attentionCount }}
+        </strong>
+
+        <small>
+          {{ pendingRegistration }}
+          por registrar ·
+          {{ observedProjects }}
+          observados
+        </small>
+
+      </article>
+
+    </section>
+
+
+    <!-- =====================================================
+         CONTENIDO PRINCIPAL
+         ===================================================== -->
+
+    <section class="admin-lower-grid">
+
+
+      <!-- ===================================================
+           PROYECTOS RECIENTES
+           =================================================== -->
+
+      <article class="admin-panel project-panel">
+
+        <header class="admin-panel__header">
+
+          <div>
+
+            <span class="panel-eyebrow">
+              SEGUIMIENTO
+            </span>
+
+            <h2>
+              Proyectos recientes
+            </h2>
+
+          </div>
+
+          <a routerLink="/bandeja-solicitudes">
+            Ver todos
+            <span aria-hidden="true">
+              →
+            </span>
+          </a>
+
+        </header>
+
+
+        @if (recentProjects.length) {
+
+          <div class="project-list">
+
+            @for (
+              project of recentProjects;
+              track project.id
+            ) {
+
+              <article class="project-row">
+
+                <span class="project-avatar">
+                  {{ project.title.charAt(0).toUpperCase() }}
+                </span>
+
+
+                <div class="project-main">
+
+                  <strong>
+                    {{ project.title }}
+                  </strong>
+
+                  <small>
+                    {{ project.modality }}
+                    ·
+                    {{ stages[project.currentStage] ?? 'Proceso activo' }}
+                  </small>
+
+                </div>
+
+
+                <span
+                  class="project-status project-status--{{ projectTone(project) }}">
+
+                  {{ project.status }}
+
+                </span>
+
+
+                <a
+                  routerLink="/bandeja-solicitudes"
+                  class="project-link"
+                  [attr.aria-label]="'Gestionar ' + project.title">
+
+                  →
+
+                </a>
+
+              </article>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <div class="projects-empty">
+
+            <span aria-hidden="true">
+              ▤
+            </span>
+
+            <strong>
+              Aún no hay proyectos registrados
+            </strong>
+
+            <p>
+              Cuando se registren propuestas,
+              aquí podrás consultar rápidamente
+              su estado y avance.
+            </p>
+
+            <a routerLink="/bandeja-solicitudes">
+              Ir a solicitudes
+            </a>
+
+          </div>
+
+        }
+
+      </article>
+
+
+      <!-- ===================================================
+           DISTRIBUCIÓN POR ETAPA
+           =================================================== -->
+
+      <aside class="admin-panel stage-panel">
+
+        <header class="admin-panel__header">
+
+          <div>
+
+            <span class="panel-eyebrow">
+              VISTA GENERAL
+            </span>
+
+            <h2>
+              Distribución por etapa
+            </h2>
+
+          </div>
+
+        </header>
+
+
+        <div class="stage-summary">
+
+          @for (
+            stage of stages;
+            track stage;
+            let index = $index
+          ) {
+
+            <div class="stage-summary__row">
+
+              <div class="stage-summary__label">
+
+                <span>
+                  {{ stage }}
+                </span>
+
+                <strong>
+                  {{ stageCount(index) }}
+                </strong>
+
+              </div>
+
+              <div class="stage-track">
+
+                <span
+                  [style.width.%]="stagePercent(index)">
+                </span>
+
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+
+        <div class="attention-note">
+
+          <span
+            class="attention-icon"
+            aria-hidden="true">
+            !
+          </span>
+
+          <p>
+
+            <strong>
+              {{ attentionCount }}
+              proyectos necesitan gestión
+            </strong>
+
+            <br />
+
+            Revisa registros incompletos
+            y propuestas observadas.
+
+          </p>
+
+          <a routerLink="/bandeja-solicitudes">
+
+            Revisar
+            <span aria-hidden="true">
+              →
+            </span>
+
+          </a>
+
+        </div>
+
+      </aside>
+
+    </section>
+
+  </section>
+
+
+} @else {
+
+
+  <!-- =======================================================
+       DASHBOARD PARA OTROS PERFILES
+       ======================================================= -->
+
+  <section class="home-page">
+
+
+    <!-- =====================================================
+         ESTADÍSTICAS
+         ===================================================== -->
+
+    <section
+      class="stats-grid"
+      aria-label="Resumen general">
+
+      @for (
+        item of stats;
+        track item.label
+      ) {
+
+        <article
+          class="stat-card stat-card--{{ item.tone }}">
+
+          <div class="stat-card__header">
+
+            <span>
+              {{ item.label }}
+            </span>
+
+            <span class="trend">
+              {{ item.trend }}
+            </span>
+
+          </div>
+
+          <strong>
+            {{ item.value }}
+          </strong>
+
+        </article>
+
+      }
+
+    </section>
+
+
+    <!-- =====================================================
+         CICLO ACADÉMICO
+         ===================================================== -->
+
+    <section class="mini-grid">
+
+      @for (
+        item of cycle;
+        track item.label
+      ) {
+
+        <article class="mini-card">
+
+          <span>
+            {{ item.label }}
+          </span>
+
+          <strong>
+            {{ item.value }}
+          </strong>
+
+          <small>
+            {{ item.detail }}
+          </small>
+
+        </article>
+
+      }
+
+    </section>
+
+
+    <!-- =====================================================
+         CONTENIDO
+         ===================================================== -->
+
+    <section class="content-grid">
+
+
+      <!-- SEGUIMIENTO -->
+
+      <article class="panel">
+
+        <header class="panel__header">
+
+          <div>
+
+            <span class="panel-eyebrow">
+              SEGUIMIENTO
+            </span>
+
+            <h2>
+              Seguimiento de expedientes
+            </h2>
+
+          </div>
+
+          <button
+            type="button">
+
+            Ver más
+
+          </button>
+
+        </header>
+
+
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+
+              <tr>
+                <th>Proceso</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                item of queue;
+                track item.title
+              ) {
+
+                <tr>
+
+                  <td>
+                    {{ item.title }}
+                  </td>
+
+                  <td>
+                    {{ item.owner }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="pill pill--{{ item.color }}">
+
+                      {{ item.state }}
+
+                    </span>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </article>
+
+
+      <!-- ACTIVIDAD -->
+
+      <aside class="panel panel--compact">
+
+        <header class="panel__header">
+
+          <div>
+
+            <span class="panel-eyebrow">
+              ACTUALIZACIONES
+            </span>
+
+            <h2>
+              Actividad reciente
+            </h2>
+
+          </div>
+
+        </header>
+
+
+        <ul class="activity-list">
+
+          @for (
+            item of activity;
+            track item
+          ) {
+
+            <li>
+              {{ item }}
+            </li>
+
+          }
+
+        </ul>
+
+      </aside>
+
+    </section>
+
+  </section>
+
+}

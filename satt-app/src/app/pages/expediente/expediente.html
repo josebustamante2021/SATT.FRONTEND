@@ -1,0 +1,75 @@
+
+    @if (canViewExpediente()) {
+    <section class="expediente-page">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Expediente institucional</p>
+          <h2>Proyecto de tesis - Ana Quispe</h2>
+        </div>
+        <span class="status-badge status-badge--active">En revisión</span>
+      </header>
+
+      <div class="summary-grid">
+        <article class="summary-card">
+          <span>Tipo de titulación</span>
+          <strong>Tesis</strong>
+        </article>
+        <article class="summary-card">
+          <span>Escuela</span>
+          <strong>Ingeniería de Sistemas</strong>
+        </article>
+        <article class="summary-card">
+          <span>Asesor</span>
+          <strong>Dr. Pedro Castillo</strong>
+        </article>
+        <article class="summary-card">
+          <span>Fecha límite</span>
+          <strong>18 oct. 2026</strong>
+        </article>
+      </div>
+
+      <div class="content-grid">
+        <article class="panel">
+          <div class="panel__header">
+            <h3>Estado del proceso</h3>
+          </div>
+
+          <ul class="timeline">
+            @for (item of milestones; track item.phase) {
+              <li class="timeline-item timeline-item--{{ item.status }}">
+                <span class="dot"></span>
+                <div>
+                  <strong>{{ item.phase }}</strong>
+                  <small>{{ item.date }}</small>
+                  <p>{{ item.detail }}</p>
+                </div>
+              </li>
+            }
+          </ul>
+        </article>
+
+        <aside class="panel">
+          <div class="panel__header">
+            <h3>Documentación</h3>
+          </div>
+
+          <ul class="document-list">
+            @for (doc of documents; track doc.name) {
+              <li>
+                <div>
+                  <strong>{{ doc.name }}</strong>
+                  <small>{{ doc.type }} • {{ doc.uploaded }}</small>
+                </div>
+                <span class="document-status document-status--{{ doc.status }}">
+                  {{ doc.status === 'ok' ? 'OK' : doc.status === 'warning' ? 'Obs.' : 'Pend.' }}
+                </span>
+              </li>
+            }
+          </ul>
+        </aside>
+      </div>
+    </section>
+    } @else {
+      <section class="expediente-page"><h2>Este expediente no está asignado a tu perfil o a tu alcance de carrera y local.</h2></section>
+    }
+  

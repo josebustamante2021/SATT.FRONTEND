@@ -1,0 +1,117 @@
+
+    <main class="catalog-page">
+      @if (mode() === 'lines') {
+        <div class="list-toolbar">
+          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" [value]="searchTerm" (input)="setSearch($event)" placeholder="Buscar sede, área, facultad, línea o categorización" aria-label="Buscar líneas de investigación" /></label>
+          <button type="button" class="add-button" (click)="openCreate()"><span aria-hidden="true">＋</span> Agregar línea</button>
+        </div>
+        <section class="table-card" aria-label="Listado de líneas de investigación">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Sede / Filial</th><th>Área</th><th>Facultad</th><th>Línea de investigación</th><th>Categorización</th><th class="actions-heading">Acciones</th></tr></thead>
+            <tbody>
+              @for (row of pagedLineRows; track row.lineId) {
+                <tr>
+                  <td><span class="primary-cell">{{ row.campus }}</span></td>
+                  <td>{{ row.area }}</td><td>{{ row.faculty }}</td>
+                  <td><span class="line-name">{{ row.line }}</span></td>
+                  <td><div class="category-list">@for (category of row.categorizations; track category) { <span>{{ category }}</span> } @empty { <span class="uncategorized">Sin categorizar</span> }</div></td>
+                  <td><div class="row-actions"><button type="button" class="edit-button" (click)="openEditLine(row)">Editar</button><button type="button" class="delete-button" (click)="deleteLine(row)">Eliminar</button></div></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6"><div class="empty-state"><span>⌕</span><strong>{{ searchTerm ? 'No hay resultados para esta búsqueda' : 'No hay líneas registradas' }}</strong><p>{{ searchTerm ? 'Prueba con otro término.' : 'Agrega una línea para completar el catálogo institucional.' }}</p></div></td></tr>
+              }
+            </tbody>
+          </table></div>
+          <footer class="table-footer"><span>{{ filteredLineRows.length }} registros</span><div class="pagination"><button type="button" (click)="goToPage(page - 1)" [disabled]="page <= 1" aria-label="Página anterior">‹</button><span>Página <strong>{{ page }}</strong> de <strong>{{ linePageCount }}</strong></span><button type="button" (click)="goToPage(page + 1)" [disabled]="page >= linePageCount" aria-label="Página siguiente">›</button></div></footer>
+        </section>
+      } @else if (mode() === 'campuses') {
+        <div class="list-toolbar">
+          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" [value]="searchTerm" (input)="setSearch($event)" placeholder="Buscar sede o filial" aria-label="Buscar sede o filial" /></label>
+          <button type="button" class="add-button" (click)="openCreate()"><span aria-hidden="true">＋</span> Agregar sede / filial</button>
+        </div>
+        <section class="table-card" aria-label="Mantenimiento de sedes y filiales">
+          <div class="table-scroll"><table>
+            <thead><tr><th>N°</th><th>Código</th><th>Filial</th><th>Sede / Filial</th><th>Áreas</th><th>Líneas registradas</th><th>Estado</th><th class="actions-heading">Acciones</th></tr></thead>
+            <tbody>
+              @for (row of pagedCampusRows; track row.id) {
+                <tr><td>{{ row.number }}</td><td><span class="code-cell">{{ row.code }}</span></td><td>{{ row.branch }}</td><td><span class="primary-cell">{{ row.campus }}</span></td><td>{{ row.areaCount }}</td><td>{{ row.lineCount }}</td><td><span class="campus-state" [class.campus-state--inactive]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td><td><div class="row-actions"><button type="button" class="edit-button" (click)="openEditCampus(row)">Editar</button><button type="button" class="delete-button" (click)="deleteCampus(row)">Eliminar</button></div></td></tr>
+              } @empty { <tr><td colspan="8"><div class="empty-state"><span>⌕</span><strong>No hay sedes registradas</strong><p>Agrega una sede o filial para organizar el catálogo.</p></div></td></tr> }
+            </tbody>
+          </table></div>
+          <footer class="table-footer"><span>{{ filteredCampusRows.length }} registros</span><div class="pagination"><button type="button" (click)="goToPage(page - 1)" [disabled]="page <= 1" aria-label="Página anterior">‹</button><span>Página <strong>{{ page }}</strong> de <strong>{{ campusPageCount }}</strong></span><button type="button" (click)="goToPage(page + 1)" [disabled]="page >= campusPageCount" aria-label="Página siguiente">›</button></div></footer>
+        </section>
+      } @else if (mode() === 'areas') {
+        <div class="list-toolbar">
+          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" [value]="searchTerm" (input)="setSearch($event)" placeholder="Buscar área de investigación" aria-label="Buscar área de investigación" /></label>
+          <button type="button" class="add-button" (click)="openCreate()"><span aria-hidden="true">＋</span> Nueva área</button>
+        </div>
+        <section class="table-card" aria-label="Áreas de investigación">
+          <div class="table-scroll"><table>
+            <thead><tr><th>N°</th><th>Descripción</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (row of pagedAreaRows; track row.campusId + row.id) {
+                <tr><td>{{ row.number }}</td><td><span class="primary-cell">{{ row.description }}</span></td><td><div class="area-state-cell"><span class="campus-state" [class.campus-state--inactive]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span><div class="row-actions"><button type="button" class="edit-button" (click)="openEditArea(row)">Editar</button><button type="button" class="delete-button" (click)="deleteArea(row)">Eliminar</button></div></div></td></tr>
+              } @empty { <tr><td colspan="3"><div class="empty-state"><span>⌕</span><strong>{{ searchTerm ? 'No hay resultados para esta búsqueda' : 'No hay áreas registradas' }}</strong><p>Agrega un área para organizar las líneas de investigación.</p></div></td></tr> }
+            </tbody>
+          </table></div>
+          <footer class="table-footer"><span>{{ filteredAreaRows.length }} registros</span><div class="pagination"><button type="button" (click)="goToPage(page - 1)" [disabled]="page <= 1" aria-label="Página anterior">‹</button><span>Página <strong>{{ page }}</strong> de <strong>{{ areaPageCount }}</strong></span><button type="button" (click)="goToPage(page + 1)" [disabled]="page >= areaPageCount" aria-label="Página siguiente">›</button></div></footer>
+        </section>
+      } @else {
+        <div class="list-toolbar">
+          <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" [value]="searchTerm" (input)="setSearch($event)" placeholder="Buscar facultad, área o sede" aria-label="Buscar facultad" /></label>
+          <button type="button" class="add-button" (click)="openCreate()"><span aria-hidden="true">＋</span> Agregar facultad</button>
+        </div>
+        <section class="table-card" aria-label="Mantenimiento de facultades">
+          <div class="table-scroll"><table>
+            <thead><tr><th>Sede / Filial</th><th>Área</th><th>Facultad</th><th>Líneas asociadas</th><th class="actions-heading">Acciones</th></tr></thead>
+            <tbody>
+              @for (row of pagedFacultyRows; track row.facultyId) {
+                <tr><td><span class="primary-cell">{{ row.campus }}</span></td><td>{{ row.area }}</td><td><span class="line-name">{{ row.faculty }}</span></td><td>{{ row.lineCount }}</td><td><div class="row-actions"><button type="button" class="edit-button" (click)="openEditFaculty(row)">Editar</button><button type="button" class="delete-button" (click)="deleteFaculty(row)">Eliminar</button></div></td></tr>
+              } @empty { <tr><td colspan="5"><div class="empty-state"><span>⌕</span><strong>No hay facultades registradas</strong><p>Agrega una facultad y asígnala a una sede y área.</p></div></td></tr> }
+            </tbody>
+          </table></div>
+          <footer class="table-footer"><span>{{ filteredFacultyRows.length }} registros</span><div class="pagination"><button type="button" (click)="goToPage(page - 1)" [disabled]="page <= 1" aria-label="Página anterior">‹</button><span>Página <strong>{{ page }}</strong> de <strong>{{ facultyPageCount }}</strong></span><button type="button" (click)="goToPage(page + 1)" [disabled]="page >= facultyPageCount" aria-label="Página siguiente">›</button></div></footer>
+        </section>
+      }
+
+      @if (modalOpen) {
+        <div class="modal-backdrop" (click)="closeModal()">
+          <section class="catalog-modal" role="dialog" aria-modal="true" [attr.aria-label]="modalTitle" (click)="$event.stopPropagation()">
+            <header class="modal-header"><div><span class="modal-eyebrow">MANTENIMIENTO ACADÉMICO</span><h2>{{ modalTitle }}</h2></div><button type="button" class="close-button" (click)="closeModal()" aria-label="Cerrar">×</button></header>
+            @if (saveError) { <p class="form-error" role="alert">{{ saveError }}</p> }
+            <form (submit)="$event.preventDefault(); save()">
+              @if (mode() === 'lines') {
+                <div class="hierarchy-fields">
+                  <label><span><b>01</b> Sede / Filial</span><select [value]="form.campus" (change)="setField('campus', $event)" required><option value="">Selecciona una sede activa</option>@for (campus of activeCampuses; track campus.id) { <option [value]="campus.name">{{ campus.branch }} · {{ campus.name }}</option> }</select></label>
+                  <label><span><b>02</b> Área</span><input list="area-options" [value]="form.area" (input)="setField('area', $event)" placeholder="Selecciona o escribe un área" required /><datalist id="area-options">@for (value of areaNames; track value) { <option [value]="value"></option> }</datalist></label>
+                  <label><span><b>03</b> Facultad</span><input list="faculty-options" [value]="form.faculty" (input)="setField('faculty', $event)" placeholder="Selecciona o escribe una facultad" required /><datalist id="faculty-options">@for (value of facultyNames; track value) { <option [value]="value"></option> }</datalist></label>
+                  <label><span><b>04</b> Línea de investigación</span><input list="line-options" [value]="form.line" (input)="setField('line', $event)" placeholder="Nombre de la línea" required /><datalist id="line-options">@for (value of lineNames; track value) { <option [value]="value"></option> }</datalist></label>
+                  <label><span><b>05</b> Categorización</span><input [value]="categoryDraft" (input)="setCategoryDraft($event)" placeholder="Escribe una o varias, separadas por coma" required /><small>Separa varias categorizaciones con comas.</small></label>
+                </div>
+              } @else if (mode() === 'campuses') {
+                <div class="campus-form-grid">
+                  <label class="single-field"><span>Código</span><input [value]="campusCode" (input)="setCampusField('code', $event)" placeholder="Ej. SEDE-002" required /></label>
+                  <label class="single-field"><span>Filial</span><input [value]="campusBranch" (input)="setCampusField('branch', $event)" placeholder="Nombre de filial" required /></label>
+                  <label class="single-field"><span>Sede / Filial</span><input [value]="form.campus" (input)="setField('campus', $event)" placeholder="Nombre de sede o filial" required autofocus /></label>
+                  <label class="campus-active"><input type="checkbox" [checked]="campusActive" (change)="setCampusActive($event)" /> Registro activo; disponible al crear líneas de investigación</label>
+                  <div class="campus-counts"><span><strong>{{ editingCampus?.areaCount ?? 0 }}</strong> áreas</span><span><strong>{{ editingCampus?.lineCount ?? 0 }}</strong> líneas registradas</span></div>
+                </div>
+              } @else if (mode() === 'areas') {
+                <div class="campus-form-grid">
+                  <label class="single-field"><span>Descripción del área</span><input [value]="areaDescription" (input)="setAreaDescription($event)" placeholder="Nombre del área de investigación" required autofocus /></label>
+                  @if (isEditing) { <label class="campus-active"><input type="checkbox" [checked]="areaActive" (change)="setAreaActive($event)" /> Área activa; disponible al registrar líneas</label> }
+                </div>
+              } @else {
+                <div class="hierarchy-fields">
+                  <label><span>Sede / Filial</span><select [value]="form.campus" (change)="setField('campus', $event)" required><option value="">Selecciona una sede activa</option>@for (campus of activeCampuses; track campus.id) { <option [value]="campus.name">{{ campus.branch }} · {{ campus.name }}</option> }</select></label>
+                  <label><span>Área</span><input list="area-options" [value]="form.area" (input)="setField('area', $event)" placeholder="Selecciona o escribe un área" required /><datalist id="area-options">@for (value of areaNames; track value) { <option [value]="value"></option> }</datalist></label>
+                  <label><span>Facultad</span><input list="faculty-options" [value]="form.faculty" (input)="setField('faculty', $event)" placeholder="Nombre de la facultad" required /><datalist id="faculty-options">@for (value of facultyNames; track value) { <option [value]="value"></option> }</datalist></label>
+                </div>
+              }
+              <footer class="modal-actions"><button type="button" class="cancel-button" (click)="closeModal()">Cancelar</button><button type="submit" class="add-button">{{ isEditing ? 'Guardar cambios' : 'Agregar' }}</button></footer>
+            </form>
+          </section>
+        </div>
+      }
+    </main>
+  

@@ -1,0 +1,24 @@
+
+    <main class="page">
+      <header class="heading"><div><span class="eyebrow">CONFIGURACIÓN ACADÉMICA</span><h1>Facultades y carreras</h1><p>Administra facultades y las carreras asociadas que utilizan los formularios del sistema.</p></div><button class="primary" type="button" (click)="openCreate('faculty')">＋ Nueva facultad</button></header>
+      <section class="panel">
+        <div class="toolbar"><label>Buscar facultad o carrera<input type="search" [value]="query()" (input)="query.set(value($event))" placeholder="Nombre de facultad o carrera" /></label><label>Estado<select [value]="stateFilter()" (change)="stateFilter.set(value($event))"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label><span class="count">{{ filteredFaculties().length }} facultades · {{ careerCount() }} carreras</span></div>
+        @if (message()) { <p class="message" role="alert">{{ message() }}</p> }
+        <div class="table-wrap"><table><thead><tr><th>Facultad</th><th>Carreras vinculadas</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+          @for (faculty of filteredFaculties(); track faculty.id) {
+            <tr class="faculty-row"><td><strong>{{ faculty.name }}</strong></td><td>{{ faculty.careers.length }}</td><td><span class="badge" [class.inactive]="!faculty.active">{{ faculty.active ? 'Activo' : 'Inactivo' }}</span></td><td class="actions"><button type="button" class="soft" (click)="openEditFaculty(faculty)">Editar</button><button type="button" class="soft" (click)="openCreateCareer(faculty)" [disabled]="!faculty.active">Agregar carrera</button><button type="button" class="soft" (click)="toggleFaculty(faculty)">{{ faculty.active ? 'Inactivar' : 'Activar' }}</button><button type="button" class="danger" (click)="deleteFaculty(faculty)">Eliminar</button></td></tr>
+            @for (career of filteredCareers(faculty); track career.id) {
+              <tr class="career-row"><td><span class="branch">↳</span>{{ career.name }}</td><td class="muted">Carrera de {{ faculty.name }}</td><td><span class="badge" [class.inactive]="!career.active || !faculty.active">{{ !faculty.active || !career.active ? 'Inactivo' : 'Activo' }}</span></td><td class="actions"><button type="button" class="soft" (click)="openEditCareer(faculty,career)">Editar</button><button type="button" class="soft" (click)="toggleCareer(faculty,career)">{{ career.active ? 'Inactivar' : 'Activar' }}</button><button type="button" class="danger" (click)="deleteCareer(faculty,career)">Eliminar</button></td></tr>
+            }
+          } @empty { <tr><td colspan="4" class="empty">No hay facultades para los filtros seleccionados.</td></tr> }
+        </tbody></table></div>
+      </section>
+      @if (formOpen()) { <div class="backdrop" (click)="closeForm()"><section class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">MANTENIMIENTO ACADÉMICO</span><h2>{{ title() }}</h2></div><button class="close" type="button" (click)="closeForm()" aria-label="Cerrar">×</button></header><form (submit)="save($event)">
+        @if (editorKind() === 'career') { <label>Facultad<select [value]="facultyId()" (change)="facultyId.set(value($event))" required>@for (faculty of catalog.faculties().filter(item => item.active || item.id === facultyId()); track faculty.id) {<option [value]="faculty.id">{{ faculty.name }}</option>}</select></label> }
+        <label>{{ editorKind() === 'faculty' ? 'Nombre de la facultad' : 'Nombre de la carrera' }}<input maxlength="140" required [value]="name()" (input)="name.set(value($event))" /></label>
+        <label class="check"><input type="checkbox" [checked]="active()" (change)="active.set(checked($event))" /> Registro activo</label>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <footer><button class="secondary" type="button" (click)="closeForm()">Cancelar</button><button class="primary" type="submit">Guardar</button></footer>
+      </form></section></div> }
+    </main>
+  

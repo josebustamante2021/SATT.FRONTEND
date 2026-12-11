@@ -1,0 +1,2 @@
+- Ruta nueva del mantenimiento: `/configuracion/programa-plan-motivo-accion` (componente `pages/configuracion-programa-plan/`); se incorpora al submenú Configuración y al catálogo de permisos.
+- `configuracion-reglas` usa el modo `advising` para Tipos de Asesoría; los registros incluyen `itemCode` y `programPlans` opcionales, además del estado.

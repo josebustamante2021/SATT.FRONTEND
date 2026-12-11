@@ -1,0 +1,60 @@
+
+    <main class="catalog-page">
+      <header class="page-heading">
+        <div>
+          <span class="eyebrow">CONFIGURACIÓN ACADÉMICA</span>
+          <h1>{{ mode() === 'modalities' ? 'Modalidades de titulación' : 'Etapas por modalidad' }}</h1>
+          <p>{{ mode() === 'modalities' ? 'Administra las modalidades disponibles para los procesos de titulación.' : 'Define las etapas, su orden y estado para cada modalidad.' }}</p>
+        </div>
+        <button class="primary" type="button" (click)="openCreate()" [disabled]="mode() === 'stages' && activeModalities.length === 0">＋ {{ mode() === 'modalities' ? 'Nueva modalidad' : 'Nueva etapa' }}</button>
+      </header>
+
+      <section class="catalog-card">
+        <div class="toolbar">
+          <label class="search"><span>Buscar</span><input [value]="query()" (input)="setQuery($event)" [placeholder]="mode() === 'modalities' ? 'Nombre o descripción' : 'Nombre de etapa'" /></label>
+          @if (mode() === 'stages') {
+            <label><span>Modalidad</span><select [value]="selectedModality()" (change)="setSelectedModality($event)"><option value="all">Todas las modalidades</option>@for (modality of workflow.modalities(); track modality.id) { <option [value]="modality.id">{{ modality.name }}</option> }</select></label>
+          }
+          <label><span>Estado</span><select [value]="statusFilter()" (change)="setStatusFilter($event)"><option value="all">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
+          <span class="result-count">{{ filteredRows.length }} registros</span>
+        </div>
+
+        <div class="table-wrap">
+          @if (mode() === 'modalities') {
+            <table><thead><tr><th>N°</th><th>Modalidad</th><th>Descripción</th><th>Etapas</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+              @for (row of pagedModalities; track row.id; let index = $index) {
+                <tr><td>{{ rowNumber(index) }}</td><td class="main-cell">{{ row.name }}</td><td>{{ row.description || 'Sin descripción' }}</td><td><span class="count-chip">{{ activeStageCount(row.id) }}</span></td><td><span class="badge" [class.badge--off]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td><td class="actions"><button type="button" (click)="openEditModality(row)">Editar</button><button type="button" (click)="toggleModality(row)">{{ row.active ? 'Inactivar' : 'Activar' }}</button><button class="danger" type="button" (click)="removeModality(row)">Inactivar</button></td></tr>
+              } @empty { <tr><td class="empty" colspan="6">No se encontraron modalidades.</td></tr> }
+            </tbody></table>
+          } @else {
+            <table><thead><tr><th>N°</th><th>Orden</th><th>Etapa</th><th>Modalidad</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+              @for (row of pagedStages; track row.id; let index = $index) {
+                <tr><td>{{ rowNumber(index) }}</td><td><span class="order-chip">{{ row.order }}</span></td><td class="main-cell">{{ row.name }}</td><td>{{ modalityName(row.modalityId) }}</td><td><span class="badge" [class.badge--off]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td><td class="actions"><button type="button" (click)="openEditStage(row)">Editar</button><button type="button" (click)="toggleStage(row)">{{ row.active ? 'Inactivar' : 'Activar' }}</button><button class="danger" type="button" (click)="removeStage(row)">Inactivar</button></td></tr>
+              } @empty { <tr><td class="empty" colspan="6">No hay etapas para los filtros seleccionados.</td></tr> }
+            </tbody></table>
+          }
+        </div>
+
+        <footer class="pagination"><span>Página {{ page() }} de {{ totalPages }}</span><div><button type="button" [disabled]="page() <= 1" (click)="changePage(-1)">Anterior</button><button type="button" [disabled]="page() >= totalPages" (click)="changePage(1)">Siguiente</button></div></footer>
+      </section>
+
+      @if (modalOpen()) {
+        <div class="backdrop" (click)="closeModal()"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">
+          <header><div><span class="eyebrow">MANTENIMIENTO</span><h2 id="dialog-title">{{ editId() ? 'Editar' : 'Nueva' }} {{ mode() === 'modalities' ? 'modalidad' : 'etapa' }}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="closeModal()">×</button></header>
+          <form (submit)="$event.preventDefault(); save()">
+            @if (mode() === 'modalities') {
+              <label>Nombre de la modalidad<input [value]="name()" (input)="setName($event)" maxlength="120" required placeholder="Ej. Tesis" /></label>
+              <label>Descripción<textarea [value]="description()" (input)="setDescription($event)" rows="3" maxlength="300" placeholder="Descripción opcional"></textarea></label>
+            } @else {
+              <label>Modalidad<select [value]="formModalityId()" (change)="setFormModality($event)" required>@for (modality of stageFormModalities; track modality.id) { <option [value]="modality.id" [disabled]="!modality.active">{{ modality.name }}{{ modality.active ? '' : ' · Inactiva' }}</option> }</select></label>
+              <label>Nombre de la etapa<input [value]="name()" (input)="setName($event)" maxlength="100" required placeholder="Ej. Inscripción" /></label>
+              <label>Orden secuencial (1–{{ maxStageOrder }})<input type="number" min="1" [max]="maxStageOrder" [value]="order()" (input)="setOrder($event)" required /></label>
+            }
+            @if (editId()) { <label class="check"><input type="checkbox" [checked]="active()" (change)="setActive($event)" /> Registro activo</label> }
+            @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
+            <footer><button class="secondary" type="button" (click)="closeModal()">Cancelar</button><button class="primary" type="submit">{{ editId() ? 'Guardar cambios' : 'Crear registro' }}</button></footer>
+          </form>
+        </section></div>
+      }
+    </main>
+  

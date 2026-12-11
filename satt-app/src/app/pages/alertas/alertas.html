@@ -1,0 +1,35 @@
+<section class="alerts-page">
+  <header class="alerts-heading"><div><span class="eyebrow">CENTRO DE ALERTAS</span><h1>Seguimiento operativo</h1><p>Consulta tareas y notificaciones asociadas a expedientes.</p></div></header>
+  @if (feedback()) { <p class="feedback" role="status">{{ feedback() }}</p> }
+  <div class="summary-grid">
+    <button class="summary-card summary-card--blue" type="button" (click)="setFilter('all')"><span>Todos los casos</span><strong>{{ tasks().length }}</strong></button>
+    <button class="summary-card summary-card--red" type="button" (click)="setFilter('urgent')"><span>Urgentes</span><strong>{{ urgentCount() }}</strong></button>
+    <button class="summary-card summary-card--green" type="button" (click)="setFilter('today')"><span>Para hoy</span><strong>{{ todayCount() }}</strong></button>
+    <article class="summary-card summary-card--navy"><span>Completadas</span><strong>{{ completedCount() }}</strong></article>
+  </div>
+  <div class="workspace-grid">
+    <article class="panel panel--wide">
+      <div class="panel__header"><div><h2>Seguimiento</h2><p>{{ filteredTasks().length }} resultados</p></div>
+        <div class="panel__actions">
+          <div class="filters" role="group" aria-label="Filtrar tareas">
+            <button class="filter" [class.is-active]="filter() === 'all'" type="button" (click)="setFilter('all')">Todos</button>
+            <button class="filter" [class.is-active]="filter() === 'urgent'" type="button" (click)="setFilter('urgent')">Urgentes</button>
+          </div>
+          <button class="summary-link" type="button" (click)="setFilter('today')">Resumen del día</button>
+          @if (canCreateTask()) { <button type="button" class="primary-btn" (click)="openTaskForm()">Nueva tarea</button> }
+        </div>
+      </div>
+      <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="Buscar tarea, responsable o expediente" aria-label="Buscar en seguimiento" /></label>
+      <div class="task-list">
+        @for (task of paginatedTasks(); track task.id) {
+          <article class="task-item"><div class="task-item__main"><span class="task-badge task-badge--{{ statusTone(task.status) }}">{{ task.status }}</span><div><strong>{{ task.title }}</strong><small>{{ task.owner }} · {{ task.expediente }}</small></div></div><div class="task-meta"><span>Vence: {{ task.due }}</span><button type="button" (click)="search.set(task.expediente)">Ver expediente</button></div></article>
+        } @empty { <p class="empty-state">No hay tareas que coincidan con estos filtros.</p> }
+      </div>
+      <footer class="pagination"><span>Página {{ page() }} de {{ totalPages() }}</span><div><button type="button" [disabled]="page() <= 1" (click)="previousPage()">Anterior</button><button type="button" [disabled]="page() >= totalPages()" (click)="nextPage()">Siguiente</button></div></footer>
+    </article>
+    <aside class="panel day-summary"><div class="panel__header"><div><h2>Resumen del día</h2><p>Actividad con vencimiento hoy</p></div><span class="today-count">{{ todayCount() }}</span></div><button class="summary-action" type="button" (click)="setFilter('today')">Ver tareas de hoy <span>→</span></button><div class="calendar-card"><span class="calendar-card__label">Notificaciones por expediente</span><strong>{{ canCreateTask() ? 'Habilitadas para tu perfil' : 'Consulta tus alertas' }}</strong><small>El acceso se controla por perfil.</small></div></aside>
+  </div>
+  @if (formOpen()) {
+    <div class="modal-backdrop" (click)="closeTaskForm()"><section class="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-title" (click)="$event.stopPropagation()"><header><div><span class="eyebrow">NOTIFICACIÓN POR EXPEDIENTE</span><h2 id="task-title">Nueva tarea</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="closeTaskForm()">×</button></header><form (submit)="saveTask($event)"><label>Descripción de la tarea<input required maxlength="140" [value]="newTask().title" (input)="setTaskField('title', $event)" placeholder="Ej. Completar requisitos del expediente" /></label><label>Número de expediente<input required [value]="newTask().expediente" (input)="setTaskField('expediente', $event)" placeholder="EXP-2026-001" /></label><label>Fecha de vencimiento<input type="date" required [value]="newTask().dueDate" (input)="setTaskField('dueDate', $event)" /></label><footer><button type="button" class="secondary-btn" (click)="closeTaskForm()">Cancelar</button><button type="submit" class="primary-btn">Enviar notificación</button></footer></form></section></div>
+  }
+</section>

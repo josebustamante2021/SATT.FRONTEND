@@ -1,0 +1,318 @@
+<main class="identity-page">
+  <nav class="tabs" aria-label="AdministraciÃ³n de accesos">
+    <button type="button" [class.selected]="tab() === 'profiles'" (click)="setTab('profiles')">
+      Perfiles <span>{{ access.profiles().length }}</span>
+    </button>
+    <button type="button" [class.selected]="tab() === 'menus'" (click)="setTab('menus')">
+      MenÃº y Acciones
+    </button>
+    <button type="button" [class.selected]="tab() === 'users'" (click)="setTab('users')">
+      Usuarios <span>{{ access.users().length }}</span>
+    </button>
+  </nav>
+
+  @if (tab() === 'profiles') {
+    <section class="panel">
+      <header class="list-heading">
+        <div>
+          <h1>Perfiles</h1>
+          <p>Identidad de Directorio Activo y estado de cada perfil.</p>
+          <p class="master-note">
+            <strong>Administrador Maestro:</strong> acceso total por defecto, sin restricciones por
+            asignaciones individuales.
+          </p>
+        </div>
+        <button class="primary" type="button" (click)="openProfileCreate()">Crear perfil</button>
+      </header>
+
+      @if (profileFormOpen()) {
+        <div class="modal-backdrop" (click)="cancelProfileCreate()"><form class="form-modal profile-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="submitProfile($event)">
+          <header><div><span class="eyebrow">GESTIÃ“N DE ACCESOS</span><h2>{{ editingProfileId() ? 'Modificar perfil' : 'Nuevo perfil' }}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="cancelProfileCreate()">Ã—</button></header>
+          <div class="form-grid">
+            <label
+              >Identificador<input
+                [value]="profileDraft().id"
+                (input)="setProfileField('id', $event)"
+                required
+                maxlength="60"
+                placeholder="Ej. gestion-academica"
+                [readonly]="!!editingProfileId()"
+            /></label>
+            <label
+              >Nombre<input
+                [value]="profileDraft().name"
+                (input)="setProfileField('name', $event)"
+                required
+                maxlength="100"
+            /></label>
+            <label class="wide"
+              >DescripciÃ³n<textarea
+                [value]="profileDraft().description"
+                (input)="setProfileField('description', $event)"
+                rows="2"
+              ></textarea>
+            </label>
+            <label
+              >Identificador AD / grupo<input
+                [value]="profileDraft().identifierAd"
+                (input)="setProfileField('identifierAd', $event)"
+                required
+            /></label>
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="profileDraft().excludeProgramAndLocal"
+                (change)="setProfileCheckbox('excludeProgramAndLocal', $event)"
+              />
+              Excluir programa y local al asignar el perfil</label
+            >
+          </div>
+          @if (profileError()) {
+            <p class="error" role="alert">{{ profileError() }}</p>
+          }
+          <footer><button type="button" class="secondary" (click)="cancelProfileCreate()">Cancelar</button><button type="submit" class="primary">{{ editingProfileId() ? 'Guardar cambios' : 'Crear perfil' }}</button></footer>
+        </form></div>
+      }
+
+      <div class="filters">
+        <label
+          >Buscar menú o acción<input
+            type="search"
+            [value]="profileSearch()"
+            (input)="profileSearch.set(inputValue($event))"
+            placeholder="Nombre, descripciÃ³n o identificador AD"
+        /></label>
+        <label
+          >Estado<select
+            [value]="profileStateFilter()"
+            (change)="profileStateFilter.set(inputValue($event))"
+          >
+            <option value="all">Todos</option>
+            <option value="active">Activo</option>
+            <option value="inactive">Inactivo</option>
+          </select></label
+        >
+      </div>
+
+      <div class="table-wrap">
+        <table><thead><tr><th>Perfil</th><th>Identificador AD</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+          @for (profile of filteredProfiles(); track profile.id) {
+            <tr><td><strong>{{ profile.name }} @if (access.isMasterProfile(profile.id)) { <span class="master-badge">Acceso total</span> }</strong><small>{{ profile.id }}</small></td><td>{{ profile.identifierAd }}</td><td><button type="button" class="state-button" [class.state-button--on]="profile.active" [class.state-button--off]="!profile.active" [disabled]="access.isMasterProfile(profile.id)" (click)="setProfileState(profile)">{{ profile.active ? 'Activo' : 'Inactivo' }}</button></td><td class="actions"><button type="button" class="text-button" (click)="editProfile(profile)">Modificar</button></td></tr>
+          } @empty { <tr><td colspan="4" class="empty-row">No hay perfiles para los filtros seleccionados.</td></tr> }
+        </tbody></table>
+      </div>      <p class="help">
+        Tesista: estudiantes-upsjb y Egresados-upsjb. Jurado/Revisor: docentes-upsjb. Otros
+        perfiles: SATT-upsjb.
+      </p>
+    </section>
+  }
+
+  @if (tab() === 'menus') {
+    <section class="panel">
+      <header class="list-heading">
+        <div>
+          <h1>MenÃº y Acciones</h1>
+          <p>
+            Opciones consultadas desde la configuraciÃ³n de menÃº; la selecciÃ³n se guarda para el
+            perfil actual.
+          </p>
+        </div>
+      </header>
+      <div class="filters menu-profile-filter">
+        <label>Perfil<select [value]="selectedMenuProfile()" (change)="selectMenuProfile($event)"><option value="">Seleccionar perfil</option>@for (profile of filteredMenuProfiles(); track profile.id) { <option [value]="profile.id">{{ profile.name }}</option> }</select></label>
+        <label>Estado perfil<select [value]="menuProfileStateFilter()" (change)="menuProfileStateFilter.set(inputValue($event))"><option value="all">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
+        <label>Buscar menú o acción<input type="search" [value]="menuOptionSearch()" (input)="menuOptionSearch.set(inputValue($event))" placeholder="Sección, nombre o ruta" /></label>
+      </div>      @if (showMenuOptions()) {
+        @for (sectionTitle of sectionOptions(); track sectionTitle) {
+          <section class="menu-section"><header><strong>{{ sectionTitle }}</strong><label class="check"><input type="checkbox" [checked]="sectionAssigned(sectionTitle)" [disabled]="selectedMenuIsMaster()" (change)="toggleSection(sectionTitle, $event)" /> Asignar sección</label></header>
+          @for (option of availableMenuOptions().filter(item => item.sectionTitle === sectionTitle); track option.key) {
+            <article class="menu-card" [style.margin-left.rem]="(option.level - 1) * 0.65"><div class="menu-title"><div><strong>{{ option.item.label }}</strong><small>{{ option.parentLabel ? 'Submenú de ' + option.parentLabel + ' · ' : '' }}{{ menuPath(option.item) }}</small></div><label class="check"><input type="checkbox" [checked]="isMenuAssigned(option)" [disabled]="selectedMenuIsMaster()" (change)="toggleMenuOption(option, $event)" /> Asignar</label></div>
+              @if (isMenuAssigned(option)) { <div class="action-permissions"><span>Acciones</span>@for (action of menuActions(selectedMenuProfile(), option.key); track action.id) { <label class="check"><input type="checkbox" [checked]="action.enabled" [disabled]="selectedMenuIsMaster() || (action.id === 'notificar' && selectedMenuProfile() === 'tesista')" (change)="toggleAction(option.key, action, $event)" />{{ action.label }}</label> }</div> }
+            </article>
+          }
+          </section>
+        }
+      } @else { <p class="empty-row">Busca un menú o acción para mostrar las opciones activas del perfil.</p> }      <footer class="save-bar">
+        <span>{{
+          selectedMenuIsMaster()
+            ? 'Acceso total efectivo por regla de sistema.'
+            : 'Los cambios de asignaci?n se guardan al confirmar.'
+        }}</span>
+        @if (!selectedMenuIsMaster()) {
+          <button class="primary" type="button" (click)="saveProfileMenu()">
+            Guardar men? del perfil
+          </button>
+        }
+      </footer>
+    </section>
+  }
+
+  @if (tab() === 'users') {
+    <section class="panel">
+      <header class="list-heading">
+        <div>
+          <h1>Usuarios</h1>
+          <p>Asigna perfiles, carreras/programas y locales segÃºn el alcance del perfil.</p>
+        </div>
+        <button class="primary" type="button" (click)="openUserForm()">Crear usuario</button>
+      </header>
+      <div class="filters">
+        <label
+          >Buscar usuario<input
+            type="search"
+            [value]="userSearch()"
+            (input)="userSearch.set(inputValue($event))"
+            placeholder="Nombre o correo"
+        /></label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Perfil</th>
+              <th>Carreras / programas</th>
+              <th>Locales</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of filteredUsers(); track user.id) {
+              <tr>
+                <td>
+                  <strong>{{ user.name }}</strong
+                  ><small>{{ user.email }}</small>
+                </td>
+                <td>{{ profileName(user.profileId) }}</td>
+                <td>{{ programNames(user.programIds) }}</td>
+                <td>{{ campusNames(user.campusIds) }}</td>
+                <td>
+                  <span class="status" [class.status--off]="!user.active">{{
+                    user.active ? 'Activo' : 'Inactivo'
+                  }}</span>
+                </td>
+                <td class="actions">
+                  <button type="button" class="text-button" (click)="editUser(user)">Editar</button
+                  ><button
+                    type="button"
+                    class="text-button"
+                    (click)="setUserState(user, !user.active)"
+                  >
+                    {{ user.active ? 'Inactivar' : 'Activar' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-row">No hay usuarios para esta bÃºsqueda.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (userFormOpen()) {
+    <div class="modal-backdrop" (click)="closeUserForm()">
+      <section
+        class="form-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="user-form-title"
+        (click)="$event.stopPropagation()"
+      >
+        <header>
+          <div>
+            <span class="eyebrow">USUARIOS</span>
+            <h2 id="user-form-title">{{ editingUserId() ? 'Editar usuario' : 'Crear usuario' }}</h2>
+          </div>
+          <button class="close" type="button" aria-label="Cerrar" (click)="closeUserForm()">
+            Ã—
+          </button>
+        </header>
+        <form class="user-form-grid" (submit)="submitUser($event)">@if (!editingUserId()) { <label>Copiar permisos de<select [value]="copiedUserId()" (change)="copiedUserId.set(inputValue($event)); copyUserPermissions(inputValue($event))"><option value="">Seleccionar usuario</option>@for (user of access.users(); track user.id) { <option [value]="user.id">{{ user.name }}</option> }</select><small>Se copiarán el perfil, carreras y locales del usuario seleccionado.</small></label> }
+          <label
+            >Nombre y apellidos<input
+              [value]="userDraft().name"
+              (input)="setUserField('name', $event)"
+              [readonly]="!!editingUserId()"
+              required
+          /></label>
+          <label
+            >Correo<input
+              type="email"
+              [value]="userDraft().email"
+              (input)="setUserField('email', $event)"
+              [readonly]="!!editingUserId()"
+              required
+          /></label>
+          <label
+            >Perfil<select
+              [value]="userDraft().profileId"
+              (change)="selectUserProfile($event)"
+              required
+            >
+              @for (profile of selectableProfiles(); track profile.id) {
+                <option [value]="profile.id">
+                  {{ profile.name }}{{ profile.active ? '' : ' Â· Inactivo' }}
+                </option>
+              }
+            </select></label
+          >
+          @if (selectedUserProfile()?.excludeProgramAndLocal) {
+            <p class="help">
+              Este perfil se asigna por expediente. No requiere seleccionar programa ni local en el
+              usuario.
+            </p>
+          } @else {
+            <label
+              >Carreras / programas<input type="search" [value]="programSearch()" (input)="programSearch.set(inputValue($event))" placeholder="Filtrar carreras" /><select
+                multiple
+                
+                (change)="setMultiSelection('programIds', $event)"
+                required
+              >
+                @for (program of filteredProgramOptions(); track program.id) {
+                  <option [value]="program.id" [selected]="userDraft().programIds.includes(program.id)">
+                    {{ program.name }}
+                  </option>
+                }</select
+              ><small>MantÃ©n Ctrl (Windows) o âŒ˜ (Mac) para elegir varias opciones.</small></label
+            >
+            <label
+              >Locales<select
+                multiple
+                
+                (change)="setMultiSelection('campusIds', $event)"
+                required
+              >
+                @for (campus of campusOptions(); track campus.id) {
+                  <option [value]="campus.id" [selected]="userDraft().campusIds.includes(campus.id)">{{ campus.label }}</option>
+                }</select
+              ><small>MantÃ©n Ctrl (Windows) o âŒ˜ (Mac) para elegir varios locales.</small></label
+            >
+          }
+          <label class="check"
+            ><input
+              type="checkbox"
+              [checked]="userDraft().active"
+              (change)="setUserActive($event)"
+            />
+            Usuario activo</label
+          >
+          @if (userError()) {
+            <p class="error" role="alert">{{ userError() }}</p>
+          }
+          <footer>
+            <button type="button" class="secondary" (click)="closeUserForm()">Cancelar</button
+            ><button type="submit" class="primary">
+              {{ editingUserId() ? 'Guardar cambios' : 'Crear usuario' }}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
+</main>

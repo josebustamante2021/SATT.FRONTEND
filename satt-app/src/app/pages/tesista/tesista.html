@@ -1,0 +1,996 @@
+<section class="tesista-page">
+  <div class="student-shell">
+    <div class="student-content">
+      @switch (activeMenu()) {
+        
+        @case ('Inicio') {
+          <section class="student-home">
+
+            <!-- TARJETA ÚNICA: BIENVENIDA Y SEGUIMIENTO -->
+            <section class="student-home__card">
+
+              <!-- Bienvenida -->
+
+                <header class="student-greeting">
+                <div class="student-greeting__content">
+                <span class="student-greeting__eyebrow">
+                <span class="student-greeting__eyebrow-dot"></span>
+                PORTAL DEL TESISTA
+                </span>
+
+
+                <h1>
+                  ¡Hola, {{ sessionService.activeSession()?.displayName || 'tesista' }}!
+                </h1>
+
+                <p class="student-greeting__description">
+                  Tu camino hacia la titulación continúa aquí.
+                  Revisa tus propuestas y sigue avanzando hacia tu meta.
+                </p>
+                </div>
+
+                <button class="student-greeting__action" type="button" (click)="goToProposals()"> <span>Ver mis propuestas</span> <span class="student-greeting__action-icon" aria-hidden="true">→</span> </button>
+
+                </header>
+
+              <!-- Seguimiento del proceso -->
+              <section class="home-progress-panel">
+
+                @if (homeProposal; as proposal) {
+                  <div class="home-progress-panel__header">
+                    <div>
+                      <span class="home-status">
+                        <span class="home-status__dot"></span>
+                        {{ proposal.completed ? 'PROCESO COMPLETADO' :
+                          proposal.registered ? 'EN PROCESO' : 'POR INICIAR' }}
+                      </span>
+
+                      <h2>Tu proceso de titulación</h2>
+                      <p class="home-progress-panel__subtitle">
+                        {{ proposal.modality || 'Modalidad pendiente' }}
+                        · {{ proposal.title || 'Propuesta sin nombre' }}
+                      </p>
+                    </div>
+
+                    <div class="home-progress-number">
+                      <strong>{{ homeProgress(proposal) }}%</strong>
+                      <span>completado</span>
+                    </div>
+                  </div>
+
+                  <!-- Barra de progreso -->
+                  <div
+                    class="home-progress-bar"
+                    role="progressbar"
+                    aria-label="Progreso del proceso de titulación"
+                    [attr.aria-valuenow]="homeProgress(proposal)"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+                    <div
+                      class="home-progress-bar__fill"
+                      [style.width.%]="homeProgress(proposal)">
+                    </div>
+                  </div>
+
+                  <div class="home-progress-scale">
+                    <span>Inicio del proceso</span>
+                    <!--<strong>{{ homeProgress(proposal) }}% de avance</strong>-->
+                    <span>Finalización</span>
+                  </div>
+
+                  <!-- Etapas del proceso -->
+                  <div class="home-timeline">
+                    @for (stage of stages; track stage.name; let i = $index) {
+                      <div
+                        class="home-timeline__step"
+                        [class.home-timeline__step--complete]="
+                          homeStageStatus(proposal, i) === 'complete'
+                        "
+                        [class.home-timeline__step--active]="
+                          homeStageStatus(proposal, i) === 'active'
+                        "
+                        [class.home-timeline__step--pending]="
+                          homeStageStatus(proposal, i) !== 'complete' &&
+                          homeStageStatus(proposal, i) !== 'active'
+                        ">
+
+                        <div class="home-timeline__marker">
+                          @if (homeStageStatus(proposal, i) === 'complete') {
+                            <span aria-label="Completada">✓</span>
+                          } @else {
+                            <span>{{ i + 1 }}</span>
+                          }
+                        </div>
+
+                        <div class="home-timeline__text">
+                          <strong>{{ stage.name }}</strong>
+                          <span>{{ homeStageLabel(proposal, i) }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Estado actual y acción recomendada -->
+                  <div class="home-current-status">
+                    <div class="home-current-status__icon" aria-hidden="true">
+                      !
+                    </div>
+
+                    <div class="home-current-status__content">
+                      <strong>{{ homeNoticeTitle(proposal) }}</strong>
+                      <p>{{ homeNoticeMessage(proposal) }}</p>
+                      <span class="home-current-status__detail">
+                        Estado actual: {{ proposal.status }}
+                      </span>
+                    </div>
+                  </div>
+
+                } @else {
+                  <!-- Estado cuando todavía no existe una propuesta -->
+                  <div class="home-empty-state">
+                    <div class="home-empty-state__icon" aria-hidden="true">+</div>
+
+                    <div>
+                      <h2>Comienza tu proceso de titulación</h2>
+                      <p>
+                        Registra tu propuesta para iniciar el seguimiento de las etapas
+                        y consultar tus avances desde este espacio.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="home-empty-state__button"
+                      (click)="goToProposals()">
+                      Registrar propuesta
+                    </button>
+                  </div>
+                }
+
+              </section>
+            </section>
+          </section>
+        }
+
+        @case ('Mi progreso') {
+          <div class="summary-grid">
+            <article class="summary-card summary-card--primary">
+              <span>Progreso general</span>
+              <strong>78%</strong>
+            </article>
+            <article class="summary-card summary-card--success">
+              <span>Etapas concluidas</span>
+              <strong>02</strong>
+            </article>
+            <article class="summary-card summary-card--warning">
+              <span>Observaciones</span>
+              <strong>03</strong>
+            </article>
+            <article class="summary-card summary-card--neutral">
+              <span>Próxima cita</span>
+              <strong>02 oct</strong>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel panel--wide">
+              <div class="panel-header">
+                <h3>Avance del proceso</h3>
+                <span>5 etapas</span>
+              </div>
+              <div class="stage-grid">
+                @for (stage of stages; track stage.name) {
+                  <div class="stage-card stage-card--{{ stage.status }}">
+                    <div class="stage-card__top">
+                      <span class="stage-index">{{ $index + 1 }}</span>
+                      <span class="stage-pill">{{ stage.status === 'complete' ? 'Completado' : stage.status === 'active' ? 'En curso' : 'Pendiente' }}</span>
+                    </div>
+                    <strong>{{ stage.name }}</strong>
+                    <p>{{ stage.note }}</p>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <aside class="panel">
+              <div class="panel-header">
+                <h3>Progreso</h3>
+                <span>78%</span>
+              </div>
+              <div class="progress-ring">
+                <div class="progress-ring__inner">
+                  <strong>78%</strong>
+                </div>
+              </div>
+              <ul class="progress-list">
+                <li><span>Inscripción</span><strong>100%</strong></li>
+                <li><span>Revisión</span><strong>80%</strong></li>
+                <li><span>Asesoría</span><strong>72%</strong></li>
+                <li><span>Certificación</span><strong>40%</strong></li>
+              </ul>
+            </aside>
+          </div>
+        }
+
+        @case ('Propuestas') {
+          @if (selectedProposal; as proposal) {
+            <section class="proposal-workspace">
+              
+              <!-- ENCABEZADO Y BADGE DE ESTADO -->
+              <div class="proposal-toolbar">
+                <button type="button" class="back-button" (click)="closeProposal()">
+                  <span aria-hidden="true">←</span> Volver a propuestas
+                </button>
+              </div>
+
+              <!-- RESUMEN DE LA PROPUESTA Y BARRA DE PROGRESO -->
+              <section class="panel proposal-summary">
+                <div class="proposal-summary__heading">
+                  <div class="proposal-title-box">
+                    <span class="eyebrow">SEGUIMIENTO DE PROPUESTA</span>
+                    <h3>{{ proposal.title || 'Nueva propuesta' }}</h3>
+                    <span class="modality-tag">{{ proposal.modality || 'Selecciona una modalidad' }}</span>
+                  </div>
+                  <div class="file-counter">
+                    <strong>{{ fileCount(proposal) }}</strong>
+                    <span>archivos cargados</span>
+                  </div>
+                </div>
+
+                <div class="progress-bar-container">
+                  <div 
+                    class="progress-track" 
+                    role="progressbar" 
+                    aria-label="Progreso de la propuesta" 
+                    [attr.aria-valuenow]="proposalProgress(proposal)" 
+                    aria-valuemin="0" 
+                    aria-valuemax="100">
+                    <div class="progress-fill" [style.width.%]="proposalProgress(proposal)"></div>
+                  </div>
+                  <div class="progress-caption">
+                    <span>Avance del flujo</span>
+                    <strong>{{ proposalProgress(proposal) }}%</strong>
+                  </div>
+                </div>
+              </section>
+
+              <!-- STEPPER / LÍNEA DE ETAPAS (1 A 5 ETAPAS) -->
+              <nav class="workflow-nav" aria-label="Etapas de la propuesta">
+                @for (stage of proposal.stages; track stage.id; let stageIndex = $index) {
+                  <button
+                    class="workflow-step"
+                    [class.workflow-step--active]="proposal.currentStage === stageIndex"
+                    [class.workflow-step--complete]="isStageComplete(proposal, stageIndex)"
+                    type="button"
+                    [disabled]="!isStageEnabled(proposal, stageIndex)"
+                    [attr.aria-current]="proposal.currentStage === stageIndex ? 'step' : null"
+                    (click)="goToStage(proposal, stageIndex)"
+                  >
+                    <span class="workflow-step__number">
+                      {{ isStageComplete(proposal, stageIndex) ? '✓' : stageIndex + 1 }}
+                    </span>
+                    <div class="workflow-step__text">
+                      <strong>{{ stage.title }}</strong>
+                      <small>{{ stageState(proposal, stageIndex) }}</small>
+                    </div>
+                  </button>
+                }
+              </nav>
+
+              @if (proposalPendingDeletion; as proposal) {
+                <div
+                  class="delete-modal-overlay"
+                  (click)="cancelDeleteProposal()">
+
+                  <section
+                    class="delete-modal"
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-modal-title"
+                    aria-describedby="delete-modal-description"
+                    (click)="$event.stopPropagation()">
+
+                    <div class="delete-modal__icon" aria-hidden="true">
+                      !
+                    </div>
+
+                    <span class="eyebrow">CONFIRMACIÓN DE ELIMINACIÓN</span>
+
+                    <h3 id="delete-modal-title">
+                      ¿Eliminar este borrador?
+                    </h3>
+
+                    <p id="delete-modal-description">
+                      Estás a punto de eliminar la propuesta
+                      <strong>
+                        {{ proposal.title || 'Propuesta sin título' }}
+                      </strong>.
+                      Esta acción no se puede deshacer.
+                    </p>
+
+                    <div class="delete-modal__actions">
+                      <button
+                        type="button"
+                        class="secondary-button"
+                        (click)="cancelDeleteProposal()">
+                        Cancelar
+                      </button>
+
+                      <button
+                        type="button"
+                        class="danger-button"
+                        (click)="confirmProposalDeletion()">
+                        Sí, eliminar
+                      </button>
+                    </div>
+
+                  </section>
+                </div>
+              }
+
+              <!-- PANEL CONTENEDOR DE LA ETAPA SELECCIONADA -->
+              @let stage = proposal.stages[proposal.currentStage];
+                @if (historyDocument; as item) {
+                  <div class="history-overlay">
+                    <section
+                      class="history-modal"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="history-title">
+
+                      <header class="history-modal__header">
+                        <div>
+                          <span class="eyebrow">HISTORIAL DEL REQUISITO</span>
+                          <h3 id="history-title">{{ item.title }}</h3>
+                          <p>Consulta y descarga las versiones registradas.</p>
+                        </div>
+
+                        <button
+                          type="button"
+                          class="secondary-button"
+                          (click)="closeDocumentHistory()">
+                          Cerrar
+                        </button>
+                      </header>
+
+                      @if (item.versions.length > 0) {
+                        <div class="history-list">
+                          @for (
+                            version of item.versions;
+                            track version.id;
+                            let i = $index
+                          ) {
+                            <article class="history-item">
+                              <div>
+                                <strong>Versión {{ i + 1 }}</strong>
+                                <p>{{ version.fileName }}</p>
+                                <small>Registrado: {{ version.date }}</small>
+                                <small>
+                                  Estado: {{ versionStatusLabel(version) }}
+                                </small>
+                              </div>
+
+                              <button
+                                class="doc-btn doc-btn--download"
+                                type="button"
+                                [disabled]="!version.dataUrl"
+                                (click)="downloadVersion(version)">
+                                Descargar
+                              </button>
+                            </article>
+                          }
+                        </div>
+                      } @else {
+                        <div class="history-empty">
+                          <p>Aún no existen versiones para este requisito.</p>
+                        </div>
+                      }
+                    </section>
+                  </div>
+                }
+              <section class="panel workflow-panel">
+                
+                <!-- PASO 0: DATOS DE LA PROPUESTA -->
+                @if (observationSentMessage) {
+                    <div class="success-message" role="status">
+                      {{ observationSentMessage }}
+                    </div>
+                  }
+                @if (proposal.currentStage === 0) {
+                  <div class="field-row proposal-fields">
+                    <label>
+                      Modalidad de titulación
+                      <select [value]="proposal.modality" (change)="updateModality(proposal, $event)">
+                        <option value="">Seleccionar modalidad</option>
+                        @for (modality of titleModalities; track modality) {
+                          <option [value]="modality">{{ modality }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label>
+                      Nombre del proyecto
+                      <input 
+                        type="text" 
+                        [value]="proposal.title" 
+                        placeholder="Escribe el título de tu proyecto" 
+                        (input)="updateProjectTitle(proposal, $event)" 
+                      />
+                    </label>
+                  </div>
+
+                  @if (isResearchModality(proposal.modality)) {
+                    <div class="field-row proposal-fields research-selection">
+                      <label>
+                        Línea de investigación
+                        <select [value]="researchLineId" (change)="updateResearchLine(proposal, $event)">
+                          <option value="">Seleccionar línea</option>
+                          @for (line of researchLines; track line.id) { 
+                            <option [value]="line.id">{{ line.name }}</option> 
+                          }
+                        </select>
+                      </label>
+                      <label>
+                        Categorización
+                        <select [value]="proposal.researchCategory" [disabled]="!proposal.researchLine" (change)="updateResearchCategory(proposal, $event)">
+                          <option value="">Seleccionar categorización</option>
+                          @for (category of researchCategoriesFor(proposal); track category) { 
+                            <option [value]="category">{{ category }}</option> 
+                          }
+                        </select>
+                      </label>
+                    </div>
+                  }
+
+                  @if (isGroupEligible(proposal)) {
+                    <fieldset class="group-proposal">
+                      <legend>¿La propuesta es grupal? Máximo dos integrantes.</legend>
+                      <label><input type="radio" [name]="'group-' + proposal.id" [checked]="proposal.isGroup === false" (change)="setGroupProposal(proposal, false)" /> No</label>
+                      <label><input type="radio" [name]="'group-' + proposal.id" [checked]="proposal.isGroup === true" (change)="setGroupProposal(proposal, true)" /> Sí, con un coautor</label>
+                    </fieldset>
+                  }
+
+                  @if (proposal.isGroup === true && isGroupEligible(proposal)) {
+                    <div class="field-row proposal-fields">
+                      <label>Documento de identidad del coautor<input type="text" inputmode="numeric" [value]="proposal.coauthorDni" (input)="updateCoauthorDni(proposal, $event)" /></label>
+                      <label>Apellidos y nombres del coautor<input type="text" [value]="proposal.coauthorName" (input)="updateCoauthorName(proposal, $event)" /></label>
+                    </div>
+                  }
+                }
+
+                <!-- PASO 1: VISTA DE REVISIÓN -->
+                @if (proposal.currentStage === 1) {
+                  <section class="review-panel">
+                    <div class="review-facts">
+                      @if (proposal.researchArea && proposal.researchLine) {
+                        <div><small>Sede / filial</small><strong>{{ researchCampusName(proposal.researchCampus) }}</strong></div>
+                        <div><small>Área de investigación</small><strong>{{ researchAreaName(proposal.researchArea) }}</strong></div>
+                        <div><small>Facultad</small><strong>{{ researchFacultyName(proposal.researchFaculty) }}</strong></div>
+                        <div><small>Línea de investigación</small><strong>{{ researchLineName(proposal.researchLine) }}</strong></div>
+                        @if (proposal.researchCategory) { <div><small>Categorización</small><strong>{{ proposal.researchCategory }}</strong></div> }
+                      }
+                      <div><small>Instancia revisora</small><strong>{{ reviewerFor(proposal) }}</strong></div>
+                      <div><small>Docente asignado</small><strong>{{ proposal.reviewerAssigned || 'Pendiente de asignación' }}</strong></div>
+                      <div><small>Estado</small><strong>{{ proposal.reviewVerdict || 'En revisión' }}</strong></div>
+                    </div>
+                  </section>
+                }
+
+                
+                <!-- =========================================================
+                    REQUISITOS DOCUMENTALES
+                ========================================================= -->
+
+                <div class="document-section">
+
+                  <div class="document-section__heading">
+                    <div>
+                      <h4>
+                        {{ proposal.currentStage === 0
+                          ? 'Requisitos de inscripción'
+                          : proposal.currentStage === 1
+                            ? 'Requisitos de revisión y corrección'
+                            : 'Requisitos de la etapa' }}
+                      </h4>
+
+                      <p>
+                        Adjunta cada documento, revisa su contenido y envíalo
+                        para su evaluación. Podrás consultar las versiones anteriores.
+                      </p>
+                    </div>
+
+                    <span class="doc-count-tag">
+                      {{ stageDocumentCount(proposal, proposal.currentStage) }}
+                      / {{ stage.documents.length }} archivos
+                    </span>
+                  </div>
+
+                  @if (documentActionMessage) {
+                    <div class="success-message" role="status">
+                      {{ documentActionMessage }}
+                    </div>
+                  }
+
+                  <!-- LISTADO DE REQUISITOS -->
+                  <div class="requirements-list">
+
+                    @for (doc of stage.documents; track doc.id) {
+                      <article
+                        class="requirement-card"
+                        [class.requirement-card--selected]="selectedDocument?.id === doc.id"
+                        [class.requirement-card--observed]="doc.reviewStatus === 'Observado'"
+                        [class.requirement-card--approved]="doc.reviewStatus === 'Aprobado'">
+
+                        <div class="requirement-card__main">
+
+                          <div class="requirement-card__icon">
+                            @if (doc.reviewStatus === 'Aprobado') {
+                              <span aria-hidden="true">✓</span>
+                            } @else if (doc.reviewStatus === 'Observado') {
+                              <span aria-hidden="true">!</span>
+                            } @else {
+                              <span aria-hidden="true">📄</span>
+                            }
+                          </div>
+
+                          <div class="requirement-card__info">
+                            <h5>{{ doc.title }}</h5>
+
+                            <p>
+                              {{ doc.fileName || 'Todavía no has adjuntado un archivo' }}
+                            </p>
+
+                            <span
+                              class="requirement-status"
+                              [class.requirement-status--pending]="doc.reviewStatus === 'Pendiente' || (doc.reviewStatus !== 'Observado' && doc.reviewStatus !== 'Aprobado' && doc.reviewStatus !== 'Rechazado')"
+                              [class.requirement-status--review]="doc.reviewStatus === 'Pendiente de revisión'"
+                              [class.requirement-status--observed]="doc.reviewStatus === 'Observado'"
+                              [class.requirement-status--approved]="doc.reviewStatus === 'Aprobado'"
+                              [class.requirement-status--rejected]="doc.reviewStatus === 'Rechazado'">
+                              {{ doc.reviewStatus }}
+                            </span>
+
+                            <small>
+                              {{ doc.versions.length }} versión(es) registrada(s)
+                            </small>
+                          </div>
+                        </div>
+
+                        <!-- OBSERVACIÓN DEL REVISOR -->
+                        @if (doc.observation && doc.reviewStatus === 'Observado') {
+                          <div class="requirement-observation">
+                            <strong>Observaciones del revisor</strong>
+                            <p>{{ doc.observation }}</p>
+                          </div>
+                        }
+
+                        
+                        <!-- ACCIONES POR REQUISITO -->
+                        <div class="requirement-card__actions">
+
+                          <button
+                            class="secondary-button"
+                            type="button"
+                            (click)="selectRequirement(doc)">
+                            Ver documento
+                          </button>
+
+                          @if (proposal.currentStage > 0 && doc.versions.length > 0) {
+                            <button
+                              class="secondary-button"
+                              type="button"
+                              (click)="openDocumentHistory(doc)">
+                              Historial ({{ doc.versions.length }})
+                            </button>
+                          }
+
+                          @if (doc.reviewStatus !== 'Aprobado') {
+                            <label class="upload-button">
+                              <span>
+                                {{ doc.fileName ? 'Adjuntar nueva versión' : 'Elegir archivo' }}
+                              </span>
+
+                              <input
+                                type="file"
+                                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                (change)="uploadDocument(proposal, doc, $event)" />
+                            </label>
+                          }
+
+                          <!-- En inscripción no se muestra "Enviar requisito". -->
+                          @if (proposal.currentStage > 0 && doc.fileName && doc.reviewStatus !== 'Aprobado') {
+
+                            @if (doc.reviewStatus === 'Pendiente de envío' || doc.reviewStatus === 'Pendiente') {
+                              <button
+                                class="primary-button"
+                                type="button"
+                                (click)="submitRequirement(proposal, doc)">
+                                Enviar requisito
+                              </button>
+                            }
+
+                            @if (doc.reviewStatus === 'Observado') {
+                              <button
+                                class="primary-button"
+                                type="button"
+                                (click)="selectRequirement(doc)">
+                                Levantar observaciones
+                              </button>
+                            }
+
+                            @if (doc.reviewStatus === 'Pendiente de revisión') {
+                              <span class="requirement-waiting">
+                                Enviado para revisión
+                              </span>
+                            }
+
+                            @if (doc.reviewStatus === 'Rechazado') {
+                              <button
+                                class="primary-button"
+                                type="button"
+                                (click)="submitRequirement(proposal, doc)">
+                                Reenviar requisito
+                              </button>
+                            }
+
+                          }
+
+                        </div>
+
+                      </article>
+                    }
+
+                  </div>
+
+                  <!-- =======================================================
+                      VISOR DOCUMENTAL INTEGRADO
+                  ======================================================== -->
+
+                  @if (selectedDocument; as doc) {
+                    <section class="document-viewer">
+
+                      <header class="document-viewer__header">
+                        <div>
+                          <span class="eyebrow">VISOR DOCUMENTAL</span>
+                          <h4>{{ doc.title }}</h4>
+
+                          @if (selectedVersion; as version) {
+                            <p>
+                              {{ version.fileName }}
+                              · {{ version.status || 'Versión cargada' }}
+                            </p>
+                          }
+                        </div>
+
+                        <button
+                          type="button"
+                          class="secondary-button"
+                          (click)="closeDocumentPreview()">
+                          Cerrar visor
+                        </button>
+                      </header>
+
+                      <!-- SELECTOR DE VERSIONES -->
+                      @if (doc.versions.length > 1) {
+                        <div class="document-version-selector">
+                          <label for="document-version">Versión a visualizar</label>
+
+                          <select
+                            id="document-version"
+                            [value]="selectedVersion?.id || ''"
+                            (change)="selectVersion(doc, $event)">
+
+                            @for (version of doc.versions; track version.id; let i = $index) {
+                              <option [value]="version.id">
+                                Versión {{ i + 1 }} — {{ version.date }}
+                                ({{ version.status || 'Cargada' }})
+                              </option>
+                            }
+                          </select>
+                        </div>
+                      }
+
+                      <!-- VISTA PREVIA PDF -->
+                      @if (selectedVersion; as version) {
+                        @if (version.dataUrl?.startsWith('data:application/pdf')) {
+                          <iframe
+                            class="document-viewer__frame"
+                            [src]="previewUrl"
+                            [title]="'Vista previa: ' + version.fileName">
+                          </iframe>
+                        } @else {
+                          <div class="document-viewer__unsupported">
+                            <span aria-hidden="true">📄</span>
+                            <strong>{{ version.fileName }}</strong>
+                            <p>
+                              La vista previa integrada está disponible para PDF.
+                              Descarga el documento para abrirlo en una aplicación compatible.
+                            </p>
+
+                            <button
+                              class="primary-button"
+                              type="button"
+                              (click)="downloadVersion(version)">
+                              Descargar documento
+                            </button>
+                          </div>
+                        }
+
+                        <div class="document-viewer__footer">
+                          <span>
+                            {{ version.status || 'Versión cargada' }}
+                            · {{ version.date }}
+                          </span>
+
+                          <button
+                            class="secondary-button"
+                            type="button"
+                            (click)="downloadVersion(version)">
+                            Descargar versión
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="document-viewer__empty">
+                          <p>Este requisito todavía no tiene un documento para visualizar.</p>
+                        </div>
+                      }
+
+                      <!-- LEVANTAMIENTO DE OBSERVACIONES -->
+                      @if (doc.reviewStatus === 'Observado') {
+                        <section class="correction-panel">
+                          <div>
+                            <span class="eyebrow">LEVANTAMIENTO DE OBSERVACIONES</span>
+                            <h4>Corrige el requisito</h4>
+                          </div>
+
+                          <div class="requirement-observation">
+                            <strong>Observación del revisor</strong>
+                            <p>{{ doc.observation || 'No se ha registrado el detalle de la observación.' }}</p>
+                          </div>
+
+                          <label for="student-response">
+                            Respuesta del tesista (opcional)
+                          </label>
+
+                          <textarea
+                            id="student-response"
+                            rows="4"
+                            [value]="studentObservationResponse"
+                            (input)="updateStudentResponse($event)"
+                            placeholder="Describe cómo levantaste las observaciones...">
+                          </textarea>
+
+                          @if (doc.fileName) {
+                            <p class="correction-panel__hint">
+                              Adjunta la versión corregida desde el listado del requisito
+                              antes de enviar la corrección.
+                            </p>
+
+                            <button
+                              class="primary-button"
+                              type="button"
+                              [disabled]="!doc.versions.length || latestVersion(doc)?.status !== 'Pendiente de envío'"
+                              (click)="submitRequirementCorrection(proposal, doc)">
+                              Enviar corrección
+                            </button>
+                          }
+                        </section>
+                      }
+                    </section>
+                  }
+
+                </div>
+
+                
+                <!-- BOTÓN PRINCIPAL DE ACCIÓN -->
+                <div class="workflow-actions">
+
+                  @if (proposal.currentStage > 0) {
+                    <button
+                      class="secondary-button"
+                      type="button"
+                      (click)="prevStage(proposal)">
+                      Anterior
+                    </button>
+                  }
+
+                  @if (proposal.currentStage === 0) {
+                    <button
+                      class="primary-button btn-register"
+                      type="button"
+                      [disabled]="!canRegisterProposal(proposal)"
+                      (click)="registerProposal(proposal)">
+                      Registrar propuesta
+                    </button>
+                  } @else if (proposal.currentStage < proposal.stages.length - 1) {
+                    <button
+                      class="primary-button"
+                      type="button"
+                      [disabled]="!canAdvanceStage(proposal, proposal.currentStage)"
+                      (click)="nextStage(proposal)">
+                      Siguiente etapa
+                    </button>
+                  }
+
+                </div>     
+              </section>
+            </section>
+      } 
+          @else {
+            <section class="panel proposals-list-panel">
+
+              <!-- ENCABEZADO -->
+              <div class="proposals-list-header">
+                <div class="proposals-heading">
+                  <div class="proposals-heading__title">
+                    <span class="proposals-heading__icon">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true">
+
+                          <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/>
+                          <path d="M3.5 10h17"/>
+                          <path d="m9 14 2 2 4-4"/>
+                        </svg>
+                      </span> 
+
+                    <h3>MIS PROPUESTAS</h3>
+                  </div>
+
+                  <p>
+                    Crea y administra tus propuestas, consulta sus estados
+                    y realiza el seguimiento de tu proceso de titulación.
+                  </p>
+                </div>
+
+                <button
+                  class="primary-button proposals-create-button"
+                  type="button"
+                  (click)="createProposal()">
+                  <span aria-hidden="true">+</span>
+                  Nueva propuesta
+                </button>
+              </div>
+
+              <!-- RESUMEN -->
+              <div class="proposals-summary">
+                <div class="proposals-summary__item">
+                  <span>Total de propuestas</span>
+                  <strong>{{ proposals.length }}</strong>
+                </div>
+
+                <div class="proposals-summary__item">
+                  <span>En seguimiento</span>
+                  <strong>
+                    {{ proposals.filter(p => p.registered && !p.completed).length }}
+                  </strong>
+                </div>
+
+                <div class="proposals-summary__item">
+                  <span>Completadas</span>
+                  <strong>
+                    {{ proposals.filter(p => p.completed).length }}
+                  </strong>
+                </div>
+              </div>
+
+              <!-- LISTA DE PROPUESTAS -->
+                @if (proposals.length > 0) {
+
+                  <div class="proposals-list">
+
+                    @for (proposal of proposals; track proposal.id) {
+                      <article class="proposal-list-item">
+
+                        <!-- IDENTIFICACIÓN -->
+                        <div class="proposal-list-item__main">
+                          <div class="proposal-list-item__icon" aria-hidden="true">
+                            <span>▤</span>
+                          </div>
+
+                          <div class="proposal-list-item__info">
+                            <div class="proposal-list-item__meta">
+                              <span class="proposal-status proposal-status--{{ proposal.tone }}">
+                                {{ proposal.status || 'En borrador' }}
+                              </span>
+
+                              <span class="proposal-list-item__date">
+                                Actualizado: {{ proposal.updated || 'Sin actualizar' }}
+                              </span>
+                            </div>
+
+                            <h4>{{ proposal.title || 'Propuesta en borrador' }}</h4>
+                            <p>{{ proposal.modality || 'Modalidad pendiente' }}</p>
+                          </div>
+                        </div>
+
+                        <!-- PROGRESO -->
+                        <div class="proposal-list-item__progress">
+                          <div class="proposal-list-item__progress-heading">
+                            <span>Progreso</span>
+                            <strong>{{ proposalProgress(proposal) }}%</strong>
+                          </div>
+
+                          <div
+                            class="progress-track"
+                            role="progressbar"
+                            aria-label="Progreso de la propuesta"
+                            [attr.aria-valuenow]="proposalProgress(proposal)"
+                            aria-valuemin="0"
+                            aria-valuemax="100">
+                            <div
+                              class="progress-fill"
+                              [style.width.%]="proposalProgress(proposal)">
+                            </div>
+                          </div>
+
+                          <small>{{ fileCount(proposal) }} archivos cargados</small>
+                        </div>
+
+                        <!-- ACCIONES -->
+                        <div class="proposal-list-item__actions">
+                          <button
+                            class="secondary-button"
+                            type="button"
+                            (click)="openProposal(proposal)">
+                            Ver seguimiento →
+                          </button>
+
+                          @if (canDeleteProposal(proposal)) {
+                            <button
+                              class="danger-button"
+                              type="button"
+                              (click)="confirmDeleteProposal(proposal)"
+                              [attr.aria-label]="'Eliminar propuesta ' + (proposal.title || 'en borrador')">
+                              Eliminar
+                            </button>
+                          }
+                        </div>
+
+                      </article>
+                    }
+
+                  </div>
+
+                } @else {
+
+                  <!-- ESTADO VACÍO -->
+                  <div class="proposals-empty-state">
+
+                    <div class="proposals-empty-state__icon" aria-hidden="true">
+                      +
+                    </div>
+
+                    <h4>Aún no tienes propuestas</h4>
+
+                    <p>
+                      Crea tu primera propuesta de titulación para registrar tus
+                      documentos, consultar las etapas y seguir tu avance.
+                    </p>
+
+                    <button
+                      class="primary-button"
+                      type="button"
+                      (click)="createProposal()">
+                      Crear mi primera propuesta
+                    </button>
+
+                  </div>
+
+                }
+
+              </section>
+            }
+          }
+        }
+
+    </div>
+  </div>
+</section>
