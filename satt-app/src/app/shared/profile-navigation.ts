@@ -52,7 +52,6 @@ export const defaultProfileMenus: Record<string, NavSection[]> = {
       { label: 'Modalidades de titulación', icon: 'award', path: '/configuracion/modalidades-titulacion' },
       { label: 'Grados y programas académicos', icon: 'school', path: '/configuracion/grados-programas' },
       { label: 'Tipos de asesoría y vigencias', icon: 'user', path: '/configuracion/tipos-asesoria' },
-      { label: 'Programa plan / Motivo acción', icon: 'settings', path: '/configuracion/programa-plan-motivo-accion' },
       { label: 'Plazos reglamentarios y SLAs', icon: 'clipboard', path: '/configuracion/plazos-sla' },
       { label: 'Políticas e incompatibilidades', icon: 'settings', path: '/configuracion/reglas-negocio' },
       { label: 'Etapas del flujo', icon: 'clipboard', path: '/configuracion/etapas' },
@@ -61,6 +60,7 @@ export const defaultProfileMenus: Record<string, NavSection[]> = {
       { label: 'Académico', icon: 'school', path: '/configuracion/academico', children: [
         { label: 'Sede y locales', icon: 'campus', path: '/configuracion/sedes-locales' },
         { label: 'Facultades y carreras', icon: 'school', path: '/configuracion/facultades' },
+        { label: 'Programa plan / Motivo acción', icon: 'settings', path: '/configuracion/programa-plan-motivo-accion' },
       ] },
       { label: 'Menús', icon: 'settings', path: '/configuracion/menu' },
       { label: 'Perfiles y usuarios', icon: 'users', path: '/configuracion/usuarios-perfiles' },

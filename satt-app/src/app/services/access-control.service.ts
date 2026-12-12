@@ -770,7 +770,11 @@ export class AccessControlService {
       && this.normalize(entry.item.label) === 'academico',
     );
     if (!academic) return;
-    const childPaths = new Set(['/configuracion/sedes-locales', '/configuracion/facultades']);
+    const childPaths = new Set([
+      '/configuracion/sedes-locales',
+      '/configuracion/facultades',
+      '/configuracion/programa-plan-motivo-accion',
+    ]);
     let changed = false;
     const academicEntry = this.customMenuCatalog.find((entry) => entry.id === academic.id);
     if (academicEntry?.parentId || academicEntry?.parentPath) {

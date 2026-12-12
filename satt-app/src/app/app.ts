@@ -178,24 +178,23 @@ export class AppComponent implements OnDestroy {
         item('Documentos', 'book', '/documentos'),
         item('Alertas', 'bell', '/alertas')
       ]),
-      section('Configuraci\u00f3n', [
+      section('Configuración', [
         {
-          label: 'Configuraci\u00f3n',
+          label: 'Configuración',
           icon: 'settings',
           path: '/configuracion',
           children: [
-            item('L\u00edneas de investigaci\u00f3n', 'research', '/configuracion/lineas-investigacion'),
-            item('\u00c1reas de investigaci\u00f3n', 'research', '/configuracion/areas-investigacion'),
+            item('Líneas de investigación', 'research', '/configuracion/lineas-investigacion'),
+            item('Áreas de investigación', 'research', '/configuracion/areas-investigacion'),
             item('Flujos de propuesta', 'settings', '/configuracion/flujos-propuesta'),
             item('Requisitos', 'settings', '/configuracion/requisitos'),
-            item('Modalidades de titulaci\u00f3n', 'settings', '/configuracion/modalidades-titulacion'),
+            item('Modalidades de titulación', 'settings', '/configuracion/modalidades-titulacion'),
             item('Grados por programa', 'settings', '/configuracion/grados-programas'),
-            item('Tipos de asesor\u00eda', 'settings', '/configuracion/tipos-asesoria'),
-            item('Programa plan / Motivo acci\u00f3n', 'settings', '/configuracion/programa-plan-motivo-accion'),
+            item('Tipos de asesoría', 'settings', '/configuracion/tipos-asesoria'),
             item('Plazos SLA', 'settings', '/configuracion/plazos-sla'),
             item('Reglas de negocio', 'settings', '/configuracion/reglas-negocio'),
             item('Etapas', 'settings', '/configuracion/etapas'),
-            item('Men\u00fas', 'settings', '/configuracion/menu'),
+            item('Menús', 'settings', '/configuracion/menu'),
             item('Usuarios y perfiles', 'users', '/configuracion/usuarios-perfiles'),
             item('Notificaciones', 'bell', '/configuracion/notificaciones')
           ]
@@ -206,7 +205,8 @@ export class AppComponent implements OnDestroy {
           path: '/configuracion/academico',
           children: [
             item('Sede y locales', 'campus', '/configuracion/sedes-locales'),
-            item('Facultades y carreras', 'settings', '/configuracion/facultades')
+            item('Facultades y carreras', 'settings', '/configuracion/facultades'),
+            item('Programa plan / Motivo acción', 'settings', '/configuracion/programa-plan-motivo-accion')
           ]
         }
       ])

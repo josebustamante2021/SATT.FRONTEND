@@ -19,6 +19,8 @@ Aplicación Angular en `satt-app/`.
 - Los requisitos tienen 5 etapas, tipos de cumplimiento, SLA, fecha base de pago, autorizador de desbloqueo y varias notificaciones.
 - `/configuracion/requisitos` genera el N°/Ítem, usa responsables por perfil, busca autorizadores con permiso, permite configuración de formato/mapeo y pagina resultados.
 - Administrator tiene asignaciones explícitas de menú y acciones; Configuración y Académico se presentan al mismo nivel y sus submenús se agrupan por sección.
+- La edición de menú normaliza `parentId`/`parentPath`, precarga nivel y padre, y actualiza el catálogo y permisos sin usar caché obsoleta.
+- Programa plan/Motivo acción se muestra bajo Académico al crear, editar y consultar el menú.
 - Perfiles y Usuarios incluyen N° y paginación; Perfiles incorpora Inactivar.
 - Tesista mantiene navegación de `Inicio`/`Mis propuestas`, pero no recibe configuración de notificaciones ni permisos administrativos.
 - Las configuraciones son prototipos locales; el envío de correo real requiere backend.

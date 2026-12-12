@@ -4,7 +4,7 @@ import { AppIconComponent } from '../../shared/app-icon';
 import { AccessControlService, MenuCatalogEntry, MenuLocation } from '../../services/access-control.service';
 import { defaultProfileMenus } from '../../shared/profile-navigation';
 
-type MenuDraft = { id?: string; label: string; path: string; queryParams: string; icon: string; sectionTitle: string; parentPath: string; menuType: 'main' | 'submenu'; level: number; location: MenuLocation; order: number; active: boolean; isMain: boolean };
+type MenuDraft = { id?: string; label: string; path: string; queryParams: string; icon: string; sectionTitle: string; parentId: string; menuType: 'main' | 'submenu'; level: number; location: MenuLocation; order: number; active: boolean; isMain: boolean };
 const ICONS = ['home', 'file-edit', 'file', 'user', 'users', 'bell', 'settings', 'research', 'campus', 'school', 'review', 'clipboard', 'presentation', 'award', 'folder', 'inbox', 'book'];
 
 @Component({
@@ -77,7 +77,9 @@ export class ConfiguracionMenuPage {
   isParentInactive(entry: MenuCatalogEntry): boolean { const parent = this.entries().find((item) => item.id === entry.parentId) ?? this.entries().find((item) => item.item.path === entry.parentPath); return !!parent && parent.item.active === false; }
   openCreate(): void { const nextOrder = Math.max(-1, ...this.entries().map((entry) => entry.order)) + 1; this.draft.set({ ...this.emptyDraft(), order: nextOrder }); this.error.set(''); this.formOpen.set(true); }
   edit(entry: MenuCatalogEntry): void {
-    const parentPath = entry.parentId ?? entry.parentPath ?? '';
+    const parentId = entry.parentId
+      ?? this.entries().find((candidate) => candidate.item.path === entry.parentPath)?.id
+      ?? '';
     const level = this.depth(entry);
     this.draft.set({
       id: entry.id,
@@ -86,8 +88,8 @@ export class ConfiguracionMenuPage {
       queryParams: new URLSearchParams(entry.item.queryParams ?? {}).toString(),
       icon: entry.item.icon,
       sectionTitle: entry.sectionTitle,
-      parentPath,
-      menuType: parentPath ? 'submenu' : 'main',
+      parentId,
+      menuType: parentId ? 'submenu' : 'main',
       level,
       location: entry.location,
       order: entry.order,
@@ -104,30 +106,30 @@ export class ConfiguracionMenuPage {
       ...value,
       menuType,
       level: menuType === 'main' ? 1 : Math.max(2, value.level),
-      parentPath: menuType === 'main' ? '' : value.parentPath,
+      parentId: menuType === 'main' ? '' : value.parentId,
     }));
   }
   setLevel(event: Event): void {
     const level = Math.min(5, Math.max(1, Number(this.inputValue(event)) || 1));
     this.draft.update((value) => {
-      const parent = value.parentPath
-        ? this.entries().find((entry) => entry.id === value.parentPath)
+      const parent = value.parentId
+        ? this.entries().find((entry) => entry.id === value.parentId)
         : undefined;
       const parentMatches = parent && this.depth(parent) === level - 1;
       return {
         ...value,
         level,
         menuType: level === 1 ? 'main' : 'submenu',
-        parentPath: level === 1 ? '' : parentMatches ? value.parentPath : '',
+        parentId: level === 1 ? '' : parentMatches ? value.parentId : '',
       };
     });
   }
   setParent(event: Event): void {
-    const parentPath = this.inputValue(event);
-    const parent = this.entries().find((entry) => entry.id === parentPath);
+    const parentId = this.inputValue(event);
+    const parent = this.entries().find((entry) => entry.id === parentId);
     this.draft.update((value) => ({
       ...value,
-      parentPath,
+      parentId,
       menuType: parent ? 'submenu' : 'main',
       level: parent ? this.depth(parent) + 1 : 1,
     }));
@@ -143,7 +145,7 @@ export class ConfiguracionMenuPage {
     const queryParams = Object.fromEntries(new URLSearchParams(draft.queryParams.trim()));
     const identity = this.menuIdentity(normalizedPath, queryParams);
     if (this.entries().some((entry) => entry.id !== draft.id && this.menuIdentity(entry.item.path, entry.item.queryParams) === identity)) { this.error.set('Ya existe un menú o submenú con esa ruta y parámetros.'); return; }
-    const parent = this.entries().find((entry) => entry.id === draft.parentPath) ?? this.entries().find((entry) => entry.item.path === draft.parentPath);
+    const parent = this.entries().find((entry) => entry.id === draft.parentId);
     if (parent && parent.location !== draft.location) { this.error.set('El submenú debe conservar la ubicación del menú principal.'); return; }
     const existing = this.entries().find((entry) => entry.id === draft.id);
     if (existing && parent && this.isCatalogDescendant(parent, existing.id)) { this.error.set('No puedes colocar un menú dentro de uno de sus propios submenús.'); return; }
@@ -179,5 +181,5 @@ export class ConfiguracionMenuPage {
   depth(entry: MenuCatalogEntry): number { let level = 1; let parent = this.entries().find((candidate) => candidate.id === entry.parentId) ?? this.entries().find((candidate) => candidate.item.path === entry.parentPath); const visited = new Set<string>([entry.id]); while (parent && !visited.has(parent.id)) { visited.add(parent.id); level++; parent = this.entries().find((candidate) => candidate.id === parent?.parentId) ?? this.entries().find((candidate) => candidate.item.path === parent?.parentPath); } return level; }
   private isCatalogDescendant(entry: MenuCatalogEntry, ancestorId: string, visited = new Set<string>()): boolean { if (visited.has(entry.id)) return false; visited.add(entry.id); const parent = this.entries().find((candidate) => candidate.id === entry.parentId) ?? this.entries().find((candidate) => candidate.item.path === entry.parentPath); return parent ? parent.id === ancestorId || this.isCatalogDescendant(parent, ancestorId, visited) : false; }
   private normalizePath(value: string): string { const path = value.trim(); if (!path || /[?#\\]/.test(path)) return ''; return `/${path.replace(/^\/+/, '').replace(/\/{2,}/g, '/')}`.replace(/\/$/, '') || '/'; }
-  private emptyDraft(): MenuDraft { return { label: '', path: '', queryParams: '', icon: 'file', sectionTitle: 'CONFIGURACIÓN', parentPath: '', menuType: 'main', level: 1, location: 'settings', order: 0, active: true, isMain: false }; }
+  private emptyDraft(): MenuDraft { return { label: '', path: '', queryParams: '', icon: 'file', sectionTitle: 'CONFIGURACIÓN', parentId: '', menuType: 'main', level: 1, location: 'settings', order: 0, active: true, isMain: false }; }
 }

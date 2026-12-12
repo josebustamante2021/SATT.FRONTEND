@@ -47,6 +47,8 @@ Autorización solo en cliente, login sin validar contraseña, perfil maestro por
 - Los formularios de usuario admiten carreras/locales múltiples; el correo es único al guardar. Los datos y permisos siguen siendo simulados en navegador hasta integrar servicios institucionales.
 - La navegación admite hasta cinco niveles. Los tipos `Menú principal`/`Submenú` y el nivel se administran por separado; al editar se conserva el tipo registrado y se puede cambiar el menú padre.
 - La sección `Configuración` incluye el agrupador `Académico`, con `Sede y locales` y `Facultades y carreras`. El catálogo normaliza automáticamente padres e IDs heredados.
+- `configuracion-menu` guarda el padre mediante `parentId`; al editar se resuelve el ID aunque el registro antiguo solo tenga `parentPath`, se precarga nivel/tipo y se cargan opciones antes de asignar el formulario. No usar `parentPath` como valor de selección.
+- `Programa plan / Motivo acción` se visualiza bajo `Académico` en menú, catálogo y permisos. La normalización de catálogo actualiza jerarquía y revisión para evitar datos cacheados.
 - `Mis propuestas` es un submenú de `Inicio` dentro de `MI TITULACIÓN` para Tesista y debe mantenerse sincronizado en menú y permisos.
 - El tab `Menú y acciones` lista únicamente menús activos después de ejecutar una búsqueda. Agrupa por sección y jerarquía, permite asignación por sección y controla acciones por perfil.
 - Administrator conserva asignaciones explícitas de menú y acciones. `Configuración` y `Académico` se presentan al mismo nivel dentro de la sección Configuración; sus submenús se agrupan jerárquicamente.

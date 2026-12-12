@@ -19,6 +19,10 @@ las reglas vigentes tras la evolución del frontend.
   y `/configuracion/requisitos-etapa`.
 - `Configuración` y `Académico` se presentan al mismo nivel dentro de la
   sección Configuración; sus submenús se agrupan por sección.
+- Al editar menú/submenú se normaliza `parentId` y `parentPath`, se precarga
+  el nivel real y el padre registrado, y se actualiza la revisión del catálogo.
+- Programa plan/Motivo acción se mantiene bajo Académico y se refleja
+  inmediatamente en menú, perfiles y navegación.
 - Administrator debe tener acceso y permisos en menú, usuarios/perfiles,
   requisitos, tipos de asesoría, Programa plan/Motivo acción y notificaciones.
 - Administrator conserva asignaciones explícitas de menú y acciones.
