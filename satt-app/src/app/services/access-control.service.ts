@@ -251,6 +251,7 @@ export class AccessControlService {
     this.ensureTesistaProposalAssignment();
     this.ensureTesistaCatalogHierarchy();
     this.ensureAcademicConfigurationHierarchy();
+    this.ensureAdministratorAssignments();
     this.ensureAlertMenuAssignments(menus);
     this.migrateAdminConfigurationHierarchy(menus);
   }
@@ -409,7 +410,6 @@ export class AccessControlService {
   }
 
   saveMenu(profile: string, sections: NavSection[]): void {
-    if (this.isMasterProfile(profile)) return;
     this.customMenus[profile] = JSON.parse(JSON.stringify(sections)) as NavSection[];
     this.writeStorage(this.menuStorageKey, this.customMenus);
     this.revision.update((revision) => revision + 1);
@@ -429,7 +429,9 @@ export class AccessControlService {
     this.revision();
     const isAlertMenu = this.normalizeRoutePath(menuPath) === '/alertas';
     const actions = MENU_ACTIONS.filter((action) => action.id !== 'notificar' || isAlertMenu);
-    if (this.isMasterProfile(profileId)) return actions.map((action) => ({ ...action, enabled: true }));
+    if (this.isMasterProfile(profileId) && profileId !== 'administrativo') {
+      return actions.map((action) => ({ ...action, enabled: true }));
+    }
     const saved = this.customMenuActions[profileId]?.[menuPath] ?? {};
     return actions.map((action) => ({
       ...action,
@@ -440,7 +442,6 @@ export class AccessControlService {
   }
 
   setMenuAction(payload: SetMenuActionPayload): void {
-    if (this.isMasterProfile(payload.profileId)) return;
     const profile = this.customMenuActions[payload.profileId] ?? {};
     profile[payload.menuPath] = { ...(profile[payload.menuPath] ?? {}), [payload.actionId]: payload.enabled };
     this.customMenuActions[payload.profileId] = profile;
@@ -771,6 +772,15 @@ export class AccessControlService {
     if (!academic) return;
     const childPaths = new Set(['/configuracion/sedes-locales', '/configuracion/facultades']);
     let changed = false;
+    const academicEntry = this.customMenuCatalog.find((entry) => entry.id === academic.id);
+    if (academicEntry?.parentId || academicEntry?.parentPath) {
+      this.customMenuCatalog = this.customMenuCatalog.map((entry) =>
+        entry.id === academic.id
+          ? { ...entry, parentId: undefined, parentPath: undefined }
+          : entry,
+      );
+      changed = true;
+    }
     this.customMenuCatalog = this.customMenuCatalog.map((entry) => {
       if (!childPaths.has(entry.item.path)) return entry;
       if (entry.parentId === academic.id && entry.parentPath === academic.item.path) return entry;
@@ -783,6 +793,30 @@ export class AccessControlService {
       };
     });
     if (changed) this.persistMenuCatalog();
+  }
+
+  private ensureAdministratorAssignments(): void {
+    const profileId = 'administrativo';
+    if (!this.customMenus[profileId]) {
+      this.customMenus[profileId] = this.fullAccessMenu();
+      this.writeStorage(this.menuStorageKey, this.customMenus);
+    }
+    const actions = this.customMenuActions[profileId] ?? {};
+    let changed = false;
+    for (const item of this.flattenMenu(this.fullAccessMenu())) {
+      const pathActions = actions[item.path] ?? {};
+      for (const action of MENU_ACTIONS) {
+        if (pathActions[action.id] === undefined) {
+          pathActions[action.id] = true;
+          changed = true;
+        }
+      }
+      actions[item.path] = pathActions;
+    }
+    if (changed || !this.customMenuActions[profileId]) {
+      this.customMenuActions[profileId] = actions;
+      this.writeStorage(this.menuActionStorageKey, this.customMenuActions);
+    }
   }
 
   private ensureAlertMenuAssignments(menus: Record<string, NavSection[]>): void {

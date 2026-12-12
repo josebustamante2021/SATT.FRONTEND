@@ -1206,6 +1206,13 @@ Antes de finalizar debes verificar:
 [ ] Los requisitos mantienen N°/Ítem, cinco etapas, cumplimiento, SLA,
     fecha base de pago, autorizador y asociaciones de notificación.
 
+[ ] El N°/Ítem se genera automáticamente; responsable y autorizador usan
+    perfiles/usuarios existentes; el formato mantiene mapeo y vista previa.
+
+[ ] Administrator tiene permisos explícitos y la jerarquía se agrupa por sección.
+
+[ ] Perfiles y Usuarios incluyen N° y paginación.
+
 [ ] La persistencia local no presenta archivos en base64.
 
 [ ] Los cambios se mantienen dentro del alcance solicitado.

@@ -59,6 +59,7 @@ export class ConfiguracionReglasPage {
       case 'slas': return 'Plazos Reglamentarios, SLAs y Reglas de Bloqueo';
       case 'formats': return 'Catálogo Maestro de Formatos Oficiales (GYT / INV)';
       case 'policies': return 'Políticas e Incompatibilidades Docentes';
+      default: return 'Configuración institucional';
     }
   });
 
@@ -69,6 +70,7 @@ export class ConfiguracionReglasPage {
       case 'slas': return 'Control de plazos por etapa (10 días de revisión con bloqueo por Dr. William Sánchez, 20 días previa, etc.).';
       case 'formats': return 'Catálogo oficial de formatos normalizados para las distintas etapas del proceso de titulación UPSJB.';
       case 'policies': return 'Validaciones de incompatibilidad: asesor no puede ser jurado, revisor sí puede ser jurado, etc.';
+      default: return 'Configuración institucional.';
     }
   });
 

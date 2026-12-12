@@ -79,13 +79,13 @@
           >Buscar perfil<input
             type="search"
             [value]="profileSearch()"
-            (input)="profileSearch.set(inputValue($event))"
+            (input)="setProfileSearch($event)"
             placeholder="Nombre, descripción o identificador AD"
         /></label>
         <label
           >Estado<select
             [value]="profileStateFilter()"
-            (change)="profileStateFilter.set(inputValue($event))"
+            (change)="setProfileStateFilter($event)"
           >
             <option value="all">Todos</option>
             <option value="active">Activo</option>
@@ -95,15 +95,16 @@
       </div>
 
       <div class="table-wrap">
-        <table><thead><tr><th>Perfil</th><th>Identificador AD</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-          @for (profile of filteredProfiles(); track profile.id) {
-            <tr><td><strong>{{ profile.name }} @if (access.isMasterProfile(profile.id)) { <span class="master-badge">Acceso total</span> }</strong><small>{{ profile.id }}</small></td><td>{{ profile.identifierAd }}</td><td><button type="button" class="state-button" [class.state-button--on]="profile.active" [class.state-button--off]="!profile.active" [disabled]="access.isMasterProfile(profile.id)" (click)="setProfileState(profile)">{{ profile.active ? 'Activo' : 'Inactivo' }}</button></td><td class="actions"><button type="button" class="text-button" (click)="editProfile(profile)">Modificar</button></td></tr>
-          } @empty { <tr><td colspan="4" class="empty-row">No hay perfiles para los filtros seleccionados.</td></tr> }
+        <table><thead><tr><th>N°</th><th>Perfil</th><th>Identificador AD</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+          @for (profile of paginatedProfiles(); track profile.id; let index = $index) {
+            <tr><td>{{ (profilePage() - 1) * pageSize + index + 1 }}</td><td><strong>{{ profile.name }} @if (access.isMasterProfile(profile.id)) { <span class="master-badge">Acceso total</span> }</strong><small>{{ profile.id }}</small></td><td>{{ profile.identifierAd }}</td><td><button type="button" class="state-button" [class.state-button--on]="profile.active" [class.state-button--off]="!profile.active" [disabled]="access.isMasterProfile(profile.id)" (click)="setProfileState(profile)">{{ profile.active ? 'Activo' : 'Inactivo' }}</button></td><td class="actions"><button type="button" class="text-button" (click)="editProfile(profile)">Modificar</button>@if (profile.active && !access.isMasterProfile(profile.id)) { <button type="button" class="text-button danger-action" (click)="setProfileState(profile)">Inactivar</button> }</td></tr>
+          } @empty { <tr><td colspan="5" class="empty-row">No hay perfiles para los filtros seleccionados.</td></tr> }
         </tbody></table>
       </div>      <p class="help">
         Tesista: estudiantes-upsjb y Egresados-upsjb. Jurado/Revisor: docentes-upsjb. Otros
         perfiles: SATT-upsjb.
       </p>
+      <footer class="pagination"><span>Página {{ profilePage() }} de {{ profileTotalPages() }}</span><div><button type="button" [disabled]="profilePage() <= 1" (click)="previousProfilePage()">Anterior</button><button type="button" [disabled]="profilePage() >= profileTotalPages()" (click)="nextProfilePage()">Siguiente</button></div></footer>
     </section>
   }
 
@@ -124,10 +125,10 @@
         <label>Buscar menú o acción<input type="search" [value]="menuOptionSearch()" (input)="menuOptionSearch.set(inputValue($event))" placeholder="Sección, menú, ruta o acción" /></label>
       </div>      @if (showMenuOptions()) {
         @for (sectionTitle of sectionOptions(); track sectionTitle) {
-          <section class="menu-section"><header><strong>{{ sectionTitle }}</strong><label class="check"><input type="checkbox" [checked]="sectionAssigned(sectionTitle)" [disabled]="selectedMenuIsMaster()" (change)="toggleSection(sectionTitle, $event)" /> Asignar sección</label></header>
+          <section class="menu-section"><header><strong>{{ sectionTitle }}</strong><label class="check"><input type="checkbox" [checked]="sectionAssigned(sectionTitle)" [disabled]="!selectedMenuCanEdit()" (change)="toggleSection(sectionTitle, $event)" /> Asignar sección</label></header>
           @for (option of availableMenuOptions().filter(item => item.groupTitle === sectionTitle); track option.key) {
-            <article class="menu-card" [style.margin-left.rem]="(option.level - 1) * 0.65"><div class="menu-title"><div><strong>{{ option.item.label }}</strong><small>{{ option.parentLabel ? 'Submen� de ' + option.parentLabel + ' � ' : '' }}{{ menuPath(option.item) }}</small></div><label class="check"><input type="checkbox" [checked]="isMenuAssigned(option)" [disabled]="selectedMenuIsMaster()" (change)="toggleMenuOption(option, $event)" /> Asignar</label></div>
-              @if (isMenuAssigned(option)) { <div class="action-permissions"><span>Acciones</span>@for (action of menuActions(selectedMenuProfile(), option.key); track action.id) { <label class="check"><input type="checkbox" [checked]="action.enabled" [disabled]="selectedMenuIsMaster() || (action.id === 'notificar' && selectedMenuProfile() === 'tesista')" (change)="toggleAction(option.key, action, $event)" />{{ action.label }}</label> }</div> }
+            <article class="menu-card" [style.margin-left.rem]="(option.level - 1) * 0.65"><div class="menu-title"><div><strong>{{ option.item.label }}</strong><small>{{ option.parentLabel ? 'Submenú de ' + option.parentLabel + ' · ' : '' }}{{ menuPath(option.item) }}</small></div><label class="check"><input type="checkbox" [checked]="isMenuAssigned(option)" [disabled]="!selectedMenuCanEdit()" (change)="toggleMenuOption(option, $event)" /> Asignar</label></div>
+              @if (isMenuAssigned(option)) { <div class="action-permissions"><span>Acciones</span>@for (action of menuActions(selectedMenuProfile(), option.key); track action.id) { <label class="check"><input type="checkbox" [checked]="action.enabled" [disabled]="!selectedMenuCanEdit() || (action.id === 'notificar' && selectedMenuProfile() === 'tesista')" (change)="toggleAction(option.key, action, $event)" />{{ action.label }}</label> }</div> }
             </article>
           }
           </section>
@@ -135,10 +136,10 @@
       } @else { <p class="empty-row">Busca un men� o acci�n para mostrar las opciones activas del perfil.</p> }      <footer class="save-bar">
         <span>{{
           selectedMenuIsMaster()
-            ? 'Acceso total efectivo por regla de sistema.'
+            ? 'Permisos explícitos del Administrator; el acceso total permanece protegido por regla de sistema.'
             : 'Los cambios de asignaci?n se guardan al confirmar.'
         }}</span>
-        @if (!selectedMenuIsMaster()) {
+        @if (selectedMenuCanEdit()) {
           <button class="primary" type="button" (click)="saveProfileMenu()">
             Guardar men? del perfil
           </button>
@@ -161,7 +162,7 @@
           >Buscar usuario<input
             type="search"
             [value]="userSearch()"
-            (input)="userSearch.set(inputValue($event))"
+            (input)="setUserSearch($event)"
             placeholder="Nombre o correo"
         /></label>
       </div>
@@ -169,6 +170,7 @@
         <table>
           <thead>
             <tr>
+              <th>N°</th>
               <th>Usuario</th>
               <th>Perfil</th>
               <th>Carreras / programas</th>
@@ -178,8 +180,9 @@
             </tr>
           </thead>
           <tbody>
-            @for (user of filteredUsers(); track user.id) {
+            @for (user of paginatedUsers(); track user.id; let index = $index) {
               <tr>
+                <td>{{ (userPage() - 1) * pageSize + index + 1 }}</td>
                 <td>
                   <strong>{{ user.name }}</strong
                   ><small>{{ user.email }}</small>
@@ -205,12 +208,13 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty-row">No hay usuarios para esta búsqueda.</td>
+                <td colspan="7" class="empty-row">No hay usuarios para esta búsqueda.</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+      <footer class="pagination"><span>Página {{ userPage() }} de {{ userTotalPages() }}</span><div><button type="button" [disabled]="userPage() <= 1" (click)="previousUserPage()">Anterior</button><button type="button" [disabled]="userPage() >= userTotalPages()" (click)="nextUserPage()">Siguiente</button></div></footer>
     </section>
   }
 

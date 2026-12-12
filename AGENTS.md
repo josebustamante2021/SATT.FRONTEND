@@ -49,11 +49,15 @@ Autorización solo en cliente, login sin validar contraseña, perfil maestro por
 - La sección `Configuración` incluye el agrupador `Académico`, con `Sede y locales` y `Facultades y carreras`. El catálogo normaliza automáticamente padres e IDs heredados.
 - `Mis propuestas` es un submenú de `Inicio` dentro de `MI TITULACIÓN` para Tesista y debe mantenerse sincronizado en menú y permisos.
 - El tab `Menú y acciones` lista únicamente menús activos después de ejecutar una búsqueda. Agrupa por sección y jerarquía, permite asignación por sección y controla acciones por perfil.
+- Administrator conserva asignaciones explícitas de menú y acciones. `Configuración` y `Académico` se presentan al mismo nivel dentro de la sección Configuración; sus submenús se agrupan jerárquicamente.
+- En `Perfiles` y `Usuarios` existe N°, paginación y acciones de estado. Perfiles incorpora `Inactivar` sin eliminar el registro.
 - Los usuarios se crean con correo único. `Copiar permisos` copia perfil, carreras y locales; si el correo destino ya existe, abre el usuario existente para edición.
 - Tipos de asesoría usa `Código de ítem` como texto numérico, Programa plan y Motivo acción seleccionables en múltiples valores. El catálogo compartido usa `satt-programa-plan-motivo-accion`.
 - El modal de notificaciones permite marcar cada aviso como leído/no leído; `Ver todas` navega a `/alertas`. Tesista no recibe acceso a configuración de notificaciones.
 - El color primario vigente es `#ff0a41`; los fondos y estados secundarios deben incorporar tonos azules para evitar interfaces exclusivamente rojas y blancas.
 - `/configuracion/requisitos` administra N°/Ítem, descripción, una de cinco etapas, responsable, obligatoriedad, cumplimiento (emisión automática, pago o documento), SLA, fecha base de pago, autorizador de desbloqueo y notificaciones asociadas.
+- El N°/Ítem se genera automáticamente; el responsable se selecciona de perfiles creados; Autorizar desbloqueo busca usuarios con permiso; el formato usa nombre sincronizado y no editable.
+- `Grados y programas` y `Plazos SLA` no se asocian en `/configuracion/requisitos`. La emisión automática carga el archivo por nombre, permite mapeo con vista previa y conserva el código GYT/INV en detalle/configuración.
 - Emisión automática usa el catálogo de formatos oficiales como plantilla; Pago se vincula a `tipos-asesoria` sin fusionar ambos mantenimientos; Adjuntar documento exige carga del responsable.
 - Los requisitos pueden asociarse a varias notificaciones configuradas en `/configuracion/notificaciones`. Los eventos incluyen generación, activación, cambio de estado, cumplimiento, alerta, vencimiento de SLA y desbloqueo.
 - La configuración de notificaciones incluye cuenta de salida, nombre visible, respuesta, pie, variables dinámicas, destinatarios por rol y correos/listas adicionales. El envío real requiere backend; el frontend conserva la configuración local.

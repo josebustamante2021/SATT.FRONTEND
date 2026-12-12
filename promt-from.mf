@@ -17,8 +17,11 @@ las reglas vigentes tras la evolución del frontend.
 
 - `/configuracion/requisitos` reemplaza `/configuracion/formatos-oficiales`
   y `/configuracion/requisitos-etapa`.
+- `Configuración` y `Académico` se presentan al mismo nivel dentro de la
+  sección Configuración; sus submenús se agrupan por sección.
 - Administrator debe tener acceso y permisos en menú, usuarios/perfiles,
   requisitos, tipos de asesoría, Programa plan/Motivo acción y notificaciones.
+- Administrator conserva asignaciones explícitas de menú y acciones.
 - Tesista conserva su navegación de titulación y no recibe configuración
   administrativa ni configuración de notificaciones.
 
@@ -26,11 +29,17 @@ las reglas vigentes tras la evolución del frontend.
 
 - Lista por N°/Ítem, requisito/descripción, etapa, responsable,
   obligatoriedad, cumplimiento, SLA, estado y acciones.
+- El N°/Ítem se genera automáticamente y no se captura en el formulario.
+- Responsable se selecciona desde perfiles creados.
+- Autorizar desbloqueo busca usuarios con permiso de edición.
 - Cinco etapas: Inscripción, Revisión, Asesoría, Sustentación y Certificación.
 - Cumplimiento: emisión automática con formato, pago asociado a tipos de
   asesoría o adjuntar documento.
 - SLA con unidad, fecha base de pago y usuario/rol autorizador de desbloqueo.
 - Cada requisito puede asociarse a varias notificaciones.
+- No asociar Grados y programas ni Plazos SLA desde requisitos.
+- Emisión automática permite cargar el nombre del formato, configurar
+  plantilla y mapeo con vista previa; el nombre se sincroniza desde el catálogo.
 
 ## Notificaciones
 
@@ -47,3 +56,4 @@ las reglas vigentes tras la evolución del frontend.
 - Incorporar tonalidades azules en superficies, estados y navegación.
 - Mantener componentes visuales en `.ts`, `.html` y `.scss`.
 - Validar cambios con `npm run build` desde `satt-app/`.
+- Menú, Perfiles y Usuarios incluyen paginación y diseño responsivo.

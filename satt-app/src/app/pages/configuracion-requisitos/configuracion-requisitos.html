@@ -5,7 +5,7 @@
 
   <section class="catalog-card">
     <div class="toolbar">
-      <label class="search-box"><span>Buscar</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="N°, requisito, etapa o responsable" /></label>
+      <label class="search-box"><span>Buscar</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="Nombre o descripción del requisito" /></label>
       <span class="count-tag">{{ filteredItems().length }} requisitos</span>
       <button type="button" class="primary" (click)="openCreate()">Crear requisito</button>
     </div>
@@ -14,14 +14,14 @@
       <table>
         <thead><tr><th>N° / Ítem</th><th>Requisito / descripción</th><th>Etapa</th><th>Responsable</th><th>Obligatoriedad</th><th>Cumplimiento</th><th>SLA</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody>
-          @for (item of filteredItems(); track item.id) {
+          @for (item of paginatedItems(); track item.id) {
             <tr>
               <td><strong>{{ item.itemNumber }}</strong></td>
               <td><strong>{{ item.name }}</strong><small>{{ item.description }}</small></td>
               <td><span class="stage-chip">{{ item.stage }}</span></td>
               <td>{{ item.responsible }}</td>
               <td>{{ item.mandatory ? 'Obligatorio' : 'Opcional' }}</td>
-              <td><span class="compliance-chip">{{ complianceLabel(item.complianceType) }}</span>@if (item.formatCode) { <small>{{ formatName(item.formatCode) }}</small> }</td>
+              <td><span class="compliance-chip">{{ complianceLabel(item.complianceType) }}</span></td>
               <td>{{ item.slaDays }} {{ item.slaUnit === 'business-days' ? 'días hábiles' : item.slaUnit === 'hours' ? 'horas' : 'días' }}</td>
               <td><span class="status" [class.status--inactive]="!item.active">{{ item.active ? 'Activo' : 'Anulado' }}</span></td>
               <td class="actions"><button type="button" (click)="openEdit(item)" [disabled]="!item.active">Editar</button><button type="button" (click)="annul(item)" [disabled]="!item.active">Anular</button><button type="button" (click)="details.set(item)">Ver detalles</button></td>
@@ -32,6 +32,8 @@
         </tbody>
       </table>
     </div>
+
+    <footer class="pagination"><span>Página {{ page() }} de {{ totalPages() }}</span><div><button type="button" [disabled]="page() <= 1" (click)="previousPage()">Anterior</button><button type="button" [disabled]="page() >= totalPages()" (click)="nextPage()">Siguiente</button></div></footer>
   </section>
 
   @if (formOpen()) {
@@ -40,17 +42,29 @@
         <header class="dialog-header"><div><span class="eyebrow">{{ editingId() ? 'EDITAR REQUISITO' : 'NUEVO REQUISITO' }}</span><h2 id="requirement-title">{{ editingId() ? 'Modificar requisito' : 'Crear requisito' }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="closeForm()">×</button></header>
         <form (submit)="$event.preventDefault(); save()">
           <div class="form-grid">
-            <label>N° / Ítem<input type="number" min="1" [value]="draft().itemNumber" (input)="setField('itemNumber',$event)" required /></label>
             <label>Requisito<input [value]="draft().name" (input)="setField('name',$event)" required maxlength="180" /></label>
-            <label>Etapa<select [value]="draft().stage" (change)="setField('stage',$event)"><option value="">Seleccionar etapa</option>@for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }</select></label>
-            <label>Responsable<input [value]="draft().responsible" (input)="setField('responsible',$event)" required /></label>
+            <label>Etapa<select [value]="draft().stage" (change)="setField('stage',$event)">@for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }</select></label>
+            <label>Responsable<select [value]="draft().responsible" (change)="setField('responsible',$event)" required><option value="">Seleccionar perfil responsable</option>@for (profile of profiles(); track profile.id) { <option [value]="profile.name">{{ profile.name }}</option> }</select></label>
             <label>Tipo de cumplimiento<select [value]="draft().complianceType" (change)="setField('complianceType',$event)"><option value="automatic">Emisión automática</option><option value="payment">Pago</option><option value="document">Adjuntar documento</option></select></label>
+            <label class="check format-question"><input type="checkbox" [checked]="draft().isFormat" (change)="setFormatQuestion($event)" /> ¿Es formato?</label>
             <label>Obligatoriedad<select [value]="draft().mandatory ? 'required' : 'optional'" (change)="setMandatoryOption($event)"><option value="required">Obligatorio</option><option value="optional">Opcional</option></select></label>
 
-            @if (draft().complianceType === 'automatic') {
-              <label>Formato oficial<select [value]="draft().formatCode ?? ''" (change)="setField('formatCode',$event)"><option value="">Seleccionar formato</option>@for (format of formats(); track format.code) { <option [value]="format.code">{{ format.code }} · {{ format.name }}</option> }</select></label>
-              <div class="template-action"><button type="button" class="secondary" [disabled]="!draft().formatCode" (click)="openFormatConfig(draft())">Configurar plantilla</button><small>El código GYT/INV se conserva en el detalle del requisito.</small></div>
+            @if (draft().isFormat) {
+              <label>Formato oficial<select [value]="draft().formatCode ?? ''" (change)="setFormatCode($event)"><option value="">Seleccionar formato</option>@for (format of formats(); track format.code) { <option [value]="format.code">{{ format.code }} · {{ format.name }}</option> }</select></label>
+              <label>Nombre del formato<input [value]="draft().formatName ?? ''" readonly /></label>
+              <label>Cargar formato<input type="file" accept=".doc,.docx,.pdf,.odt" (change)="setFormatFile($event)" /></label>
+              <div class="template-action"><button type="button" class="secondary" [disabled]="!draft().formatCode" (click)="openFormatConfig(draft())">Configurar plantilla</button><small>{{ draft().formatFileName || 'No hay formato cargado.' }}</small></div>
+              <fieldset class="mapping-grid full"><legend>Mapeo de datos</legend>
+                <label>Expediente<select [value]="draft().formatMapping.expediente" (change)="setFormatMapping('expediente',$event)"><option [value]="'{{expediente}}'">Expediente</option><option [value]="'{{nombre}}'">Tesista</option><option [value]="'{{etapa}}'">Etapa</option></select></label>
+                <label>Tesista<select [value]="draft().formatMapping.tesista" (change)="setFormatMapping('tesista',$event)"><option [value]="'{{nombre}}'">Tesista</option><option [value]="'{{expediente}}'">Expediente</option><option [value]="'{{responsable}}'">Responsable</option></select></label>
+                <label>Etapa<select [value]="draft().formatMapping.etapa" (change)="setFormatMapping('etapa',$event)"><option [value]="'{{etapa}}'">Etapa</option><option [value]="'{{requisito}}'">Requisito</option><option [value]="'{{fecha}}'">Fecha</option></select></label>
+                <label>Requisito<select [value]="draft().formatMapping.requisito" (change)="setFormatMapping('requisito',$event)"><option [value]="'{{requisito}}'">Requisito</option><option [value]="'{{estado}}'">Estado</option><option [value]="'{{sla}}'">SLA</option></select></label>
+                <label>Responsable<select [value]="draft().formatMapping.responsable" (change)="setFormatMapping('responsable',$event)"><option [value]="'{{responsable}}'">Responsable</option><option [value]="'{{autorizador}}'">Autorizador</option><option [value]="'{{nombre}}'">Tesista</option></select></label>
+                <label>Fecha<select [value]="draft().formatMapping.fecha" (change)="setFormatMapping('fecha',$event)"><option [value]="'{{fecha}}'">Fecha actual</option><option [value]="'{{fechaBasePago}}'">Fecha base de pago</option><option [value]="'{{sla}}'">SLA</option></select></label>
+                <div class="live-preview full"><strong>Vista previa del mapeo</strong><pre>{{ formatPreview() }}</pre></div>
+              </fieldset>
             }
+
             @if (draft().complianceType === 'payment') {
               <label>Tipo de asesoría asociado<select [value]="draft().advisingTypeId ?? ''" (change)="setField('advisingTypeId',$event)"><option value="">Seleccionar tipo de asesoría</option>@for (item of advisingTypes(); track item.id) { @if (item.active) { <option [value]="item.id">{{ item.name }}</option> } }</select></label>
             }
@@ -62,7 +76,7 @@
             @if (draft().paymentBaseDate === 'requirement') {
               <label>Requisito de pago<select [value]="draft().paymentRequirementId ?? ''" (change)="setField('paymentRequirementId',$event)"><option value="">Seleccionar requisito de pago</option>@for (item of paymentRequirements(); track item.id) { <option [value]="item.id">{{ item.itemNumber }} · {{ item.name }}</option> }</select></label>
             }
-            <label>Autorizar desbloqueo<input [value]="draft().unlockRole" (input)="setField('unlockRole',$event)" required placeholder="Ej. Director de Escuela" /></label>
+            <div class="unlock-field full"><label>Autorizar desbloqueo<input type="search" [value]="unlockSearch()" (input)="setUnlockSearch($event)" placeholder="Buscar nombre o apellido" /></label>@if (unlockCandidates().length) { <div class="unlock-candidates">@for (user of unlockCandidates(); track user.id) { <button type="button" (click)="selectUnlockUser(user)"><strong>{{ user.name }}</strong><small>{{ user.email }}</small></button> }</div> } @else if (unlockSearch()) { <small class="no-candidates">No hay usuarios con permiso para editar requisitos.</small> }</div>
             <fieldset class="notification-selector full"><legend>Notificaciones asociadas</legend>@for (notification of notificationTemplates(); track notification.id) { <label class="check"><input type="checkbox" [checked]="draft().notificationIds.includes(notification.id)" (change)="toggleNotification(notification.id,$event)" />{{ notification.name }}</label> }</fieldset>
           </div>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -78,6 +92,8 @@
         <header class="dialog-header"><div><span class="eyebrow">DETALLE DEL REQUISITO</span><h2 id="details-title">{{ item.itemNumber }} · {{ item.name }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="details.set(null)">×</button></header>
         <div class="details-content">
           <p><strong>Código de formato:</strong> {{ item.formatCode || 'No aplica' }}</p>
+          <p><strong>Nombre del formato:</strong> {{ formatName(item.formatCode) }}</p>
+          <p><strong>Archivo:</strong> {{ item.formatFileName || 'Sin archivo' }}</p>
           <p><strong>Etapa:</strong> {{ item.stage }}</p>
           <p><strong>Responsable:</strong> {{ item.responsible }}</p>
           <p><strong>Cumplimiento:</strong> {{ complianceLabel(item.complianceType) }}</p>
@@ -100,7 +116,6 @@
           <div class="form-grid">
             <label>Código GYT / INV<input [value]="formatDraft().code" (input)="setFormatField('code',$event)" required /></label>
             <label>Nombre del formato<input [value]="formatDraft().name" (input)="setFormatField('name',$event)" required /></label>
-            <label>Nombre de plantilla<input [value]="formatDraft().templateFileName ?? ''" (input)="setFormatField('templateFileName',$event)" placeholder="GYT-FR-73.docx" /></label>
             <label class="check"><input type="checkbox" [checked]="formatDraft().autoEmission ?? false" (change)="setFormatAutomatic($event)" /> Emisión automática</label>
             <label class="full">Instrucciones de mapeo<textarea [value]="formatDraft().templateInstructions ?? ''" (input)="setFormatField('templateInstructions',$event)" rows="4"></textarea></label>
           </div>

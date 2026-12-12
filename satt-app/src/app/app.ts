@@ -186,15 +186,6 @@ export class AppComponent implements OnDestroy {
           children: [
             item('L\u00edneas de investigaci\u00f3n', 'research', '/configuracion/lineas-investigacion'),
             item('\u00c1reas de investigaci\u00f3n', 'research', '/configuracion/areas-investigacion'),
-            {
-              label: 'Académico',
-              icon: 'school',
-              path: '/configuracion/academico',
-              children: [
-                item('Sede y locales', 'campus', '/configuracion/sedes-locales'),
-                item('Facultades y carreras', 'settings', '/configuracion/facultades')
-              ]
-            },
             item('Flujos de propuesta', 'settings', '/configuracion/flujos-propuesta'),
             item('Requisitos', 'settings', '/configuracion/requisitos'),
             item('Modalidades de titulaci\u00f3n', 'settings', '/configuracion/modalidades-titulacion'),
@@ -207,6 +198,15 @@ export class AppComponent implements OnDestroy {
             item('Men\u00fas', 'settings', '/configuracion/menu'),
             item('Usuarios y perfiles', 'users', '/configuracion/usuarios-perfiles'),
             item('Notificaciones', 'bell', '/configuracion/notificaciones')
+          ]
+        },
+        {
+          label: 'Académico',
+          icon: 'school',
+          path: '/configuracion/academico',
+          children: [
+            item('Sede y locales', 'campus', '/configuracion/sedes-locales'),
+            item('Facultades y carreras', 'settings', '/configuracion/facultades')
           ]
         }
       ])

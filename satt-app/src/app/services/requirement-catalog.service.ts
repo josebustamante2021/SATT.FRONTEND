@@ -5,6 +5,15 @@ export type RequirementComplianceType = 'automatic' | 'payment' | 'document';
 export type RequirementSlaUnit = 'hours' | 'days' | 'business-days';
 export type PaymentBaseDate = 'none' | 'requirement' | 'stage-start' | 'manual';
 
+export interface RequirementFormatMapping {
+  expediente: string;
+  tesista: string;
+  etapa: string;
+  requisito: string;
+  responsable: string;
+  fecha: string;
+}
+
 export interface RequirementCatalogItem {
   id: string;
   itemNumber: number;
@@ -14,13 +23,19 @@ export interface RequirementCatalogItem {
   responsible: string;
   mandatory: boolean;
   complianceType: RequirementComplianceType;
+  isFormat: boolean;
   formatCode?: string;
+  formatName?: string;
+  formatFileName?: string;
+  formatInstructions?: string;
+  formatMapping: RequirementFormatMapping;
   advisingTypeId?: string;
   slaDays: number;
   slaUnit: RequirementSlaUnit;
   paymentBaseDate: PaymentBaseDate;
   paymentRequirementId?: string;
   unlockRole: string;
+  unlockUserId?: string;
   notificationIds: string[];
   active: boolean;
 }
@@ -33,6 +48,15 @@ export const requirementStages: RequirementStage[] = [
   'Certificación',
 ];
 
+const emptyFormatMapping = (): RequirementFormatMapping => ({
+  expediente: '{{expediente}}',
+  tesista: '{{nombre}}',
+  etapa: '{{etapa}}',
+  requisito: '{{requisito}}',
+  responsable: '{{responsable}}',
+  fecha: '{{fecha}}',
+});
+
 const initialRequirements: RequirementCatalogItem[] = [
   {
     id: 'req-designacion-revisor',
@@ -43,11 +67,24 @@ const initialRequirements: RequirementCatalogItem[] = [
     responsible: 'Escuela Profesional',
     mandatory: true,
     complianceType: 'automatic',
+    isFormat: true,
     formatCode: 'GYT-FR-73',
+    formatName: 'Designación de docente revisor',
+    formatFileName: 'GYT-FR-73.docx',
+    formatInstructions: 'Completa expediente, tesista, etapa y responsable.',
+    formatMapping: {
+      expediente: '{{expediente}}',
+      tesista: '{{nombre}}',
+      etapa: '{{etapa}}',
+      requisito: '{{requisito}}',
+      responsable: '{{responsable}}',
+      fecha: '{{fecha}}',
+    },
     slaDays: 10,
     slaUnit: 'business-days',
     paymentBaseDate: 'none',
     unlockRole: 'Director de Escuela',
+    unlockUserId: 'admin-director-escuela',
     notificationIds: ['req-generated', 'req-status', 'sla-expiry'],
     active: true,
   },
@@ -60,11 +97,14 @@ const initialRequirements: RequirementCatalogItem[] = [
     responsible: 'Tesista',
     mandatory: true,
     complianceType: 'payment',
+    isFormat: false,
     advisingTypeId: 'temprana',
+    formatMapping: emptyFormatMapping(),
     slaDays: 5,
     slaUnit: 'business-days',
     paymentBaseDate: 'manual',
     unlockRole: 'Administración',
+    unlockUserId: 'admin-administracion',
     notificationIds: ['req-generated', 'compliance', 'sla-expiry'],
     active: true,
   },
@@ -77,12 +117,15 @@ const initialRequirements: RequirementCatalogItem[] = [
     responsible: 'Docente Revisor',
     mandatory: true,
     complianceType: 'document',
+    isFormat: false,
     formatCode: 'GYT-FR-74',
+    formatMapping: emptyFormatMapping(),
     slaDays: 10,
     slaUnit: 'business-days',
     paymentBaseDate: 'requirement',
     paymentRequirementId: 'req-pago-asesoria',
     unlockRole: 'Director de Escuela',
+    unlockUserId: 'admin-director-escuela',
     notificationIds: ['req-activated', 'req-status', 'sla-expiry', 'sla-unlock'],
     active: true,
   },
@@ -103,6 +146,7 @@ export class RequirementCatalogService {
       unlockRole: item.unlockRole.trim(),
       slaDays: Math.max(1, Math.trunc(item.slaDays)),
       notificationIds: [...new Set(item.notificationIds)],
+      formatMapping: { ...item.formatMapping },
     };
     this.items.update((items) => [
       normalized,

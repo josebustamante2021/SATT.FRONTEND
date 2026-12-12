@@ -23,6 +23,8 @@ export class ConfiguracionMenuPage {
   readonly sectionFilter = signal('all');
   readonly typeFilter = signal('all');
   readonly levelFilter = signal('all');
+  readonly page = signal(1);
+  readonly pageSize = 10;
   readonly formOpen = signal(false);
   readonly pendingDelete = signal<MenuCatalogEntry | null>(null);
   readonly error = signal('');
@@ -45,6 +47,8 @@ export class ConfiguracionMenuPage {
     }).sort((a, b) => a.sectionTitle.localeCompare(b.sectionTitle) || this.depth(a) - this.depth(b) || a.order - b.order || a.item.label.localeCompare(b.item.label));
   });
   readonly sections = computed(() => [...new Set(this.entries().map((entry) => entry.sectionTitle))].sort((a, b) => a.localeCompare(b)));
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredEntries().length / this.pageSize)));
+  readonly paginatedEntries = computed(() => this.filteredEntries().slice((this.page() - 1) * this.pageSize, this.page() * this.pageSize));
   readonly parentOptions = computed(() => this.entries().filter((entry) =>
     entry.item.active !== false
     && this.depth(entry) === this.draft().level - 1
@@ -53,6 +57,21 @@ export class ConfiguracionMenuPage {
   ));
 
   inputValue(event: Event): string { return (event.target as HTMLInputElement | HTMLSelectElement).value; }
+  setFilter(field: 'search' | 'state' | 'location' | 'section' | 'type' | 'level', event: Event): void {
+    const value = this.inputValue(event);
+    const filters = {
+      search: this.search,
+      state: this.stateFilter,
+      location: this.locationFilter,
+      section: this.sectionFilter,
+      type: this.typeFilter,
+      level: this.levelFilter,
+    };
+    filters[field].set(value);
+    this.page.set(1);
+  }
+  previousPage(): void { this.page.update((value) => Math.max(1, value - 1)); }
+  nextPage(): void { this.page.update((value) => Math.min(this.totalPages(), value + 1)); }
   locationLabel(location: MenuLocation): string { return ({ sidebar: 'Barra lateral', settings: 'Configuraciones' })[location]; }
   menuPath(entry: MenuCatalogEntry): string { const query = new URLSearchParams(entry.item.queryParams ?? {}).toString(); return query ? `${entry.item.path}?${query}` : entry.item.path; }
   isParentInactive(entry: MenuCatalogEntry): boolean { const parent = this.entries().find((item) => item.id === entry.parentId) ?? this.entries().find((item) => item.item.path === entry.parentPath); return !!parent && parent.item.active === false; }

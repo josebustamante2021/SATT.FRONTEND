@@ -49,6 +49,9 @@ export class ConfiguracionUsuariosPerfilesPage {
   readonly tab = signal<AdminTab>('profiles');
   readonly profileSearch = signal('');
   readonly profileStateFilter = signal('all');
+  readonly profilePage = signal(1);
+  readonly userPage = signal(1);
+  readonly pageSize = 10;
   readonly profileFormOpen = signal(false);
   readonly editingProfileId = signal<string | null>(null);
   readonly profileError = signal('');
@@ -146,6 +149,24 @@ export class ConfiguracionUsuariosPerfilesPage {
           [user.name, user.email].some((value) => value.toLocaleLowerCase().includes(query)),
       );
   });
+  readonly paginatedProfiles = computed(() =>
+    this.filteredProfiles().slice(
+      (this.profilePage() - 1) * this.pageSize,
+      this.profilePage() * this.pageSize,
+    ),
+  );
+  readonly profileTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredProfiles().length / this.pageSize)),
+  );
+  readonly paginatedUsers = computed(() =>
+    this.filteredUsers().slice(
+      (this.userPage() - 1) * this.pageSize,
+      this.userPage() * this.pageSize,
+    ),
+  );
+  readonly userTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredUsers().length / this.pageSize)),
+  );
 
   constructor() {
     this.loadMenuForSelectedProfile();
@@ -158,6 +179,22 @@ export class ConfiguracionUsuariosPerfilesPage {
   inputValue(event: Event): string {
     return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
   }
+  setProfileSearch(event: Event): void {
+    this.profileSearch.set(this.inputValue(event));
+    this.profilePage.set(1);
+  }
+  setProfileStateFilter(event: Event): void {
+    this.profileStateFilter.set(this.inputValue(event));
+    this.profilePage.set(1);
+  }
+  setUserSearch(event: Event): void {
+    this.userSearch.set(this.inputValue(event));
+    this.userPage.set(1);
+  }
+  previousProfilePage(): void { this.profilePage.update((value) => Math.max(1, value - 1)); }
+  nextProfilePage(): void { this.profilePage.update((value) => Math.min(this.profileTotalPages(), value + 1)); }
+  previousUserPage(): void { this.userPage.update((value) => Math.max(1, value - 1)); }
+  nextUserPage(): void { this.userPage.update((value) => Math.min(this.userTotalPages(), value + 1)); }
   scopeLabel(scope: AssignmentScope): string {
     return scope === 'per-expediente'
       ? 'Designación por expediente; carrera/local se mantiene en la designación'
@@ -222,6 +259,9 @@ export class ConfiguracionUsuariosPerfilesPage {
   selectedMenuIsMaster(): boolean {
     return this.access.isMasterProfile(this.selectedMenuProfile());
   }
+  selectedMenuCanEdit(): boolean {
+    return this.selectedMenuProfile() === 'administrativo' || !this.selectedMenuIsMaster();
+  }
   menuActions(profileId: string, path: string): AccessActionPermission[] {
     return this.access.menuActions(profileId, path);
   }
@@ -229,7 +269,7 @@ export class ConfiguracionUsuariosPerfilesPage {
     return this.findMenuItem(this.menuDraft(), option.key) !== null;
   }
   toggleMenuOption(option: MenuOption, event: Event): void {
-    if (this.selectedMenuIsMaster()) return;
+    if (!this.selectedMenuCanEdit()) return;
     const enabled = this.checked(event);
     const draft = this.cloneMenu();
     const existing = this.findMenuItem(draft, option.key);
@@ -247,7 +287,7 @@ export class ConfiguracionUsuariosPerfilesPage {
     this.menuDraft.set(draft);
   }
   toggleAction(path: string, action: AccessActionPermission, event: Event): void {
-    if (!this.selectedMenuIsMaster())
+    if (this.selectedMenuCanEdit())
       this.access.setMenuAction({
         profileId: this.selectedMenuProfile(),
         menuPath: path,
@@ -256,6 +296,7 @@ export class ConfiguracionUsuariosPerfilesPage {
       });
   }
   toggleSection(sectionTitle: string, event: Event): void {
+    if (!this.selectedMenuCanEdit()) return;
     const keys = this.availableMenuOptions().filter((option) => option.groupTitle === sectionTitle).map((option) => option.key);
     const enable = this.checked(event);
     const draft = this.cloneMenu();
@@ -265,7 +306,7 @@ export class ConfiguracionUsuariosPerfilesPage {
   sectionOptions(): string[] { return [...new Set(this.availableMenuOptions().map((option) => option.groupTitle))]; }
   sectionAssigned(sectionTitle: string): boolean { const options = this.availableMenuOptions().filter((option) => option.groupTitle === sectionTitle); return options.length > 0 && options.every((option) => this.isMenuAssigned(option)); }
   saveProfileMenu(): void {
-    if (!this.selectedMenuIsMaster())
+    if (this.selectedMenuCanEdit())
       this.access.assignProfileMenu({
         profileId: this.selectedMenuProfile(),
         sections: this.cloneMenu(),
