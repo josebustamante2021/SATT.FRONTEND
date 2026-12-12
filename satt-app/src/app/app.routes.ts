@@ -94,6 +94,11 @@ export const routes: Routes = [
         redirectTo: 'configuracion/lineas-investigacion',
         pathMatch: 'full',
       },
+      {
+        path: 'configuracion/academico',
+        redirectTo: 'configuracion/sedes-locales',
+        pathMatch: 'full',
+      },
 
       {
         path: 'configuracion/lineas-investigacion',
@@ -145,12 +150,16 @@ export const routes: Routes = [
       },
 
       {
-        path: 'configuracion/requisitos-etapa',
+        path: 'configuracion/requisitos',
         loadComponent: () =>
-          import('./pages/configuracion-flujo/configuracion-flujo').then(
-            (page) => page.ConfiguracionFlujoPage
+          import('./pages/configuracion-requisitos/configuracion-requisitos').then(
+            (page) => page.ConfiguracionRequisitosPage
           ),
-        data: { workflowMode: 'requirements' },
+      },
+      {
+        path: 'configuracion/requisitos-etapa',
+        redirectTo: 'configuracion/requisitos',
+        pathMatch: 'full',
       },
 
 
@@ -198,11 +207,8 @@ export const routes: Routes = [
 
       {
         path: 'configuracion/formatos-oficiales',
-        loadComponent: () =>
-          import('./pages/configuracion-formatos/configuracion-formatos').then(
-            (page) => page.ConfiguracionFormatosPage
-          ),
-        data: { ruleMode: 'formats' },
+        redirectTo: 'configuracion/requisitos',
+        pathMatch: 'full',
       },
 
       {

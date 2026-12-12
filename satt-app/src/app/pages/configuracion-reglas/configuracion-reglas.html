@@ -91,8 +91,8 @@
                       <small class="sub-info">{{ item.description }}</small>
                     </td>
                     <td><strong>{{ item.durationMonths }} meses</strong></td>
-                    <td><span class="level-chip">{{ (item.programPlans ?? []).join(', ') || 'Sin asignar' }}</span></td>
-                    <td><span class="level-chip">{{ item.conditionRequired }}</span></td>
+                    <td><span class="level-chip">{{ planNames(item.programPlanIds) }}</span></td>
+                    <td><span class="level-chip">{{ advisingReasonLabel(item) }}</span></td>
                     <td>
                       <span class="badge" [class.badge--warning]="item.singleUseOnly" [class.badge--info]="!item.singleUseOnly">
                         {{ item.singleUseOnly ? 'Por única vez' : 'Renovable' }}
@@ -109,7 +109,33 @@
           </div>
         }
 
-        @if (advisingFormOpen()) { <div class="modal-backdrop" (click)="advisingFormOpen.set(false)"><form class="advising-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="saveAdvising($event)"><h2>{{ editingAdvisingId() ? 'Modificar tipo de asesoría' : 'Nuevo tipo de asesoría' }}</h2><label>Tipo de asesoría<input required [value]="advisingDraft().name" (input)="setAdvisingField('name',$event)" /></label><label>Código de ítem (número)<input type="text" inputmode="numeric" pattern="[0-9]+" required [value]="advisingDraft().itemCode ?? ''" (input)="setAdvisingField('itemCode',$event)" /></label><label>Programa plan<input [value]="(advisingDraft().programPlans ?? []).join(', ')" (input)="setProgramPlans($event)" placeholder="Filtrar/seleccionar varios separados por coma" /></label><label>Motivo acción<input required [value]="advisingDraft().conditionRequired" (input)="setAdvisingField('conditionRequired',$event)" /></label><label>Vigencia (meses)<input type="number" min="1" [value]="advisingDraft().durationMonths" (input)="setAdvisingField('durationMonths',$event)" /></label><label>Descripción<textarea [value]="advisingDraft().description" (input)="setAdvisingField('description',$event)"></textarea></label><footer><button type="button" (click)="advisingFormOpen.set(false)">Cancelar</button><button class="btn-primary" type="submit">Guardar</button></footer></form></div> }
+        @if (advisingFormOpen()) {
+          <div class="modal-backdrop" (click)="advisingFormOpen.set(false)">
+            <form class="advising-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="saveAdvising($event)">
+              <h2>{{ editingAdvisingId() ? 'Modificar tipo de asesoría' : 'Nuevo tipo de asesoría' }}</h2>
+              <div class="advising-form-grid">
+                <label>Tipo de asesoría<input required [value]="advisingDraft().name" (input)="setAdvisingField('name',$event)" /></label>
+                <label>Código de ítem (número)<input type="text" inputmode="numeric" pattern="[0-9]+" required [value]="advisingDraft().itemCode ?? ''" (input)="setAdvisingField('itemCode',$event)" /></label>
+                <label>Programa plan
+                  <input type="search" [value]="programPlanSearch()" (input)="setAdvisingSearch('programPlanSearch',$event)" placeholder="Filtrar programa plan" />
+                  <select multiple [value]="advisingDraft().programPlanIds ?? []" (change)="setMultiAdvising('programPlanIds',$event)">
+                    @for (item of programPlanOptions(); track item.id) { <option [value]="item.id" [selected]="(advisingDraft().programPlanIds ?? []).includes(item.id)">{{ item.code }} · {{ item.description }}</option> }
+                  </select>
+                </label>
+                <label>Motivo acción
+                  <input type="search" [value]="reasonActionSearch()" (input)="setAdvisingSearch('reasonActionSearch',$event)" placeholder="Filtrar motivo acción" />
+                  <select multiple [value]="advisingDraft().reasonActionIds ?? []" (change)="setMultiAdvising('reasonActionIds',$event)">
+                    @for (item of reasonActionOptions(); track item.id) { <option [value]="item.id" [selected]="(advisingDraft().reasonActionIds ?? []).includes(item.id)">{{ item.code }} · {{ item.description }}</option> }
+                  </select>
+                </label>
+                <label>Condición académica<input required [value]="advisingDraft().conditionRequired" (input)="setAdvisingField('conditionRequired',$event)" /></label>
+                <label>Vigencia (meses)<input type="number" min="1" [value]="advisingDraft().durationMonths" (input)="setAdvisingField('durationMonths',$event)" /></label>
+                <label class="wide">Descripción<textarea [value]="advisingDraft().description" (input)="setAdvisingField('description',$event)"></textarea></label>
+              </div>
+              <footer><button type="button" (click)="advisingFormOpen.set(false)">Cancelar</button><button class="btn-primary" type="submit">Guardar</button></footer>
+            </form>
+          </div>
+        }
 
         <!-- Tabla Plazos y SLAs -->
         @if (mode() === 'slas') {

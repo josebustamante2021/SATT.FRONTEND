@@ -12,5 +12,13 @@ Aplicación Angular en `satt-app/`.
 @AGENTS.md
 @promt-front..md
 
+## Estado funcional vigente
+- Angular 22 standalone, TypeScript 6 y SCSS; no cambiar lenguaje, framework ni arquitectura.
+- Administrator conserva acceso a menú, usuarios/perfiles, requisitos, tipos de asesoría, Programa plan/Motivo acción y notificaciones.
+- `/configuracion/requisitos` reemplaza formatos oficiales en navegación. Los formatos permanecen como plantillas asociadas al requisito.
+- Los requisitos tienen 5 etapas, tipos de cumplimiento, SLA, fecha base de pago, autorizador de desbloqueo y varias notificaciones.
+- Tesista mantiene navegación de `Inicio`/`Mis propuestas`, pero no recibe configuración de notificaciones ni permisos administrativos.
+- Las configuraciones son prototipos locales; el envío de correo real requiere backend.
+
 ## Regla de exploración
 Toda auditoría o búsqueda amplia en el proyecto se delega primero al subagente `explorador` (Haiku) antes de leer archivos grandes con Sonnet.

@@ -19,6 +19,7 @@ type AdminTab = 'profiles' | 'menus' | 'users';
 interface MenuOption {
   entryId: string;
   sectionTitle: string;
+  groupTitle: string;
   item: NavItem;
   key: string;
   parentPath?: string;
@@ -52,9 +53,7 @@ export class ConfiguracionUsuariosPerfilesPage {
   readonly editingProfileId = signal<string | null>(null);
   readonly profileError = signal('');
   readonly profileDraft = signal<CreateProfilePayload>(this.emptyProfileDraft());
-  readonly menuProfileSearch = signal('');
   readonly menuProfileStateFilter = signal('all');
-  readonly menuStateFilter = signal('');
   readonly programSearch = signal('');
   readonly copiedUserId = signal('');
   readonly collapsedSections = signal<string[]>([]);
@@ -95,36 +94,44 @@ export class ConfiguracionUsuariosPerfilesPage {
     });
   });
   readonly filteredMenuProfiles = computed(() => {
-    const query = this.menuProfileSearch().trim().toLocaleLowerCase();
     const state = this.menuProfileStateFilter();
     return this.access
       .profiles()
-      .filter(
-        (item) =>
-          (!query || [item.name, item.description, String(item.id)].some((value) => value.toLocaleLowerCase().includes(query)))
-          && (state === 'all' || (state === 'active' ? item.active : !item.active)),
-      );
+      .filter((item) => state === 'all' || (state === 'active' ? item.active : !item.active));
   });
   readonly availableMenuOptions = computed(() => {
     const catalog = this.access.menuCatalog();
     const query = this.menuOptionSearch().trim().toLocaleLowerCase();
     
     return catalog
-      .map((entry) => ({
-        entryId: entry.id,
-        sectionTitle: entry.sectionTitle,
-        item: { ...entry.item, active: entry.effectiveActive },
-        key: this.menuIdentity(entry.item),
-        parentPath: entry.parentPath,
-        parentId: entry.parentId,
-        parentLabel: catalog.find((parent) => parent.id === entry.parentId)?.item.label ?? catalog.find((parent) => parent.item.path === entry.parentPath)?.item.label,
-        level: this.menuLevel(entry),
-      }))
-      .filter((option) => (!query || [option.sectionTitle, option.item.label, this.menuPath(option.item)].some((value) => value.toLocaleLowerCase().includes(query)))
+      .map((entry) => {
+        const hierarchy = this.menuHierarchy(entry);
+        const parentLabel = catalog.find((parent) => parent.id === entry.parentId)?.item.label
+          ?? catalog.find((parent) => parent.item.path === entry.parentPath)?.item.label;
+        return {
+          entryId: entry.id,
+          sectionTitle: entry.sectionTitle,
+          groupTitle: hierarchy.length > 1 ? hierarchy.slice(0, -1).join(' → ') : entry.sectionTitle,
+          item: { ...entry.item, active: entry.effectiveActive },
+          key: this.menuIdentity(entry.item),
+          parentPath: entry.parentPath,
+          parentId: entry.parentId,
+          parentLabel,
+          level: this.menuLevel(entry),
+        };
+      })
+      .filter((option) => (!query
+        || [
+          option.groupTitle,
+          option.sectionTitle,
+          option.item.label,
+          this.menuPath(option.item),
+          ...this.menuActions(this.selectedMenuProfile(), option.key).map((action) => action.label),
+        ].some((value) => value.toLocaleLowerCase().includes(query)))
         && option.item.active !== false)
       .sort(
         (a, b) =>
-          a.sectionTitle.localeCompare(b.sectionTitle) || a.level - b.level || a.item.label.localeCompare(b.item.label),
+          a.groupTitle.localeCompare(b.groupTitle) || a.level - b.level || a.item.label.localeCompare(b.item.label),
       );
   });
   readonly showMenuOptions = computed(() => !!this.menuOptionSearch().trim());
@@ -249,14 +256,14 @@ export class ConfiguracionUsuariosPerfilesPage {
       });
   }
   toggleSection(sectionTitle: string, event: Event): void {
-    const keys = this.availableMenuOptions().filter((option) => option.sectionTitle === sectionTitle).map((option) => option.key);
+    const keys = this.availableMenuOptions().filter((option) => option.groupTitle === sectionTitle).map((option) => option.key);
     const enable = this.checked(event);
     const draft = this.cloneMenu();
     for (const key of keys) { const found = this.findMenuItem(draft, key); if (!enable && found) { for (const section of draft) if (this.removeMenuIdentity(section.items, key)) break; } else if (enable && !found) { const option = this.availableMenuOptions().find((item) => item.key === key); if (option) { let section = draft.find((item) => item.title === sectionTitle); if (!section) { section = { title: sectionTitle, items: [] }; draft.push(section); } this.ensureMenuOption(section.items, option); } } }
     this.menuDraft.set(draft);
   }
-  sectionOptions(): string[] { return [...new Set(this.availableMenuOptions().map((option) => option.sectionTitle))]; }
-  sectionAssigned(sectionTitle: string): boolean { const options = this.availableMenuOptions().filter((option) => option.sectionTitle === sectionTitle); return options.length > 0 && options.every((option) => this.isMenuAssigned(option)); }
+  sectionOptions(): string[] { return [...new Set(this.availableMenuOptions().map((option) => option.groupTitle))]; }
+  sectionAssigned(sectionTitle: string): boolean { const options = this.availableMenuOptions().filter((option) => option.groupTitle === sectionTitle); return options.length > 0 && options.every((option) => this.isMenuAssigned(option)); }
   saveProfileMenu(): void {
     if (!this.selectedMenuIsMaster())
       this.access.assignProfileMenu({
@@ -465,7 +472,10 @@ export class ConfiguracionUsuariosPerfilesPage {
     if (this.findMenuItem([{ title: '', items }], option.key)) return;
     const parentEntry = option.parentId ? this.access.menuCatalog().find((candidate) => candidate.id === option.parentId) : undefined;
     const parent: MenuOption | undefined = parentEntry ? {
-      entryId: parentEntry.id, sectionTitle: parentEntry.sectionTitle, item: { ...parentEntry.item, active: parentEntry.effectiveActive },
+      entryId: parentEntry.id,
+      sectionTitle: parentEntry.sectionTitle,
+      groupTitle: this.menuHierarchy(parentEntry).slice(0, -1).join(' → ') || parentEntry.sectionTitle,
+      item: { ...parentEntry.item, active: parentEntry.effectiveActive },
       key: this.menuIdentity(parentEntry.item), parentId: parentEntry.parentId, parentPath: parentEntry.parentPath, level: this.menuLevel(parentEntry),
     } : undefined;
     const fallbackParent = option.parentPath ? this.availableMenuOptions().find((candidate) => candidate.item.path === option.parentPath && candidate.level === option.level - 1) : undefined;
@@ -492,6 +502,23 @@ export class ConfiguracionUsuariosPerfilesPage {
       visited.add(parent.id); current = parent; level++;
     }
     return level;
+  }
+  private menuHierarchy(entry: { id: string; sectionTitle: string; parentId?: string; parentPath?: string }): string[] {
+    const catalog = this.access.menuCatalog();
+    const labels: string[] = [];
+    const visited = new Set<string>();
+    let current: typeof entry | undefined = entry;
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id);
+      const item = catalog.find((candidate) => candidate.id === current?.id);
+      if (item) labels.unshift(item.item.label);
+      current = current.parentId
+        ? catalog.find((candidate) => candidate.id === current?.parentId)
+        : current.parentPath
+          ? catalog.find((candidate) => candidate.item.path === current?.parentPath)
+          : undefined;
+    }
+    return labels.length ? labels : [entry.sectionTitle];
   }
   private defaultAdIdentifier(id: string): string {
     if (id.trim().toLocaleLowerCase() === 'tesista')

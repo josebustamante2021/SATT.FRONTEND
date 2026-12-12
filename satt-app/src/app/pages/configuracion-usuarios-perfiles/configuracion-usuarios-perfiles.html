@@ -76,7 +76,7 @@
 
       <div class="filters">
         <label
-          >Buscar menú o acción<input
+          >Buscar perfil<input
             type="search"
             [value]="profileSearch()"
             (input)="profileSearch.set(inputValue($event))"
@@ -121,11 +121,11 @@
       <div class="filters menu-profile-filter">
         <label>Perfil<select [value]="selectedMenuProfile()" (change)="selectMenuProfile($event)"><option value="">Seleccionar perfil</option>@for (profile of filteredMenuProfiles(); track profile.id) { <option [value]="profile.id">{{ profile.name }}</option> }</select></label>
         <label>Estado perfil<select [value]="menuProfileStateFilter()" (change)="menuProfileStateFilter.set(inputValue($event))"><option value="all">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
-        <label>Buscar menú o acción<input type="search" [value]="menuOptionSearch()" (input)="menuOptionSearch.set(inputValue($event))" placeholder="Sección, nombre o ruta" /></label>
+        <label>Buscar menÃº o acciÃ³n<input type="search" [value]="menuOptionSearch()" (input)="menuOptionSearch.set(inputValue($event))" placeholder="SecciÃ³n, menÃº, ruta o acciÃ³n" /></label>
       </div>      @if (showMenuOptions()) {
         @for (sectionTitle of sectionOptions(); track sectionTitle) {
-          <section class="menu-section"><header><strong>{{ sectionTitle }}</strong><label class="check"><input type="checkbox" [checked]="sectionAssigned(sectionTitle)" [disabled]="selectedMenuIsMaster()" (change)="toggleSection(sectionTitle, $event)" /> Asignar sección</label></header>
-          @for (option of availableMenuOptions().filter(item => item.sectionTitle === sectionTitle); track option.key) {
+          <section class="menu-section"><header><strong>{{ sectionTitle }}</strong><label class="check"><input type="checkbox" [checked]="sectionAssigned(sectionTitle)" [disabled]="selectedMenuIsMaster()" (change)="toggleSection(sectionTitle, $event)" /> Asignar secciÃ³n</label></header>
+          @for (option of availableMenuOptions().filter(item => item.groupTitle === sectionTitle); track option.key) {
             <article class="menu-card" [style.margin-left.rem]="(option.level - 1) * 0.65"><div class="menu-title"><div><strong>{{ option.item.label }}</strong><small>{{ option.parentLabel ? 'Submenú de ' + option.parentLabel + ' · ' : '' }}{{ menuPath(option.item) }}</small></div><label class="check"><input type="checkbox" [checked]="isMenuAssigned(option)" [disabled]="selectedMenuIsMaster()" (change)="toggleMenuOption(option, $event)" /> Asignar</label></div>
               @if (isMenuAssigned(option)) { <div class="action-permissions"><span>Acciones</span>@for (action of menuActions(selectedMenuProfile(), option.key); track action.id) { <label class="check"><input type="checkbox" [checked]="action.enabled" [disabled]="selectedMenuIsMaster() || (action.id === 'notificar' && selectedMenuProfile() === 'tesista')" (change)="toggleAction(option.key, action, $event)" />{{ action.label }}</label> }</div> }
             </article>
@@ -232,7 +232,7 @@
             Ã—
           </button>
         </header>
-        <form class="user-form-grid" (submit)="submitUser($event)">@if (!editingUserId()) { <label>Copiar permisos de<select [value]="copiedUserId()" (change)="copiedUserId.set(inputValue($event)); copyUserPermissions(inputValue($event))"><option value="">Seleccionar usuario</option>@for (user of access.users(); track user.id) { <option [value]="user.id">{{ user.name }}</option> }</select><small>Se copiarán el perfil, carreras y locales del usuario seleccionado.</small></label> }
+        <form class="user-form-grid" (submit)="submitUser($event)">@if (!editingUserId()) { <div class="copy-permissions"><label>Copiar permisos de<select [value]="copiedUserId()" (change)="copiedUserId.set(inputValue($event))"><option value="">Seleccionar usuario</option>@for (user of access.users(); track user.id) { <option [value]="user.id">{{ user.name }}</option> }</select></label><button type="button" class="secondary" [disabled]="!copiedUserId()" (click)="copyUserPermissions(copiedUserId())">Copiar permisos</button><small>Se copiarÃ¡n el perfil, carreras y locales del usuario seleccionado.</small></div> }
           <label
             >Nombre y apellidos<input
               [value]="userDraft().name"

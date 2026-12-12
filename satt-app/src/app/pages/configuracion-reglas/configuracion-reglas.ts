@@ -10,6 +10,7 @@ import {
   SystemRulesConfigService,
   TeacherPolicyConfig,
 } from '../../services/system-rules-config.service';
+import { ProgramPlanCatalogService } from '../../services/program-plan-catalog.service';
 
 type RuleConfigMode = 'degrees' | 'advising' | 'slas' | 'formats' | 'policies';
 
@@ -22,6 +23,7 @@ type RuleConfigMode = 'degrees' | 'advising' | 'slas' | 'formats' | 'policies';
 })
 export class ConfiguracionReglasPage {
   private readonly rulesService = inject(SystemRulesConfigService);
+  private readonly planCatalog = inject(ProgramPlanCatalogService);
   private readonly route = inject(ActivatedRoute);
 
   readonly mode = signal<RuleConfigMode>('degrees');
@@ -29,6 +31,20 @@ export class ConfiguracionReglasPage {
   readonly advisingFormOpen = signal(false);
   readonly advisingDraft = signal<AdvisingTypeConfig>({ id: '', name: '', durationMonths: 1, conditionRequired: '', singleUseOnly: false, requiresPayment: false, description: '', active: true, itemCode: undefined, programPlans: [] });
   readonly editingAdvisingId = signal<string | null>(null);
+  readonly programPlanSearch = signal('');
+  readonly reasonActionSearch = signal('');
+  readonly programPlanOptions = computed(() => {
+    const query = this.programPlanSearch().trim().toLocaleLowerCase();
+    return this.planCatalog.activeProgramPlans().filter((item) =>
+      !query || `${item.code} ${item.description}`.toLocaleLowerCase().includes(query),
+    );
+  });
+  readonly reasonActionOptions = computed(() => {
+    const query = this.reasonActionSearch().trim().toLocaleLowerCase();
+    return this.planCatalog.activeReasons().filter((item) =>
+      !query || `${item.code} ${item.description}`.toLocaleLowerCase().includes(query),
+    );
+  });
 
   constructor() {
     this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
@@ -39,7 +55,6 @@ export class ConfiguracionReglasPage {
 
   readonly pageTitle = computed(() => {
     switch (this.mode()) {
-      case 'degrees': return 'Grados Académicos y Programas';
       case 'advising': return 'Tipos de Asesoría y Vigencias Reglamentarias';
       case 'slas': return 'Plazos Reglamentarios, SLAs y Reglas de Bloqueo';
       case 'formats': return 'Catálogo Maestro de Formatos Oficiales (GYT / INV)';
@@ -100,9 +115,40 @@ export class ConfiguracionReglasPage {
     this.rulesService.togglePolicy(id);
   }
 
-  openAdvising(item?: AdvisingTypeConfig): void { this.editingAdvisingId.set(item?.id ?? null); this.advisingDraft.set(item ? { ...item } : { id: `asesoria-${Date.now()}`, name: '', durationMonths: 1, conditionRequired: '', singleUseOnly: false, requiresPayment: false, description: '', active: true, itemCode: undefined, programPlans: [] }); this.advisingFormOpen.set(true); }
+  openAdvising(item?: AdvisingTypeConfig): void {
+    this.editingAdvisingId.set(item?.id ?? null);
+    this.advisingDraft.set(item
+      ? { ...item, programPlanIds: [...(item.programPlanIds ?? [])], reasonActionIds: [...(item.reasonActionIds ?? [])] }
+      : { id: `asesoria-${Date.now()}`, name: '', durationMonths: 1, conditionRequired: '', singleUseOnly: false, requiresPayment: false, description: '', active: true, itemCode: undefined, programPlans: [], programPlanIds: [], reasonActionIds: [] });
+    this.programPlanSearch.set('');
+    this.reasonActionSearch.set('');
+    this.advisingFormOpen.set(true);
+  }
   setAdvisingField(field: keyof AdvisingTypeConfig, event: Event): void { const target = event.target as HTMLInputElement | HTMLTextAreaElement; this.advisingDraft.update((draft) => ({ ...draft, [field]: field === 'durationMonths' || field === 'itemCode' ? Number(target.value) : target.value })); }
-  setProgramPlans(event: Event): void { const values = (event.target as HTMLInputElement).value.split(',').map((value) => value.trim()).filter(Boolean); this.advisingDraft.update((draft) => ({ ...draft, programPlans: values })); }
+  setAdvisingSearch(field: 'programPlanSearch' | 'reasonActionSearch', event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this[field].set(value);
+  }
+  setMultiAdvising(field: 'programPlanIds' | 'reasonActionIds', event: Event): void {
+    const values = [...(event.target as HTMLSelectElement).selectedOptions].map((option) => option.value);
+    this.advisingDraft.update((draft) => ({ ...draft, [field]: values }));
+  }
+  planNames(ids: string[] | undefined): string {
+    return (ids ?? []).map((id) => {
+      const item = this.planCatalog.items().find((entry) => entry.id === id);
+      return item ? `${item.planCode} · ${item.planDescription}` : id;
+    }).join(', ') || 'Sin asignar';
+  }
+  reasonNames(ids: string[] | undefined): string {
+    return (ids ?? []).map((id) => {
+      const item = this.planCatalog.items().find((entry) => entry.id === id);
+      return item ? `${item.reasonCode} · ${item.reasonDescription}` : id;
+    }).join(', ') || 'Sin asignar';
+  }
+  advisingReasonLabel(item: AdvisingTypeConfig): string {
+    const selected = this.reasonNames(item.reasonActionIds);
+    return selected === 'Sin asignar' ? item.conditionRequired : selected;
+  }
   saveAdvising(event: Event): void { event.preventDefault(); const value = this.advisingDraft(); if (!value.name.trim() || !value.itemCode || !value.conditionRequired.trim()) return; this.rulesService.saveAdvisingType(value); this.advisingFormOpen.set(false); }
   annulAdvising(id: string): void { this.rulesService.setAdvisingTypeActive(id, false); }
 }

@@ -1,0 +1,112 @@
+<main class="requirements-page">
+  <header class="page-header">
+    <div><span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span><h1>Requisitos</h1><p>Configura requisitos, cumplimiento, SLA, desbloqueo y notificaciones por etapa.</p></div>
+  </header>
+
+  <section class="catalog-card">
+    <div class="toolbar">
+      <label class="search-box"><span>Buscar</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="N°, requisito, etapa o responsable" /></label>
+      <span class="count-tag">{{ filteredItems().length }} requisitos</span>
+      <button type="button" class="primary" (click)="openCreate()">Crear requisito</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>N° / Ítem</th><th>Requisito / descripción</th><th>Etapa</th><th>Responsable</th><th>Obligatoriedad</th><th>Cumplimiento</th><th>SLA</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          @for (item of filteredItems(); track item.id) {
+            <tr>
+              <td><strong>{{ item.itemNumber }}</strong></td>
+              <td><strong>{{ item.name }}</strong><small>{{ item.description }}</small></td>
+              <td><span class="stage-chip">{{ item.stage }}</span></td>
+              <td>{{ item.responsible }}</td>
+              <td>{{ item.mandatory ? 'Obligatorio' : 'Opcional' }}</td>
+              <td><span class="compliance-chip">{{ complianceLabel(item.complianceType) }}</span>@if (item.formatCode) { <small>{{ formatName(item.formatCode) }}</small> }</td>
+              <td>{{ item.slaDays }} {{ item.slaUnit === 'business-days' ? 'días hábiles' : item.slaUnit === 'hours' ? 'horas' : 'días' }}</td>
+              <td><span class="status" [class.status--inactive]="!item.active">{{ item.active ? 'Activo' : 'Anulado' }}</span></td>
+              <td class="actions"><button type="button" (click)="openEdit(item)" [disabled]="!item.active">Editar</button><button type="button" (click)="annul(item)" [disabled]="!item.active">Anular</button><button type="button" (click)="details.set(item)">Ver detalles</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="empty">No hay requisitos que coincidan con la búsqueda.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (formOpen()) {
+    <div class="backdrop" (click)="closeForm()">
+      <section class="dialog wide-dialog" role="dialog" aria-modal="true" aria-labelledby="requirement-title" (click)="$event.stopPropagation()">
+        <header class="dialog-header"><div><span class="eyebrow">{{ editingId() ? 'EDITAR REQUISITO' : 'NUEVO REQUISITO' }}</span><h2 id="requirement-title">{{ editingId() ? 'Modificar requisito' : 'Crear requisito' }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="closeForm()">×</button></header>
+        <form (submit)="$event.preventDefault(); save()">
+          <div class="form-grid">
+            <label>N° / Ítem<input type="number" min="1" [value]="draft().itemNumber" (input)="setField('itemNumber',$event)" required /></label>
+            <label>Requisito<input [value]="draft().name" (input)="setField('name',$event)" required maxlength="180" /></label>
+            <label>Etapa<select [value]="draft().stage" (change)="setField('stage',$event)"><option value="">Seleccionar etapa</option>@for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }</select></label>
+            <label>Responsable<input [value]="draft().responsible" (input)="setField('responsible',$event)" required /></label>
+            <label>Tipo de cumplimiento<select [value]="draft().complianceType" (change)="setField('complianceType',$event)"><option value="automatic">Emisión automática</option><option value="payment">Pago</option><option value="document">Adjuntar documento</option></select></label>
+            <label>Obligatoriedad<select [value]="draft().mandatory ? 'required' : 'optional'" (change)="setMandatoryOption($event)"><option value="required">Obligatorio</option><option value="optional">Opcional</option></select></label>
+
+            @if (draft().complianceType === 'automatic') {
+              <label>Formato oficial<select [value]="draft().formatCode ?? ''" (change)="setField('formatCode',$event)"><option value="">Seleccionar formato</option>@for (format of formats(); track format.code) { <option [value]="format.code">{{ format.code }} · {{ format.name }}</option> }</select></label>
+              <div class="template-action"><button type="button" class="secondary" [disabled]="!draft().formatCode" (click)="openFormatConfig(draft())">Configurar plantilla</button><small>El código GYT/INV se conserva en el detalle del requisito.</small></div>
+            }
+            @if (draft().complianceType === 'payment') {
+              <label>Tipo de asesoría asociado<select [value]="draft().advisingTypeId ?? ''" (change)="setField('advisingTypeId',$event)"><option value="">Seleccionar tipo de asesoría</option>@for (item of advisingTypes(); track item.id) { @if (item.active) { <option [value]="item.id">{{ item.name }}</option> } }</select></label>
+            }
+
+            <label class="full">Descripción<textarea [value]="draft().description" (input)="setField('description',$event)" rows="3" required></textarea></label>
+            <label>SLA<input type="number" min="1" [value]="draft().slaDays" (input)="setField('slaDays',$event)" required /></label>
+            <label>Unidad SLA<select [value]="draft().slaUnit" (change)="setField('slaUnit',$event)"><option value="hours">Horas</option><option value="days">Días calendario</option><option value="business-days">Días hábiles</option></select></label>
+            <label>Fecha base del control<select [value]="draft().paymentBaseDate" (change)="setField('paymentBaseDate',$event)"><option value="none">No depende de pago</option><option value="requirement">Fecha de requisito de pago</option><option value="stage-start">Inicio de etapa</option><option value="manual">Fecha manual</option></select></label>
+            @if (draft().paymentBaseDate === 'requirement') {
+              <label>Requisito de pago<select [value]="draft().paymentRequirementId ?? ''" (change)="setField('paymentRequirementId',$event)"><option value="">Seleccionar requisito de pago</option>@for (item of paymentRequirements(); track item.id) { <option [value]="item.id">{{ item.itemNumber }} · {{ item.name }}</option> }</select></label>
+            }
+            <label>Autorizar desbloqueo<input [value]="draft().unlockRole" (input)="setField('unlockRole',$event)" required placeholder="Ej. Director de Escuela" /></label>
+            <fieldset class="notification-selector full"><legend>Notificaciones asociadas</legend>@for (notification of notificationTemplates(); track notification.id) { <label class="check"><input type="checkbox" [checked]="draft().notificationIds.includes(notification.id)" (change)="toggleNotification(notification.id,$event)" />{{ notification.name }}</label> }</fieldset>
+          </div>
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <footer class="form-actions"><button type="button" class="secondary" (click)="closeForm()">Cancelar</button><button type="submit" class="primary">{{ editingId() ? 'Guardar cambios' : 'Crear requisito' }}</button></footer>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (details(); as item) {
+    <div class="backdrop" (click)="details.set(null)">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+        <header class="dialog-header"><div><span class="eyebrow">DETALLE DEL REQUISITO</span><h2 id="details-title">{{ item.itemNumber }} · {{ item.name }}</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="details.set(null)">×</button></header>
+        <div class="details-content">
+          <p><strong>Código de formato:</strong> {{ item.formatCode || 'No aplica' }}</p>
+          <p><strong>Etapa:</strong> {{ item.stage }}</p>
+          <p><strong>Responsable:</strong> {{ item.responsible }}</p>
+          <p><strong>Cumplimiento:</strong> {{ complianceLabel(item.complianceType) }}</p>
+          <p><strong>SLA:</strong> {{ item.slaDays }} {{ item.slaUnit }}</p>
+          <p><strong>Base de control:</strong> {{ item.paymentBaseDate === 'requirement' ? 'Fecha del requisito de pago' : item.paymentBaseDate }}</p>
+          <p><strong>Autoriza desbloqueo:</strong> {{ item.unlockRole }}</p>
+          <p><strong>Notificaciones:</strong> {{ notificationNames(item.notificationIds) }}</p>
+          <p><strong>Descripción:</strong> {{ item.description }}</p>
+        </div>
+        <footer class="form-actions"><button type="button" class="secondary" (click)="details.set(null)">Cerrar</button></footer>
+      </section>
+    </div>
+  }
+
+  @if (formatConfigOpen()) {
+    <div class="backdrop" (click)="formatConfigOpen.set(false)">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="format-title" (click)="$event.stopPropagation()">
+        <header class="dialog-header"><div><span class="eyebrow">PLANTILLA DE EMISIÓN</span><h2 id="format-title">Configurar formato oficial</h2></div><button type="button" class="close" aria-label="Cerrar" (click)="formatConfigOpen.set(false)">×</button></header>
+        <form (submit)="$event.preventDefault(); saveFormat()">
+          <div class="form-grid">
+            <label>Código GYT / INV<input [value]="formatDraft().code" (input)="setFormatField('code',$event)" required /></label>
+            <label>Nombre del formato<input [value]="formatDraft().name" (input)="setFormatField('name',$event)" required /></label>
+            <label>Nombre de plantilla<input [value]="formatDraft().templateFileName ?? ''" (input)="setFormatField('templateFileName',$event)" placeholder="GYT-FR-73.docx" /></label>
+            <label class="check"><input type="checkbox" [checked]="formatDraft().autoEmission ?? false" (change)="setFormatAutomatic($event)" /> Emisión automática</label>
+            <label class="full">Instrucciones de mapeo<textarea [value]="formatDraft().templateInstructions ?? ''" (input)="setFormatField('templateInstructions',$event)" rows="4"></textarea></label>
+          </div>
+          <footer class="form-actions"><button type="button" class="secondary" (click)="formatConfigOpen.set(false)">Cancelar</button><button type="submit" class="primary">Guardar plantilla</button></footer>
+        </form>
+      </section>
+    </div>
+  }
+</main>

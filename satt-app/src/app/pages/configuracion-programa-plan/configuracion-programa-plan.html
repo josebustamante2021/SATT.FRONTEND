@@ -10,10 +10,10 @@
         <table>
             <thead>
                 <tr>
-                    <th>CÓDIGO</th>
-                    <th>PROGRAMA PLAN</th>
-                    <th>CÓDIGO</th>
-                    <th>MOTIVO ACCIÓN</th>
+                    <th>CÓDIGO PROGRAMA PLAN</th>
+                    <th>DESCRIPCIÓN PROGRAMA PLAN</th>
+                    <th>CÓDIGO MOTIVO ACCIÓN</th>
+                    <th>DESCRIPCIÓN MOTIVO ACCIÓN</th>
                     <th>ESTADO</th>
                     <th>ACCIONES</th>
                 </tr>
@@ -42,16 +42,16 @@
     <div class="backdrop" (click)="formOpen.set(false)">
         <form class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="save($event)">
             <h2>{{ editingId() ? 'Modificar registro' : 'Crear registro' }}</h2>
-            <label>CÓDIGO
+            <label>Código del programa plan
                 <input required [value]="draft().planCode" (input)="setField('planCode',$event)" />
             </label>
-            <label>PROGRAMA PLAN
+            <label>Descripción del programa plan
                 <input required [value]="draft().planDescription" (input)="setField('planDescription',$event)" />
             </label>
-            <label>CÓDIGO
+            <label>Código de motivo acción
                 <input required [value]="draft().reasonCode" (input)="setField('reasonCode',$event)" />
             </label>
-            <label>MOTIVO ACCIÓN
+            <label>Descripción de motivo acción
                 <input required [value]="draft().reasonDescription" (input)="setField('reasonDescription',$event)" />
             </label>
             @if(error()){<p role="alert">{{ error() }}</p>}

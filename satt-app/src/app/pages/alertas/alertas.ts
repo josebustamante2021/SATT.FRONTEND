@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { AccessControlService } from '../../services/access-control.service';
 import { NotificationCenterService } from '../../services/notification-center.service';
 import { SessionService } from '../../auth/session.service';
@@ -18,6 +19,7 @@ export class AlertasPage {
   private readonly access = inject(AccessControlService);
   private readonly notificationCenter = inject(NotificationCenterService);
   private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
   private readonly storageKey = 'satt-operational-alerts';
   readonly filter = signal<AlertFilter>('all');
   readonly search = signal('');
@@ -31,6 +33,9 @@ export class AlertasPage {
     const profile = this.session.activeSession()?.profile;
     return !!profile && this.access.canPerform(profile, '/alertas', 'notificar');
   });
+  readonly canConfigureNotifications = computed(() =>
+    this.session.activeSession()?.profile !== 'tesista',
+  );
   readonly filteredTasks = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     return this.tasks().filter((task) => {
@@ -47,6 +52,11 @@ export class AlertasPage {
 
   setFilter(filter: AlertFilter): void { this.filter.set(filter); this.page.set(1); }
   setSearch(event: Event): void { this.search.set((event.target as HTMLInputElement).value); this.page.set(1); }
+  openNotificationSettings(): void {
+    if (this.canConfigureNotifications()) {
+      void this.router.navigate(['/configuracion/notificaciones']);
+    }
+  }
   setTaskField(field: 'title' | 'expediente' | 'dueDate', event: Event): void { this.newTask.update((task) => ({ ...task, [field]: (event.target as HTMLInputElement).value })); }
   openTaskForm(): void { this.newTask.set({ title: '', expediente: '', dueDate: todayKey() }); this.feedback.set(''); this.formOpen.set(true); }
   closeTaskForm(): void { this.formOpen.set(false); }

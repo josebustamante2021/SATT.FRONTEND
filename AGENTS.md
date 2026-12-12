@@ -13,13 +13,13 @@ La estructura real NO es la `core/shared/features` de `promt-front.md`; usa esta
 - `auth/` — `session.service.ts` (sesión en `sessionStorage` `satt-session`), `profile-options.ts`.
 - `layout/` — `app-header`, `app-sidebar`, `app-notificacion`.
 - `shared/` — `app-icon.ts`, `module-page.ts`, `profile-navigation.ts`.
-- `services/` — `access-control` (perfiles, usuarios, permisos), `proposal-review` (propuestas, clave `satt-proposals`), `proposal-workflow` (flujos/etapas), `research-catalog` (líneas/áreas), `academic-structure` (facultades/sedes), `system-rules-config` (reglas/plazos), `notification-center` (notificaciones y configuración local).
+- `services/` — `access-control` (perfiles, usuarios, permisos), `proposal-review` (propuestas, clave `satt-proposals`), `proposal-workflow` (flujos/etapas), `research-catalog` (líneas/áreas), `academic-structure` (facultades/sedes), `system-rules-config` (reglas/plazos), `notification-center` (notificaciones y configuración local), `program-plan-catalog` (Programa plan y Motivo acción).
 - `pages/<nombre>/<nombre>.ts` — una página por ruta. Estilos globales: `src/styles.scss`.
 
 ### Rutas → página
 - Público: `/login` → `pages/login`.
 - Por perfil: `/tesista`, `/tesista-detalle`, `/expediente` → tesista; `/docentes`, `/revisiones`, `/actas` → docente; `/escuela`, `/bandeja-solicitudes` → escuela; `/ciei` → CIEI; `/grados`, `/defensa`, `/graduacion`, `/documentos` → grados y títulos; `/administrativo`, `/home`, `/inicio`, `/perfil`, `/alertas`.
-- Administración (`/configuracion/...`): `lineas-investigacion`, `areas-investigacion`, `sedes-locales`, `facultades`, `flujos-propuesta`, `requisitos-etapa`, `modalidades-titulacion`, `grados-programas`, `tipos-asesoria`, `programa-plan-motivo-accion`, `plazos-sla`, `formatos-oficiales`, `reglas-negocio`, `etapas`, `menu`, `usuarios-perfiles`, `notificaciones`. Páginas en `pages/configuracion*`.
+- Administración (`/configuracion/...`): `lineas-investigacion`, `areas-investigacion`, `sedes-locales`, `facultades`, `flujos-propuesta`, `requisitos`, `modalidades-titulacion`, `grados-programas`, `tipos-asesoria`, `programa-plan-motivo-accion`, `plazos-sla`, `reglas-negocio`, `etapas`, `menu`, `usuarios-perfiles`, `notificaciones`. `/configuracion/requisitos-etapa` y `/configuracion/formatos-oficiales` redirigen a `/configuracion/requisitos`.
 - Dónde tocar según la tarea: menú/permisos → `access-control.service.ts` + `profile-navigation.ts`; flujo de propuestas → `proposal-review.service.ts` + `proposal-workflow.service.ts`; login/sesión → `pages/login` + `auth/session.service.ts`.
 
 ## Comandos (dentro de `satt-app/`)
@@ -45,8 +45,21 @@ Autorización solo en cliente, login sin validar contraseña, perfil maestro por
 - `access-control.service.ts` incorpora notificación por expediente como acción `notificar` de `/alertas`; Tesista no recibe esa acción. Menús personalizados se guardan en `satt-access-menus`, acciones en `satt-access-menu-actions`, catálogo en `satt-menu-catalog`.
 - Navegación Tesista: `Inicio` usa `/tesista?section=home` y `Mis propuestas` usa `/tesista?section=propuestas` como hijo del menú de titulación. El menú admite niveles anidados (máximo cinco) y `isMain` marca accesos principales.
 - Los formularios de usuario admiten carreras/locales múltiples; el correo es único al guardar. Los datos y permisos siguen siendo simulados en navegador hasta integrar servicios institucionales.
+- La navegación admite hasta cinco niveles. Los tipos `Menú principal`/`Submenú` y el nivel se administran por separado; al editar se conserva el tipo registrado y se puede cambiar el menú padre.
+- La sección `Configuración` incluye el agrupador `Académico`, con `Sede y locales` y `Facultades y carreras`. El catálogo normaliza automáticamente padres e IDs heredados.
+- `Mis propuestas` es un submenú de `Inicio` dentro de `MI TITULACIÓN` para Tesista y debe mantenerse sincronizado en menú y permisos.
+- El tab `Menú y acciones` lista únicamente menús activos después de ejecutar una búsqueda. Agrupa por sección y jerarquía, permite asignación por sección y controla acciones por perfil.
+- Los usuarios se crean con correo único. `Copiar permisos` copia perfil, carreras y locales; si el correo destino ya existe, abre el usuario existente para edición.
+- Tipos de asesoría usa `Código de ítem` como texto numérico, Programa plan y Motivo acción seleccionables en múltiples valores. El catálogo compartido usa `satt-programa-plan-motivo-accion`.
+- El modal de notificaciones permite marcar cada aviso como leído/no leído; `Ver todas` navega a `/alertas`. Tesista no recibe acceso a configuración de notificaciones.
+- El color primario vigente es `#ff0a41`; los fondos y estados secundarios deben incorporar tonos azules para evitar interfaces exclusivamente rojas y blancas.
+- `/configuracion/requisitos` administra N°/Ítem, descripción, una de cinco etapas, responsable, obligatoriedad, cumplimiento (emisión automática, pago o documento), SLA, fecha base de pago, autorizador de desbloqueo y notificaciones asociadas.
+- Emisión automática usa el catálogo de formatos oficiales como plantilla; Pago se vincula a `tipos-asesoria` sin fusionar ambos mantenimientos; Adjuntar documento exige carga del responsable.
+- Los requisitos pueden asociarse a varias notificaciones configuradas en `/configuracion/notificaciones`. Los eventos incluyen generación, activación, cambio de estado, cumplimiento, alerta, vencimiento de SLA y desbloqueo.
+- La configuración de notificaciones incluye cuenta de salida, nombre visible, respuesta, pie, variables dinámicas, destinatarios por rol y correos/listas adicionales. El envío real requiere backend; el frontend conserva la configuración local.
 
 ## Lineamientos añadidos
 - Los filtros con opción global deben iniciar en `Todos`; filtros sin opción global deben iniciar en `Seleccionar` y no seleccionar automáticamente el primer dato.
 - En asignaciones de menú, priorizar opciones activas, búsqueda por menú/acción y controles compactos por sección.
 - Las configuraciones locales de notificaciones y catálogos son prototipos de persistencia; no equivalen a seguridad de servidor ni a entrega real de correo.
+- Los filtros globales usan `Todos`/`Todas`; los selectores sin opción global usan `Seleccionar` y no preseleccionan el primer elemento.

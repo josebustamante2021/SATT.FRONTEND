@@ -245,9 +245,12 @@ export class AccessControlService {
 
   registerNavigationDefaults(menus: Record<string, NavSection[]>): void {
     this.runtimeDefaultMenus = { ...this.runtimeDefaultMenus, ...this.clone(menus) };
+    this.migrateRequirementRoutes();
     for (const sections of Object.values(menus)) this.ensureCatalogSections(sections);
     this.synchronizeTesistaCatalogSection();
     this.ensureTesistaProposalAssignment();
+    this.ensureTesistaCatalogHierarchy();
+    this.ensureAcademicConfigurationHierarchy();
     this.ensureAlertMenuAssignments(menus);
     this.migrateAdminConfigurationHierarchy(menus);
   }
@@ -619,6 +622,46 @@ export class AccessControlService {
     this.writeStorage(this.menuActionStorageKey, this.customMenuActions);
   }
 
+  private migrateRequirementRoutes(): void {
+    const mappings = [
+      ['/configuracion/requisitos-etapa', '/configuracion/requisitos'],
+      ['/configuracion/formatos-oficiales', '/configuracion/requisitos'],
+    ];
+    let catalogChanged = false;
+    for (const [oldPath, newPath] of mappings) {
+      this.migrateAssignedPath(oldPath, newPath);
+      const oldEntry = this.customMenuCatalog.find((entry) => entry.item.path === oldPath);
+      const newEntry = this.customMenuCatalog.find((entry) => entry.item.path === newPath);
+      if (oldEntry && !newEntry) {
+        this.customMenuCatalog = this.customMenuCatalog.map((entry) =>
+          entry.id === oldEntry.id
+            ? {
+                ...entry,
+                item: {
+                  ...entry.item,
+                  label: 'Requisitos',
+                  path: newPath,
+                  icon: 'clipboard',
+                  children: undefined,
+                },
+                aliases: [...new Set([...entry.aliases, oldPath, newPath])],
+              }
+            : entry,
+        );
+        catalogChanged = true;
+      } else if (oldEntry && newEntry) {
+        newEntry.aliases = [...new Set([...newEntry.aliases, ...oldEntry.aliases, oldPath])];
+        this.customMenuCatalog = this.customMenuCatalog
+          .filter((entry) => entry.id !== oldEntry.id)
+          .map((entry) => entry.parentPath === oldPath
+            ? { ...entry, parentPath: newPath }
+            : entry);
+        catalogChanged = true;
+      }
+    }
+    if (catalogChanged) this.persistMenuCatalog();
+  }
+
   private containsMenuPath(sections: NavSection[], path: string): boolean {
     const contains = (items: NavItem[]): boolean => items.some((item) => item.path === path || contains(item.children ?? []));
     return sections.some((section) => contains(section.items));
@@ -702,6 +745,44 @@ export class AccessControlService {
     this.customMenus['tesista'] = sections;
     this.writeStorage(this.menuStorageKey, this.customMenus);
     this.revision.update((revision) => revision + 1);
+  }
+
+  private ensureTesistaCatalogHierarchy(): void {
+    const home = this.customMenuCatalog.find((entry) =>
+      entry.item.path === '/tesista' && entry.item.queryParams?.['section'] === 'home',
+    );
+    const proposal = this.customMenuCatalog.find((entry) =>
+      entry.item.path === '/tesista' && entry.item.queryParams?.['section'] === 'propuestas',
+    );
+    if (!home || !proposal || (proposal.parentId === home.id && proposal.parentPath === home.item.path)) return;
+    this.customMenuCatalog = this.customMenuCatalog.map((entry) =>
+      entry.id === proposal.id
+        ? { ...entry, parentId: home.id, parentPath: home.item.path, sectionTitle: home.sectionTitle }
+        : entry,
+    );
+    this.persistMenuCatalog();
+  }
+
+  private ensureAcademicConfigurationHierarchy(): void {
+    const academic = this.customMenuCatalog.find((entry) =>
+      entry.item.path === '/configuracion/academico'
+      && this.normalize(entry.item.label) === 'academico',
+    );
+    if (!academic) return;
+    const childPaths = new Set(['/configuracion/sedes-locales', '/configuracion/facultades']);
+    let changed = false;
+    this.customMenuCatalog = this.customMenuCatalog.map((entry) => {
+      if (!childPaths.has(entry.item.path)) return entry;
+      if (entry.parentId === academic.id && entry.parentPath === academic.item.path) return entry;
+      changed = true;
+      return {
+        ...entry,
+        parentId: academic.id,
+        parentPath: academic.item.path,
+        sectionTitle: academic.sectionTitle,
+      };
+    });
+    if (changed) this.persistMenuCatalog();
   }
 
   private ensureAlertMenuAssignments(menus: Record<string, NavSection[]>): void {

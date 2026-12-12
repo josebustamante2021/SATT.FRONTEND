@@ -1,15 +1,60 @@
-<section class="settings-page">
-  <header class="page-heading"><div><span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span><h1>Notificaciones</h1><p>Configura los avisos visuales y el contenido de las comunicaciones por expediente.</p></div></header>
-  <section class="settings-card"><div class="section-heading"><span class="section-icon">✦</span><div><h2>Canales y estructura</h2><p>Define el banner, asunto, plantilla y remitente del correo.</p></div></div>
-    <label class="setting-row"><span><strong>Notificaciones en la aplicación</strong><small>Mostrar avisos en el menú superior.</small></span><input type="checkbox" [checked]="settings().enabled" (change)="setEnabled($event)" /></label>
-    <label class="field">Texto del banner<input maxlength="220" [value]="settings().banner" (input)="setField('banner', $event)" placeholder="Texto breve para el banner" /></label>
-    <label class="field">Asunto del correo<input maxlength="140" [value]="settings().subject" (input)="setField('subject', $event)" /></label>
-    <label class="field">Plantilla del mensaje<textarea rows="5" [value]="settings().template" (input)="setField('template', $event)"></textarea><small>Variables disponibles: {{ '{' }}{{ '{' }}nombre{{ '}' }}{{ '}' }} y {{ '{' }}{{ '{' }}expediente{{ '}' }}{{ '}' }}.</small></label>
-    <label class="field">Correo remitente<input type="email" required [value]="settings().sender" (input)="setField('sender', $event)" /></label>
-    <section class="status-templates"><header><div><h2>Plantillas por estado</h2><p>Agrega tantas estructuras de notificaci�n como estados requieran mensajes distintos.</p></div><button type="button" class="secondary" (click)="addNotification()">Agregar notificaci�n</button></header>
-      @for (notice of settings().notifications; track notice.id) { <article class="status-template"><header><strong>Notificaci�n por estado</strong><button type="button" class="remove" (click)="removeNotification(notice.id)">Eliminar</button></header><label>Estado<input [value]="notice.status" (input)="setNotificationField(notice.id,'status',$event)" placeholder="Pendiente, Observado�" /></label><label>Banner<input [value]="notice.banner" (input)="setNotificationField(notice.id,'banner',$event)" /></label><label>Asunto<input [value]="notice.subject" (input)="setNotificationField(notice.id,'subject',$event)" /></label><label>Plantilla<textarea rows="3" [value]="notice.template" (input)="setNotificationField(notice.id,'template',$event)"></textarea></label><label>Correo remitente<input type="email" [value]="notice.sender" (input)="setNotificationField(notice.id,'sender',$event)" /></label></article> }
-    </section>    <section class="permission-note"><div><strong>Permiso de envío por expediente</strong><span>Controla quién puede crear tareas y generar notificaciones desde Alertas.</span></div><div class="permission-list">@for (profile of access.profiles(); track profile.id) { <label class="permission-row"><span>{{ profile.name }} <small>{{ profile.active ? 'Activo' : 'Inactivo' }}</small></span><input type="checkbox" [checked]="canNotify(profile.id)" [disabled]="profile.id === 'tesista' || access.isMasterProfile(profile.id)" (change)="setNotifyPermission(profile.id, $event)" /><small>{{ profile.id === 'tesista' ? 'No habilitado' : access.isMasterProfile(profile.id) ? 'Acceso total' : 'Enviar notificaciones' }}</small></label> }</div></section>
-    @if (saved()) { <p class="saved-message" role="status">Configuración guardada en este navegador.</p> }
-    <footer><button class="primary" type="button" (click)="save()">Guardar configuración</button></footer>
+<main class="settings-page">
+  <header class="page-heading">
+    <div><span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span><h1>Notificaciones</h1><p>Configura N avisos asociados a requisitos, estados, cumplimiento y SLA.</p></div>
+    <span class="association-tag">{{ associatedRequirementCount() }} requisitos asociados</span>
+  </header>
+
+  <section class="settings-card">
+    <div class="section-heading"><span class="section-icon">✦</span><div><h2>Cuenta de salida</h2><p>Datos visibles y respuesta para los correos generados por SATT.</p></div></div>
+    <div class="form-grid">
+      <label class="setting-row"><span><strong>Notificaciones en la aplicación</strong><small>Mostrar avisos en el menú superior.</small></span><input type="checkbox" [checked]="settings().enabled" (change)="setEnabled($event)" /></label>
+      <label>Correo remitente<input type="email" required [value]="settings().sender" (input)="setField('sender',$event)" /></label>
+      <label>Nombre visible<input [value]="settings().senderName" (input)="setField('senderName',$event)" /></label>
+      <label>Respuesta a<input type="email" required [value]="settings().replyTo" (input)="setField('replyTo',$event)" /></label>
+      <label class="full">Pie / banner general<textarea rows="3" [value]="settings().footer" (input)="setField('footer',$event)"></textarea></label>
+    </div>
   </section>
-</section>
+
+  <section class="notification-workspace">
+    <aside class="notification-list">
+      <header><div><h2>Notificaciones</h2><p>{{ notifications().length }} configuraciones</p></div><button type="button" class="secondary" (click)="addNotification()">Agregar</button></header>
+      @for (notification of notifications(); track notification.id) {
+        <button type="button" class="notification-item" [class.active]="selectedNotification()?.id === notification.id" (click)="selectNotification(notification.id)">
+          <span><strong>{{ notification.name }}</strong><small>{{ eventLabel(notification.event) }}</small></span>
+          <span class="status" [class.off]="!notification.enabled">{{ notification.enabled ? 'Activa' : 'Inactiva' }}</span>
+        </button>
+      }
+    </aside>
+
+    @if (selectedNotification(); as notification) {
+      <section class="notification-editor">
+        <header><div><span class="eyebrow">ESTRUCTURA DE NOTIFICACIÓN</span><h2>{{ notification.name }}</h2></div><button type="button" class="remove" (click)="removeNotification(notification.id)">Eliminar</button></header>
+        <div class="form-grid">
+          <label>Nombre interno<input [value]="notification.name" (input)="setNotificationField(notification.id,'name',$event)" /></label>
+          <label>Evento<select [value]="notification.event" (change)="setNotificationField(notification.id,'event',$event)">@for (option of eventOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }</select></label>
+          <label>Etapa<select [value]="notification.stage" (change)="setNotificationField(notification.id,'stage',$event)"><option value="">Todas las etapas</option>@for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }</select></label>
+          <label>Estado / condición<input [value]="notification.status" (input)="setNotificationField(notification.id,'status',$event)" placeholder="Pendiente, Cumplido, Vencido..." /></label>
+          <label class="setting-row"><span><strong>Notificación activa</strong><small>Activa el evento para su generación.</small></span><input type="checkbox" [checked]="notification.enabled" (change)="setNotificationEnabled(notification.id,$event)" /></label>
+          <label>Banner<input [value]="notification.banner" (input)="setNotificationField(notification.id,'banner',$event)" /></label>
+          <label class="full">Asunto del correo<input [value]="notification.subject" (input)="setNotificationField(notification.id,'subject',$event)" /></label>
+          <label class="full">Texto / plantilla<textarea rows="5" [value]="notification.template" (input)="setNotificationField(notification.id,'template',$event)"></textarea><small>Variables: {{ '{{nombre}}' }}, {{ '{{expediente}}' }}, {{ '{{requisito}}' }}, {{ '{{etapa}}' }}, {{ '{{estado}}' }}, {{ '{{sla}}' }}, {{ '{{fechaBasePago}}' }}, {{ '{{autorizador}}' }}.</small></label>
+          <label>Correo remitente<input type="email" [value]="notification.sender" (input)="setNotificationField(notification.id,'sender',$event)" /></label>
+          <label>Nombre visible<input [value]="notification.senderName" (input)="setNotificationField(notification.id,'senderName',$event)" /></label>
+          <label>Respuesta a<input type="email" [value]="notification.replyTo" (input)="setNotificationField(notification.id,'replyTo',$event)" /></label>
+          <label>Pie / banners<textarea rows="3" [value]="notification.footer" (input)="setNotificationField(notification.id,'footer',$event)"></textarea></label>
+          <fieldset class="recipient-selector full"><legend>Destinatarios dinámicos</legend>@for (role of recipientOptions; track role.value) { <label class="check"><input type="checkbox" [checked]="notification.recipientRoles.includes(role.value)" (change)="toggleRecipient(notification.id,role.value,$event)" />{{ role.label }}</label> }</fieldset>
+          <label class="full">Correos o listas adicionales<textarea rows="3" [value]="notification.additionalRecipients" (input)="setNotificationField(notification.id,'additionalRecipients',$event)" placeholder="correo@upsjb.edu.pe; lista@satt.edu.pe"></textarea><small>Separa varios destinatarios con coma, punto y coma o salto de línea.</small></label>
+          <div class="recipient-summary full"><strong>Destinatarios configurados:</strong> {{ recipients(notification) }}</div>
+        </div>
+
+        <section class="preview"><header><span>Vista previa</span><small>{{ eventLabel(notification.event) }} · {{ notification.stage || 'Todas las etapas' }}</small></header><div><strong>{{ notification.subject }}</strong><p>{{ preview() }}</p></div></section>
+      </section>
+    }
+  </section>
+
+  <section class="permission-note"><div><strong>Permiso de envío por expediente</strong><span>Controla quién puede crear tareas y generar notificaciones desde Alertas.</span></div><div class="permission-list">@for (profile of access.profiles(); track profile.id) { <label class="permission-row"><span>{{ profile.name }} <small>{{ profile.active ? 'Activo' : 'Inactivo' }}</small></span><input type="checkbox" [checked]="canNotify(profile.id)" [disabled]="profile.id === 'tesista' || access.isMasterProfile(profile.id)" (change)="setNotifyPermission(profile.id,$event)" /><small>{{ profile.id === 'tesista' ? 'No habilitado' : access.isMasterProfile(profile.id) ? 'Acceso total' : 'Enviar notificaciones' }}</small></label> }</div></section>
+
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (saved()) { <p class="saved-message" role="status">Configuración guardada en este navegador.</p> }
+  <footer class="save-footer"><button class="primary" type="button" (click)="save()">Guardar configuración</button></footer>
+</main>

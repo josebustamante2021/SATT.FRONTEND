@@ -46,21 +46,22 @@ export const defaultProfileMenus: Record<string, NavSection[]> = {
   ] }],
   administrativo: [{ title: 'ADMINISTRACIÓN Y CONTROL MASTER', items: [
     { label: 'Inicio', icon: 'home', path: '/home' },
-    { label: 'Configuración', icon: 'settings', path: '/configuracion/lineas-investigacion', children: [
+    { label: 'Configuración', icon: 'settings', path: '/configuracion', children: [
       { label: 'Flujos de propuestas por etapas', icon: 'home', path: '/configuracion/flujos-propuesta' },
-      { label: 'Requisitos por etapa y modalidad', icon: 'clipboard', path: '/configuracion/requisitos-etapa' },
+      { label: 'Requisitos', icon: 'clipboard', path: '/configuracion/requisitos' },
       { label: 'Modalidades de titulación', icon: 'award', path: '/configuracion/modalidades-titulacion' },
       { label: 'Grados y programas académicos', icon: 'school', path: '/configuracion/grados-programas' },
       { label: 'Tipos de asesoría y vigencias', icon: 'user', path: '/configuracion/tipos-asesoria' },
-      { label: 'Programa plan / Motivo acci�n', icon: 'settings', path: '/configuracion/programa-plan-motivo-accion' },
+      { label: 'Programa plan / Motivo acción', icon: 'settings', path: '/configuracion/programa-plan-motivo-accion' },
       { label: 'Plazos reglamentarios y SLAs', icon: 'clipboard', path: '/configuracion/plazos-sla' },
-      { label: 'Formatos oficiales GYT / INV', icon: 'file', path: '/configuracion/formatos-oficiales' },
       { label: 'Políticas e incompatibilidades', icon: 'settings', path: '/configuracion/reglas-negocio' },
       { label: 'Etapas del flujo', icon: 'clipboard', path: '/configuracion/etapas' },
       { label: 'Líneas de investigación (LIA)', icon: 'research', path: '/configuracion/lineas-investigacion' },
       { label: 'Áreas de investigación', icon: 'research', path: '/configuracion/areas-investigacion' },
-      { label: 'Facultades y carreras', icon: 'school', path: '/configuracion/facultades' },
-      { label: 'Sedes y locales', icon: 'campus', path: '/configuracion/sedes-locales' },
+      { label: 'Académico', icon: 'school', path: '/configuracion/academico', children: [
+        { label: 'Sede y locales', icon: 'campus', path: '/configuracion/sedes-locales' },
+        { label: 'Facultades y carreras', icon: 'school', path: '/configuracion/facultades' },
+      ] },
       { label: 'Menús', icon: 'settings', path: '/configuracion/menu' },
       { label: 'Perfiles y usuarios', icon: 'users', path: '/configuracion/usuarios-perfiles' },
       { label: 'Notificaciones', icon: 'bell', path: '/configuracion/notificaciones' },

@@ -263,7 +263,7 @@ Debes crear una versión:
 Utiliza como color institucional principal:
 
 PRIMARY:
-#DA0938
+#ff0a41
 
 Utiliza el color institucional de forma moderada.
 
@@ -748,7 +748,12 @@ Las rutas reales incluyen:
 - `/ciei`
 - `/grados`, `/defensa`, `/graduacion`, `/documentos`
 - `/alertas`
-- `/configuracion/...`
+- `/configuracion/requisitos`, `/configuracion/tipos-asesoria`,
+  `/configuracion/programa-plan-motivo-accion`,
+  `/configuracion/notificaciones` y demás rutas `/configuracion/...`
+
+`/configuracion/requisitos-etapa` y
+`/configuracion/formatos-oficiales` redirigen a `/configuracion/requisitos`.
 
 No agregues rutas alternativas ni redirects sin verificar permisos,
 navegación y comportamiento existente.
@@ -784,7 +789,9 @@ src/
 │   │   ├── research-catalog.service.ts
 │   │   ├── academic-structure.service.ts
 │   │   ├── system-rules-config.service.ts
-│   │   └── notification-center.service.ts
+│   │   ├── notification-center.service.ts
+│   │   ├── requirement-catalog.service.ts
+│   │   └── program-plan-catalog.service.ts
 │   └── shared/
 │       ├── app-icon.ts
 │       ├── module-page.ts
@@ -846,7 +853,7 @@ Define variables/tokens globales para:
 
 Por ejemplo:
 
-$primary-color: #DA0938;
+$primary-color: #ff0a41;
 $background-color: #F5F6F8;
 $surface-color: #FFFFFF;
 
@@ -856,7 +863,7 @@ que puedan necesitar personalización futura.
 Ejemplo:
 
 :root {
-  --color-primary: #DA0938;
+  --color-primary: #ff0a41;
   --color-background: #F5F6F8;
   --color-surface: #FFFFFF;
   --color-text: #1F2937;
@@ -1196,6 +1203,9 @@ Antes de finalizar debes verificar:
 
 [ ] Las fuentes de verdad de propuestas, acceso y notificaciones se respetan.
 
+[ ] Los requisitos mantienen N°/Ítem, cinco etapas, cumplimiento, SLA,
+    fecha base de pago, autorizador y asociaciones de notificación.
+
 [ ] La persistencia local no presenta archivos en base64.
 
 [ ] Los cambios se mantienen dentro del alcance solicitado.
@@ -1213,7 +1223,8 @@ El proyecto SATT ya existe; aplica esta forma de trabajo:
 4. Respeta las convenciones existentes cuando sean correctas.
 5. Refactoriza únicamente cuando sea necesario.
 6. Respeta `ProposalReviewService`, `AccessControlService`,
-   `ProposalWorkflowService` y `NotificationCenterService`.
+   `ProposalWorkflowService`, `NotificationCenterService`,
+   `RequirementCatalogService` y `ProgramPlanCatalogService`.
 7. Ejecuta `npm run build` desde `satt-app/`.
 8. No añadas tests nuevos salvo que el cambio lo requiera y exista una
    infraestructura compatible.

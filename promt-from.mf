@@ -1,0 +1,49 @@
+# PROMPT DE FRONTEND SATT — ESTADO ACTUAL
+
+Este archivo mantiene una referencia operativa del prompt maestro de SATT.
+La fuente completa continúa en `promt-front..md`; este documento registra
+las reglas vigentes tras la evolución del frontend.
+
+## Stack obligatorio
+
+- Angular 22 standalone, TypeScript 6, SCSS y Signals.
+- Router con rutas lazy y guards por sesión/perfil.
+- Arquitectura actual: `app.routes.ts`, `app.ts`, `layout/`, `pages/`,
+  `services/` y `shared/`.
+- No cambiar lenguaje, framework ni arquitectura.
+- No introducir `any`, HTTP real, autenticación real ni backend fuera del alcance.
+
+## Rutas y permisos Administrator
+
+- `/configuracion/requisitos` reemplaza `/configuracion/formatos-oficiales`
+  y `/configuracion/requisitos-etapa`.
+- Administrator debe tener acceso y permisos en menú, usuarios/perfiles,
+  requisitos, tipos de asesoría, Programa plan/Motivo acción y notificaciones.
+- Tesista conserva su navegación de titulación y no recibe configuración
+  administrativa ni configuración de notificaciones.
+
+## Requisitos
+
+- Lista por N°/Ítem, requisito/descripción, etapa, responsable,
+  obligatoriedad, cumplimiento, SLA, estado y acciones.
+- Cinco etapas: Inscripción, Revisión, Asesoría, Sustentación y Certificación.
+- Cumplimiento: emisión automática con formato, pago asociado a tipos de
+  asesoría o adjuntar documento.
+- SLA con unidad, fecha base de pago y usuario/rol autorizador de desbloqueo.
+- Cada requisito puede asociarse a varias notificaciones.
+
+## Notificaciones
+
+- Eventos: generación, activación, cambio de estado, cumplimiento, alerta,
+  vencimiento de SLA y desbloqueo.
+- Configuración por evento: nombre, etapa, estado, banner, asunto, plantilla,
+  variables dinámicas, remitente, nombre visible, respuesta, pie y vista previa.
+- Destinatarios: rol/responsable dinámico y correos/listas adicionales.
+- El envío real requiere backend; el frontend mantiene configuración local.
+
+## Diseño
+
+- Primario `#ff0a41`.
+- Incorporar tonalidades azules en superficies, estados y navegación.
+- Mantener componentes visuales en `.ts`, `.html` y `.scss`.
+- Validar cambios con `npm run build` desde `satt-app/`.

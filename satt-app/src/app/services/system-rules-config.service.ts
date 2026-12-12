@@ -22,6 +22,8 @@ export interface AdvisingTypeConfig {
   active: boolean;
   itemCode?: number;
   programPlans?: string[];
+  programPlanIds?: string[];
+  reasonActionIds?: string[];
 }
 
 export interface SlaRuleConfig {

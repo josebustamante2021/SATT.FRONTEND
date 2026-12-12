@@ -10,11 +10,12 @@ import { Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { NotificationCenterService } from '../services/notification-center.service';
 import { SessionService } from '../auth/session.service';
+import { AppIconComponent } from '../shared/app-icon';
 
 @Component({
   selector: 'app-notificacion',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AppIconComponent],
   templateUrl: './app-notificacion.html',
   styleUrl: './app-notificacion.scss'
 })
@@ -39,10 +40,6 @@ export class AppNotificacionesComponent {
 
   closePanel(): void {
     this.isOpen.set(false);
-  }
-
-  markAsRead(id: string): void {
-    this.notificationCenter.markRead(id);
   }
 
   toggleRead(id: string): void { this.notificationCenter.toggleRead(id); }

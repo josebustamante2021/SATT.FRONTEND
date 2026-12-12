@@ -87,9 +87,13 @@ export class AppComponent implements OnDestroy {
   const menuPorPerfil: Record<string, NavSection[]> = {
     tesista: [
       section('MI TITULACIÓN', [
-        inicio('/tesista', { section: 'home' }),
+        {
+          ...inicio('/tesista', { section: 'home' }),
+          children: [
+            item('Mis propuestas', 'book', '/tesista', { section: 'propuestas' })
+          ]
+        },
         item('Mi perfil', 'users', '/perfil'),
-        item('Mis propuestas', 'book', '/tesista', { section: 'propuestas' }),
         item('Alertas', 'bell', '/alertas')
       ])
     ],
@@ -182,16 +186,22 @@ export class AppComponent implements OnDestroy {
           children: [
             item('L\u00edneas de investigaci\u00f3n', 'research', '/configuracion/lineas-investigacion'),
             item('\u00c1reas de investigaci\u00f3n', 'research', '/configuracion/areas-investigacion'),
-            item('Facultades y carreras', 'settings', '/configuracion/facultades'),
-            item('Sedes y locales', 'campus', '/configuracion/sedes-locales'),
+            {
+              label: 'Académico',
+              icon: 'school',
+              path: '/configuracion/academico',
+              children: [
+                item('Sede y locales', 'campus', '/configuracion/sedes-locales'),
+                item('Facultades y carreras', 'settings', '/configuracion/facultades')
+              ]
+            },
             item('Flujos de propuesta', 'settings', '/configuracion/flujos-propuesta'),
-            item('Requisitos por etapa', 'settings', '/configuracion/requisitos-etapa'),
+            item('Requisitos', 'settings', '/configuracion/requisitos'),
             item('Modalidades de titulaci\u00f3n', 'settings', '/configuracion/modalidades-titulacion'),
             item('Grados por programa', 'settings', '/configuracion/grados-programas'),
             item('Tipos de asesor\u00eda', 'settings', '/configuracion/tipos-asesoria'),
             item('Programa plan / Motivo acci\u00f3n', 'settings', '/configuracion/programa-plan-motivo-accion'),
             item('Plazos SLA', 'settings', '/configuracion/plazos-sla'),
-            item('Formatos oficiales', 'settings', '/configuracion/formatos-oficiales'),
             item('Reglas de negocio', 'settings', '/configuracion/reglas-negocio'),
             item('Etapas', 'settings', '/configuracion/etapas'),
             item('Men\u00fas', 'settings', '/configuracion/menu'),

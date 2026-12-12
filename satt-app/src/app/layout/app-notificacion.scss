@@ -33,8 +33,8 @@
     }
 
     .notificacion-icon {
-      font-size: 1.5rem;
-      line-height: 1;
+      display: inline-flex;
+      color: #0f5679;
     }
 
     .notificacion-badge {
@@ -173,8 +173,10 @@
     .mark-read {
       border: 0;
       background: transparent;
-      color: #15803d;
+      color: #0f5679;
       font-weight: 700;
+      font-size: .68rem;
+      text-align: right;
     }
 
     .empty-state {
