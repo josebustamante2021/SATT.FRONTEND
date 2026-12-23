@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
 export interface ProposalStageFlow {
   id: string;
@@ -60,6 +62,8 @@ export interface TitleModalityRecord {
   name: string;
   description: string;
   active: boolean;
+  /** REQUIERE_SUSTENTACION del diccionario; opcional para conservar registros guardados antes de este campo. */
+  sustentation?: boolean;
 }
 
 export interface ModalityStageRecord {
@@ -97,10 +101,6 @@ const initialStages: ProposalStageFlow[] = [
 ];
 
 const slug = (value: string): string => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const initialModalities: TitleModalityRecord[] = titleModalities.map((name) => ({ id: slug(name), name, description: '', active: true }));
-const initialModalityStages: ModalityStageRecord[] = initialModalities.flatMap((modality) => proposalStages.map((stage, index) => ({
-  id: `${modality.id}-${stage.id}`, modalityId: modality.id, name: stage.name, order: index + 1, active: true,
-})));
 
 function createDefaultRequirements(): ProposalStageRequirement[] {
   const items: ProposalStageRequirement[] = [];
@@ -130,10 +130,107 @@ function createDefaultRequirements(): ProposalStageRequirement[] {
   return items;
 }
 
+/** Modalidad de titulación de SATT.API (`/api/ModalidadTitulacion`). */
+interface ModalidadApiDto { idModalidad: number; codigo: string; nombre: string; descripcion: string | null; requiereSustentacion: boolean; activo: boolean; }
+/** Etapa de SATT.API (`/api/Etapa`, tabla `ETAPAS`). */
+interface EtapaApiDto { idEtapa: number; nombre: string; estado: string | null; orden: number | null; idModalidad: number | null; activo: boolean; }
+interface WorkflowApiResponse<T> { success: boolean; message?: string; data?: T; errors?: string[]; }
+
+const isServerId = (id: string): boolean => /^\d+$/.test(id);
+/** Nombre sin el detalle entre paréntesis: «Proyecto de investigación (residentado médico)» → «Proyecto de investigación». */
+const baseName = (name: string): string => name.replace(/\s*\(.*\)\s*$/, '');
+
 @Injectable({ providedIn: 'root' })
 export class ProposalWorkflowService {
-  readonly modalities = signal(this.restore('satt-title-modalities-v1', initialModalities));
-  readonly modalityStages = signal(this.restore('satt-modality-stages-v1', initialModalityStages));
+  private readonly http = inject(HttpClient);
+  private readonly apiBase = 'http://localhost:5292/api';
+  /**
+   * Modalidades y etapas de `/configuracion/etapas`, guardadas en SATT.API (`/api/ModalidadTitulacion`, `/api/Etapa`).
+   * El id de cada una es su ID de la base como texto. Arrancan vacías y se llenan al llegar la respuesta;
+   * cada cambio local se sincroniza enviando solo lo que difiere de lo último leído.
+   */
+  readonly modalities = signal<TitleModalityRecord[]>([]);
+  readonly modalityStages = signal<ModalityStageRecord[]>([]);
+  readonly catalogLoading = signal(false);
+  readonly catalogError = signal('');
+  private serverModalities = new Map<string, string>();
+  private serverStages = new Map<string, string>();
+  private modalityCodes = new Map<string, string>();
+  /** Ids anteriores (prototipo local `tesis-revision` o temporales recién creados) → id de la base. */
+  private readonly idAliases = new Map<string, string>();
+  private syncRunning = false;
+  private syncPending = false;
+
+  constructor() {
+    try {
+      localStorage.removeItem('satt-title-modalities-v1');
+      localStorage.removeItem('satt-modality-stages-v1');
+    } catch {
+      // Sin almacenamiento local no hay nada que limpiar.
+    }
+    void this.reloadCatalog();
+  }
+
+  /** Id vigente de una etapa: traduce ids anteriores (prototipo local o temporales) al ID_ETAPA. */
+  resolveStageId(id: string | undefined | null): string {
+    if (!id) return '';
+    return this.modalityStages().some((stage) => stage.id === id) ? id : this.idAliases.get(id) ?? id;
+  }
+
+  /** Id vigente de una modalidad (traduce ids anteriores al ID_MODALIDAD). */
+  resolveModalityId(id: string | undefined | null): string {
+    if (!id) return '';
+    return this.modalities().some((modality) => modality.id === id) ? id : this.idAliases.get(id) ?? id;
+  }
+
+  /** Vuelve a leer modalidades y etapas desde SATT.API. */
+  async reloadCatalog(): Promise<void> {
+    this.catalogLoading.set(true);
+    try {
+      const [modalidades, etapas] = await Promise.all([
+        this.apiGet<ModalidadApiDto[]>('ModalidadTitulacion'),
+        this.apiGet<EtapaApiDto[]>('Etapa'),
+      ]);
+      const modalities = modalidades.map((dto): TitleModalityRecord => ({
+        id: String(dto.idModalidad),
+        name: dto.nombre,
+        description: dto.descripcion ?? '',
+        active: dto.activo,
+        sustentation: dto.requiereSustentacion,
+      }));
+      const stages = etapas
+        .filter((dto) => dto.idModalidad !== null)
+        .map((dto): ModalityStageRecord => ({
+          id: String(dto.idEtapa),
+          modalityId: String(dto.idModalidad),
+          name: dto.nombre,
+          order: dto.orden ?? 0,
+          active: dto.activo,
+        }));
+      this.modalityCodes = new Map(modalidades.map((dto) => [String(dto.idModalidad), dto.codigo]));
+      this.serverModalities = new Map(modalities.map((item) => [item.id, this.modalityKey(item)]));
+      this.serverStages = new Map(stages.map((item) => [item.id, this.stageKey(item)]));
+      // Los ids del prototipo local eran slug(modalidad) y slug(modalidad)-slug(etapa).
+      for (const modality of modalities) {
+        for (const name of new Set([modality.name, baseName(modality.name)])) {
+          const modalitySlug = slug(name);
+          if (!this.idAliases.has(modalitySlug)) this.idAliases.set(modalitySlug, modality.id);
+          for (const stage of stages.filter((item) => item.modalityId === modality.id && item.active)) {
+            const key = `${modalitySlug}-${slug(stage.name)}`;
+            if (!this.idAliases.has(key)) this.idAliases.set(key, stage.id);
+          }
+        }
+      }
+      this.modalities.set(modalities);
+      this.modalityStages.set(stages);
+      this.catalogError.set('');
+    } catch (error) {
+      this.catalogError.set(this.apiErrorMessage(error, 'No se pudieron leer las modalidades y etapas desde SATT.API.'));
+    } finally {
+      this.catalogLoading.set(false);
+    }
+  }
+
   readonly stages = signal(this.restore('satt-proposal-stages', initialStages));
   readonly requirements = signal(this.restore('satt-stage-requirements', createDefaultRequirements()));
   readonly proposalFlows = signal(this.restoreWorkflowFlows());
@@ -393,11 +490,112 @@ export class ProposalWorkflowService {
     try { localStorage.setItem('satt-proposal-flows', JSON.stringify(this.proposalFlows())); } catch { /* Keep the current configuration in memory. */ }
   }
 
-  private persistModalities(): void {
-    try { localStorage.setItem('satt-title-modalities-v1', JSON.stringify(this.modalities())); } catch { /* Keep the current configuration in memory. */ }
+  /** Antes guardaba en localStorage; ahora sincroniza con SATT.API. */
+  private persistModalities(): void { this.queueSync(); }
+
+  private persistModalityStages(): void { this.queueSync(); }
+
+  private queueSync(): void {
+    if (this.syncRunning) { this.syncPending = true; return; }
+    void this.runSync();
   }
 
-  private persistModalityStages(): void {
-    try { localStorage.setItem('satt-modality-stages-v1', JSON.stringify(this.modalityStages())); } catch { /* Keep the current configuration in memory. */ }
+  /** Envía a SATT.API lo que difiere de lo último leído: primero modalidades (POST/PUT) y luego etapas. */
+  private async runSync(): Promise<void> {
+    this.syncRunning = true;
+    try {
+      do {
+        this.syncPending = false;
+        for (const modality of this.modalities()) {
+          const body = {
+            codigo: this.modalityCodes.get(modality.id) ?? this.newModalityCode(modality.name),
+            nombre: modality.name,
+            descripcion: modality.description?.trim() || null,
+            requiereSustentacion: !!modality.sustentation,
+            activo: modality.active,
+          };
+          if (!isServerId(modality.id)) {
+            const created = await this.apiSend<ModalidadApiDto>('POST', 'ModalidadTitulacion', body);
+            const id = String(created.idModalidad);
+            this.modalityCodes.set(id, created.codigo);
+            this.remapModality(modality.id, id);
+            this.serverModalities.set(id, this.modalityKey({ ...modality, id }));
+          } else if (this.serverModalities.get(modality.id) !== this.modalityKey(modality)) {
+            await this.apiSend('PUT', `ModalidadTitulacion/${modality.id}`, body);
+            this.serverModalities.set(modality.id, this.modalityKey(modality));
+          }
+        }
+        for (const stage of this.modalityStages()) {
+          if (!isServerId(stage.modalityId)) continue;
+          const body = { nombre: stage.name, estado: null, orden: stage.order, idModalidad: Number(stage.modalityId), activo: stage.active };
+          if (!isServerId(stage.id)) {
+            const created = await this.apiSend<EtapaApiDto>('POST', 'Etapa', body);
+            const id = String(created.idEtapa);
+            this.idAliases.set(stage.id, id);
+            this.modalityStages.update((items) => items.map((item) => item.id === stage.id ? { ...item, id } : item));
+            this.serverStages.set(id, this.stageKey({ ...stage, id }));
+          } else if (this.serverStages.get(stage.id) !== this.stageKey(stage)) {
+            await this.apiSend('PUT', `Etapa/${stage.id}`, body);
+            this.serverStages.set(stage.id, this.stageKey(stage));
+          }
+        }
+      } while (this.syncPending);
+      this.catalogError.set('');
+    } catch (error) {
+      this.syncPending = false;
+      this.catalogError.set(this.apiErrorMessage(error, 'No se pudo guardar el cambio de modalidades o etapas en SATT.API.'));
+      const message = this.catalogError();
+      await this.reloadCatalog();
+      this.catalogError.set(message);
+    } finally {
+      this.syncRunning = false;
+    }
+  }
+
+  private remapModality(oldId: string, id: string): void {
+    this.idAliases.set(oldId, id);
+    this.modalities.update((items) => items.map((item) => item.id === oldId ? { ...item, id } : item));
+    this.modalityStages.update((items) => items.map((item) => item.modalityId === oldId ? { ...item, modalityId: id } : item));
+  }
+
+  /** CODIGO único (letras, números y `_`, máximo 40) a partir del nombre de la modalidad. */
+  private newModalityCode(name: string): string {
+    const base = (slug(name).toUpperCase().replace(/-/g, '_') || 'MODALIDAD').slice(0, 36);
+    const used = new Set(this.modalityCodes.values());
+    let code = base;
+    for (let index = 2; used.has(code); index++) code = `${base}_${index}`;
+    return code;
+  }
+
+  private modalityKey(item: TitleModalityRecord): string {
+    return JSON.stringify([item.name, item.description?.trim() ?? '', !!item.sustentation, item.active]);
+  }
+
+  private stageKey(item: ModalityStageRecord): string {
+    return JSON.stringify([item.name, item.order, item.modalityId, item.active]);
+  }
+
+  private async apiGet<T>(resource: string): Promise<T> {
+    const response = await firstValueFrom(this.http.get<WorkflowApiResponse<T>>(`${this.apiBase}/${resource}`));
+    if (!response?.success) throw new Error(response?.message || `No se pudo leer ${resource} desde SATT.API.`);
+    return (response.data ?? []) as T;
+  }
+
+  private async apiSend<T = unknown>(method: 'POST' | 'PUT', resource: string, body: unknown): Promise<T> {
+    const url = `${this.apiBase}/${resource}`;
+    const request = method === 'POST' ? this.http.post<WorkflowApiResponse<T>>(url, body) : this.http.put<WorkflowApiResponse<T>>(url, body);
+    const response = await firstValueFrom(request);
+    if (!response?.success) throw new Error(response?.message || 'No se pudo guardar el cambio en SATT.API.');
+    return response.data as T;
+  }
+
+  private apiErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error as Partial<WorkflowApiResponse<unknown>> | null;
+      const details = Array.isArray(body?.errors) ? body.errors.filter(Boolean).join(' ') : '';
+      if (body?.message) return details ? `${body.message} ${details}` : body.message;
+      if (error.status === 0) return `${fallback} Verifica que SATT.API esté en ejecución.`;
+    }
+    return error instanceof Error && error.message ? error.message : fallback;
   }
 }

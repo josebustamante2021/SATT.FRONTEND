@@ -1,0 +1,28 @@
+<section class="multi-select">
+  <header>
+    <strong>{{ title() }}</strong>
+    <span class="count">{{ selected().length }} seleccionadas</span>
+  </header>
+  <input type="search" [value]="search()" (input)="setSearch($event)" [attr.aria-label]="'Buscar en ' + title()" placeholder="Buscar" />
+  <label class="select-page">
+    <input type="checkbox" [checked]="allPageSelected()" [disabled]="!pageItems().length" (change)="togglePage(checked($event))" />
+    <span>Seleccionar los de esta página</span>
+  </label>
+  <ul>
+    @for (option of pageItems(); track option.id) {
+      <li>
+        <label>
+          <input type="checkbox" [checked]="isSelected(option.id)" (change)="toggle(option.id, checked($event))" />
+          <span><strong>{{ option.label }}</strong>@if (option.detail) { <small>{{ option.detail }}</small> }</span>
+        </label>
+      </li>
+    } @empty {
+      <li class="empty">Sin resultados.</li>
+    }
+  </ul>
+  <footer>
+    <button type="button" class="secondary" [disabled]="currentPage() <= 1" (click)="changePage(-1)">Anterior</button>
+    <span>Página {{ currentPage() }} de {{ totalPages() }} · {{ filtered().length }} registros</span>
+    <button type="button" class="secondary" [disabled]="currentPage() >= totalPages()" (click)="changePage(1)">Siguiente</button>
+  </footer>
+</section>

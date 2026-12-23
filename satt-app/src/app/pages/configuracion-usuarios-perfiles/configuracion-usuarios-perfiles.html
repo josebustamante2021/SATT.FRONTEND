@@ -11,6 +11,13 @@
     </button>
   </nav>
 
+  @if (access.accessLoading()) {
+    <p class="api-status" role="status">Cargando perfiles, usuarios y permisos desde SATT.API…</p>
+  }
+  @if (access.accessError()) {
+    <p class="api-status error-status" role="alert">{{ access.accessError() }}</p>
+  }
+
   @if (tab() === 'profiles') {
     <section class="panel">
       <header class="list-heading">
@@ -114,34 +121,46 @@
         <div>
           <h1>Menú y Acciones</h1>
           <p>
-            Opciones consultadas desde la configuración de menú; la selección se guarda para el
-            perfil actual.
+            Menús activos de la configuración de menú y acciones de los botones activos del catálogo de botones; la selección se guarda para el perfil actual.
           </p>
         </div>
       </header>
       <div class="filters menu-profile-filter">
         <label>Perfil<select [value]="selectedMenuProfile()" (change)="selectMenuProfile($event)"><option value="">Seleccionar perfil</option>@for (profile of filteredMenuProfiles(); track profile.id) { <option [value]="profile.id">{{ profile.name }}</option> }</select></label>
         <label>Estado perfil<select [value]="menuProfileStateFilter()" (change)="menuProfileStateFilter.set(inputValue($event))"><option value="all">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
-        <label>Buscar menú o acción<input type="search" [value]="menuOptionSearch()" (input)="menuOptionSearch.set(inputValue($event))" placeholder="Sección, menú, ruta o acción" /></label>
+        <label>Buscar menú o acción<input type="search" [value]="menuOptionSearch()" (input)="setMenuSearch($event)" placeholder="Sección, menú, ruta o acción" /></label>
       </div>      @if (showMenuOptions()) {
         @for (sectionTitle of sectionOptions(); track sectionTitle) {
           <section class="menu-section"><header><strong>{{ sectionTitle }}</strong><label class="check"><input type="checkbox" [checked]="sectionAssigned(sectionTitle)" [disabled]="!selectedMenuCanEdit()" (change)="toggleSection(sectionTitle, $event)" /> Asignar sección</label></header>
-          @for (option of availableMenuOptions().filter(item => item.groupTitle === sectionTitle); track option.key) {
+          @for (option of pagedMenuOptions().filter(item => item.groupTitle === sectionTitle); track option.key) {
             <article class="menu-card" [style.margin-left.rem]="(option.level - 1) * 0.65"><div class="menu-title"><div><strong>{{ option.item.label }}</strong><small>{{ option.parentLabel ? 'Submenú de ' + option.parentLabel + ' · ' : '' }}{{ menuPath(option.item) }}</small></div><label class="check"><input type="checkbox" [checked]="isMenuAssigned(option)" [disabled]="!selectedMenuCanEdit()" (change)="toggleMenuOption(option, $event)" /> Asignar</label></div>
               @if (isMenuAssigned(option)) { <div class="action-permissions"><span>Acciones</span>@for (action of menuActions(selectedMenuProfile(), option.key); track action.id) { <label class="check"><input type="checkbox" [checked]="action.enabled" [disabled]="!selectedMenuCanEdit() || (action.id === 'notificar' && selectedMenuProfile() === 'tesista')" (change)="toggleAction(option.key, action, $event)" />{{ action.label }}</label> }</div> }
             </article>
           }
           </section>
         }
-      } @else { <p class="empty-row">Busca un men� o acci�n para mostrar las opciones activas del perfil.</p> }      <footer class="save-bar">
+              @if (!availableMenuOptions().length) { <p class="empty-row">No hay menús activos para la búsqueda realizada.</p> }
+        @else {
+          <div class="menu-pagination">
+            <span>Mostrando {{ menuPageStart() }} - {{ menuPageEnd() }} de {{ availableMenuOptions().length }} opciones</span>
+            <div class="menu-pagination-actions">
+              <label>Por página<select [value]="menuPageSize()" (change)="setMenuPageSize($event)">@for (size of menuPageSizes; track size) { <option [value]="size" [selected]="size === menuPageSize()">{{ size }}</option> }</select></label>
+              <button type="button" class="text-button" [disabled]="menuSafePage() === 1" (click)="previousMenuPage()">Anterior</button>
+              <span>Página {{ menuSafePage() }} de {{ menuTotalPages() }}</span>
+              <button type="button" class="text-button" [disabled]="menuSafePage() >= menuTotalPages()" (click)="nextMenuPage()">Siguiente</button>
+            </div>
+          </div>
+        }
+      } @else { <p class="empty-row">Selecciona un perfil para ver los menús activos y las acciones de los botones vigentes.</p> }
+      <footer class="save-bar">
         <span>{{
           selectedMenuIsMaster()
             ? 'Permisos explícitos del Administrator; el acceso total permanece protegido por regla de sistema.'
-            : 'Los cambios de asignaci?n se guardan al confirmar.'
+            : 'Los cambios de asignación se guardan al confirmar.'
         }}</span>
         @if (selectedMenuCanEdit()) {
           <button class="primary" type="button" (click)="saveProfileMenu()">
-            Guardar men? del perfil
+            Guardar menú del perfil
           </button>
         }
       </footer>
@@ -155,9 +174,10 @@
           <h1>Usuarios</h1>
           <p>Asigna perfiles, carreras/programas y locales según el alcance del perfil.</p>
         </div>
-        <button class="primary" type="button" (click)="openUserForm()">Crear usuario</button>
+        <div class="header-actions"><button class="secondary" type="button" data-access-action="crear" [disabled]="!copyProfileId()" [attr.title]="copyProfileId() ? null : 'Selecciona un perfil para copiar sus permisos'" (click)="copyPermission()">Copiar permiso</button><button class="primary" type="button" (click)="openUserForm()">Crear usuario</button></div>
       </header>
       <div class="filters">
+        <label>Perfil a copiar<select [value]="copyProfileId()" (change)="copyProfileId.set(inputValue($event))"><option value="">Seleccionar</option>@for (profile of access.activeProfiles(); track profile.id) { <option [value]="profile.id">{{ profile.name }}</option> }</select></label>
         <label
           >Buscar usuario<input
             type="search"
@@ -236,22 +256,18 @@
             ×
           </button>
         </header>
-        <form class="user-form-grid" (submit)="submitUser($event)">@if (!editingUserId()) { <div class="copy-permissions"><label>Copiar permisos de<select [value]="copiedUserId()" (change)="copiedUserId.set(inputValue($event))"><option value="">Seleccionar usuario</option>@for (user of access.users(); track user.id) { <option [value]="user.id">{{ user.name }}</option> }</select></label><button type="button" class="secondary" [disabled]="!copiedUserId()" (click)="copyUserPermissions(copiedUserId())">Copiar permisos</button><small>Se copiarán el perfil, carreras y locales del usuario seleccionado.</small></div> }
-          <label
-            >Nombre y apellidos<input
-              [value]="userDraft().name"
-              (input)="setUserField('name', $event)"
-              [readonly]="!!editingUserId()"
-              required
-          /></label>
-          <label
-            >Correo<input
-              type="email"
-              [value]="userDraft().email"
-              (input)="setUserField('email', $event)"
-              [readonly]="!!editingUserId()"
-              required
-          /></label>
+        <form class="user-form-grid" (submit)="submitUser($event)">@if (editingUserId()) {
+          <label>Nombre y apellidos<input [value]="userDraft().name" readonly /></label>
+          <label>Correo<input type="email" [value]="userDraft().email" readonly /></label>
+        } @else {
+          <div class="person-field"><label>Nombres<input autocomplete="off" [value]="firstNames()" (input)="searchPerson('firstNames', $event)" (blur)="closePersonList()" placeholder="Buscar en el directorio" required /></label>
+            @if (personField() === 'firstNames' && personResults().length) { <ul class="person-results" role="listbox">@for (person of personResults(); track person.email) { <li><button type="button" role="option" data-access-action="none" (mousedown)="$event.preventDefault(); selectPerson(person)"><strong>{{ person.firstNames }} {{ person.lastNames }}</strong><small>{{ person.email }}</small></button></li> }</ul> }</div>
+          <div class="person-field"><label>Apellidos<input autocomplete="off" [value]="lastNames()" (input)="searchPerson('lastNames', $event)" (blur)="closePersonList()" placeholder="Buscar en el directorio" required /></label>
+            @if (personField() === 'lastNames' && personResults().length) { <ul class="person-results" role="listbox">@for (person of personResults(); track person.email) { <li><button type="button" role="option" data-access-action="none" (mousedown)="$event.preventDefault(); selectPerson(person)"><strong>{{ person.lastNames }}, {{ person.firstNames }}</strong><small>{{ person.email }}</small></button></li> }</ul> }</div>
+          <div class="person-field"><label>Correo<input type="email" autocomplete="off" [value]="userDraft().email" (input)="searchPerson('email', $event)" (blur)="closePersonList()" placeholder="Buscar o escribir correo" required /></label>
+            @if (personField() === 'email' && personResults().length) { <ul class="person-results" role="listbox">@for (person of personResults(); track person.email) { <li><button type="button" role="option" data-access-action="none" (mousedown)="$event.preventDefault(); selectPerson(person)"><strong>{{ person.email }}</strong><small>{{ person.lastNames }}, {{ person.firstNames }}</small></button></li> }</ul> }</div>
+          <p class="help">Directorio simulado de docentes: al elegir una coincidencia se completan nombres, apellidos y correo.</p>
+        }
           <label
             >Perfil<select
               [value]="userDraft().profileId"

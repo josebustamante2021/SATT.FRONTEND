@@ -1,0 +1,302 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Configuración institucional</p>
+      <h1>Estados de expediente</h1>
+      <p class="description">Administra los estados del proceso, asociándolos a una o varias modalidades y etapas, y su orden de presentación.</p>
+    </div>
+    <button class="button button-primary" type="button" data-access-action="crear" (click)="openCreateForm()">
+      Nuevo estado
+    </button>
+  </header>
+
+  @if (errorMessage() && !formOpen()) {
+    <div class="feedback feedback-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="panel" aria-label="Listado de estados de expediente">
+    <div class="filters">
+      <label class="field search-field">
+        <span>Buscar por descripción</span>
+        <input
+          #searchInput
+          type="search"
+          placeholder="Escribe para buscar"
+          [value]="search()"
+          (input)="setSearch(searchInput.value)"
+        />
+      </label>
+      <label class="field">
+        <span>Modalidad</span>
+        <select #modalityFilterSelect (change)="setModalityFilter(modalityFilterSelect.value)">
+          <option value="all" [selected]="modalityFilter() === 'all'">Todas</option>
+          @for (modality of modalityOptions(); track modality.id) {
+            <option [value]="modality.id" [selected]="modalityFilter() === modality.id">{{ modality.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Etapa</span>
+        <select #stageSelect (change)="setStageFilter(stageSelect.value)">
+          <option value="all" [selected]="stageFilter() === 'all'">Todas</option>
+          @for (stage of stageFilterOptions(); track stage.id) {
+            <option [value]="stage.id" [selected]="stageFilter() === stage.id">{{ stage.name }}@if (modalityFilter() === 'all') { · {{ stage.modalityName }} }</option>
+          }
+        </select>
+      </label>
+      <label class="field status-field">
+        <span>Estado</span>
+        <select #statusSelect (change)="setStatusFilter(statusSelect.value)">
+          <option value="all" [selected]="statusFilter() === 'all'">Todos</option>
+          <option value="active" [selected]="statusFilter() === 'active'">Activo</option>
+          <option value="inactive" [selected]="statusFilter() === 'inactive'">Inactivo</option>
+          <option value="voided" [selected]="statusFilter() === 'voided'">Anulado</option>
+        </select>
+      </label>
+      <button class="button button-secondary refresh-button" type="button" (click)="refresh()" [disabled]="loading()">
+        Actualizar
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="number-column" scope="col">N°</th>
+            <th scope="col">Descripción</th>
+            <th scope="col">Modalidades y etapas</th>
+            <th class="status-column" scope="col">Estado</th>
+            <th class="actions-column" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (status of pagedStatuses(); track status.id; let rowIndex = $index) {
+            <tr>
+              <td class="number-column" data-label="N°">{{ rowNumber(rowIndex) }}</td>
+              <td class="name-cell" data-label="Descripción">{{ status.description }}</td>
+              <td class="stage-cell" data-label="Modalidades y etapas">
+                @for (group of stageGroupsOf(status); track group.modalityName) {
+                  <div class="stage-group">
+                    <strong>{{ group.modalityName }}</strong>
+                    <span class="chip-list">
+                      @for (item of group.items; track item.id) {
+                        <span class="tag" [attr.title]="'Orden ' + item.order">{{ item.name }} · {{ item.order }}</span>
+                      }
+                    </span>
+                  </div>
+                } @empty {
+                  <small>Etapas no disponibles</small>
+                }
+              </td>
+              <td class="status-column" data-label="Estado">
+                <span
+                  class="status"
+                  [class.status-active]="status.active && !status.voided"
+                  [class.status-inactive]="!status.active && !status.voided"
+                  [class.status-voided]="status.voided"
+                >
+                  {{ status.voided ? 'Anulado' : status.active ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td class="actions-column" data-label="Acciones">
+                @if (!status.voided) {
+                  <div class="row-actions">
+                    <button class="text-button" type="button" data-access-action="editar" (click)="openEditForm(status)">
+                      Modificar
+                    </button>
+                    <button class="text-button" type="button" data-access-action="inactivar" (click)="requestStatusChange(status)">
+                      {{ status.active ? 'Desactivar' : 'Activar' }}
+                    </button>
+                    <button class="text-button text-button-danger" type="button" data-access-action="inactivar" (click)="requestVoid(status)">
+                      Anular
+                    </button>
+                  </div>
+                } @else {
+                  <span class="muted">Sin acciones</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-cell" colspan="5">
+                @if (loading()) {
+                  Cargando estados de expediente…
+                } @else if (statuses().length > 0) {
+                  No hay estados de expediente que coincidan con los filtros.
+                } @else {
+                  No hay estados de expediente registrados. Puedes crear el primero.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <span>{{ filteredStatuses().length }} resultado(s)</span>
+      <div class="pagination-controls" aria-label="Paginación">
+        <button class="button button-secondary" type="button" (click)="previousPage()" [disabled]="page() <= 1">
+          Anterior
+        </button>
+        <span>Página {{ page() }} de {{ pageCount() }}</span>
+        <button class="button button-secondary" type="button" (click)="nextPage()" [disabled]="page() >= pageCount()">
+          Siguiente
+        </button>
+      </div>
+    </footer>
+  </section>
+</section>
+
+@if (formOpen()) {
+  <div class="modal-backdrop" (click)="closeForm()">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="status-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Catálogo de estados de expediente</p>
+          <h2 id="status-form-title">{{ editingId() ? 'Modificar estado' : 'Nuevo estado' }}</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeForm()">×</button>
+      </header>
+      <form novalidate (submit)="$event.preventDefault(); saveStatus()">
+        <div class="form-grid">
+          <div class="field wide" [class.field--error]="fieldErrors().description">
+            <label for="status-description"><span>Descripción <strong aria-hidden="true">*</strong></span></label>
+            <input
+              #descriptionInput
+              id="status-description"
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              [attr.aria-invalid]="!!fieldErrors().description"
+              [value]="formDescription()"
+              (input)="setDescription(descriptionInput.value)"
+            />
+            @if (fieldErrors().description; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+          </div>
+
+          <fieldset class="field wide choice-field" [class.field--error]="fieldErrors().modalities">
+            <legend>Modalidades <strong aria-hidden="true">*</strong> <span class="legend-hint">({{ formModalityIds().length }} seleccionadas)</span></legend>
+            <div class="chips" role="group" aria-label="Modalidades">
+              @for (modality of modalityOptions(); track modality.id) {
+                <button class="chip" type="button" [class.chip--on]="isModalitySelected(modality.id)" [attr.aria-pressed]="isModalitySelected(modality.id)" (click)="toggleModality(modality.id)">{{ modality.name }}</button>
+              } @empty {
+                <span class="muted">No hay modalidades con etapas activas.</span>
+              }
+            </div>
+            @if (fieldErrors().modalities; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+          </fieldset>
+
+          <fieldset class="field wide choice-field" [class.field--error]="fieldErrors().stages">
+            <legend>Etapas <strong aria-hidden="true">*</strong> <span class="legend-hint">({{ formStageIds().length }} seleccionadas)</span></legend>
+            @for (group of stageGroups(); track group.modalityId) {
+              <div class="stage-picker">
+                <div class="stage-picker-head">
+                  <strong>{{ group.modalityName }}</strong>
+                  <button class="link-button" type="button" (click)="toggleGroup(group)">{{ allStagesSelected(group) ? 'Quitar todas' : 'Seleccionar todas' }}</button>
+                </div>
+                <div class="chips" role="group" [attr.aria-label]="'Etapas de ' + group.modalityName">
+                  @for (stage of group.stages; track stage.id) {
+                    <button class="chip" type="button" [class.chip--on]="isStageSelected(stage.id)" [attr.aria-pressed]="isStageSelected(stage.id)" (click)="toggleStage(stage.id)">{{ stage.order }}. {{ stage.name }}{{ stage.active ? '' : ' (inactiva)' }}</button>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <span class="muted">Selecciona primero una o más modalidades.</span>
+            }
+            @if (fieldErrors().stages; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+          </fieldset>
+
+          <div class="field" [class.field--error]="fieldErrors().order">
+            <label for="status-order"><span>Orden <strong aria-hidden="true">*</strong></span></label>
+            <input
+              #orderInput
+              id="status-order"
+              type="number"
+              min="1"
+              [max]="maxOrder()"
+              step="1"
+              [attr.aria-invalid]="!!fieldErrors().order"
+              [disabled]="!formStageIds().length"
+              [value]="formOrder()"
+              (input)="setOrder(orderInput.value)"
+            />
+            <small class="hint">Posición dentro de cada etapa (1 a {{ maxOrder() }}); si la etapa tiene menos estados, queda al final.</small>
+            @if (fieldErrors().order; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+          </div>
+        </div>
+        @if (errorMessage()) {
+          <div class="feedback feedback-error" role="alert">{{ errorMessage() }}</div>
+        }
+        <footer class="modal-actions">
+          <button class="button button-secondary" type="button" (click)="closeForm()" [disabled]="saving()">
+            Cancelar
+          </button>
+          <button
+            class="button button-primary"
+            type="submit"
+            [attr.data-access-action]="editingId() ? 'editar' : 'crear'"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (pendingOperation(); as pending) {
+  <div class="modal-backdrop" (click)="cancelPendingOperation()">
+    <section
+      class="modal confirmation-modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmation-title"
+      (click)="$event.stopPropagation()"
+    >
+      <p class="eyebrow">Confirmación</p>
+      <h2 id="confirmation-title">
+        @if (pending.kind === 'void') {
+          ¿Anular este estado de expediente?
+        } @else if (pending.status.active) {
+          ¿Desactivar este estado de expediente?
+        } @else {
+          ¿Activar este estado de expediente?
+        }
+      </h2>
+      <p class="confirmation-copy">
+        <strong>{{ pending.status.description }}</strong>
+        @if (pending.kind === 'void') {
+          se anulará de forma lógica: el registro se conserva, ya no admitirá cambios ni se podrá usar en nuevas configuraciones.
+        } @else if (pending.status.active) {
+          cambiará al estado Inactivo.
+        } @else {
+          cambiará al estado Activo.
+        }
+      </p>
+      <footer class="modal-actions">
+        <button class="button button-secondary" type="button" (click)="cancelPendingOperation()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button
+          class="button"
+          [class.button-danger]="pending.kind === 'void'"
+          [class.button-primary]="pending.kind === 'toggle'"
+          type="button"
+          data-access-action="inactivar"
+          (click)="confirmPendingOperation()"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Procesando…' : pending.kind === 'void' ? 'Anular' : pending.status.active ? 'Desactivar' : 'Activar' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}

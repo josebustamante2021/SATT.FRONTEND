@@ -54,10 +54,6 @@ export const routes: Routes = [
       {path: 'home', loadComponent: () => import('./pages/home/home').then( (page) => page.HomePage),},
       {path: 'inicio', loadComponent: () => import('./pages/home/home').then((page) => page.HomePage),},
       {path: 'tesista',loadComponent: () =>import('./pages/tesista/tesista').then((page) => page.TesistaPage),},
-      {path: 'docentes',loadComponent: () => import('./pages/docentes/docentes').then((page) => page.DocentesPage),},
-      {path: 'escuela',loadComponent: () =>import('./pages/escuela/escuela').then((page) => page.EscuelaPage), },
-      {path: 'ciei',loadComponent: () =>import('./pages/ciei/ciei').then((page) => page.CieiPage),},
-      {path: 'grados',loadComponent: () =>import('./pages/grados/grados').then((page) => page.GradosPage),},
 
       {
         path: 'perfil',
@@ -72,14 +68,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/tesista-detalle/tesista-detalle').then(
             (page) => page.TesistaDetallePage
-          ),
-      },
-
-      {
-        path: 'expediente',
-        loadComponent: () =>
-          import('./pages/expediente/expediente').then(
-            (page) => page.ExpedientePage
           ),
       },
 
@@ -175,14 +163,12 @@ export const routes: Routes = [
       },
 
       {
-        path: 'configuracion/grados-programas',
+        path: 'configuracion/designacion',
         loadComponent: () =>
-          import('./pages/configuracion-reglas/configuracion-reglas').then(
-            (page) => page.ConfiguracionReglasPage
+          import('./pages/configuracion-designacion/configuracion-designacion').then(
+            (page) => page.ConfiguracionDesignacionPage
           ),
-        data: { ruleMode: 'degrees' },
       },
-
       {
         path: 'configuracion/tipos-asesoria',
         loadComponent: () =>
@@ -191,18 +177,38 @@ export const routes: Routes = [
           ),
         data: { ruleMode: 'advising' },
       },
+      {
+        path: 'configuracion/fuentes-financiamiento',
+        loadComponent: () =>
+          import('./pages/configuracion-fuente-financiamiento/configuracion-fuente-financiamiento').then(
+            (page) => page.ConfiguracionFuenteFinanciamientoPage
+          ),
+      },
+      {
+        path: 'configuracion/enmiendas',
+        loadComponent: () =>
+          import('./pages/configuracion-enmienda/configuracion-enmienda').then(
+            (page) => page.ConfiguracionEnmiendaPage
+          ),
+      },
+      {
+        path: 'configuracion/ods',
+        loadComponent: () =>
+          import('./pages/configuracion-ods/configuracion-ods').then(
+            (page) => page.ConfiguracionOdsPage
+          ),
+      },
+      {
+        path: 'configuracion/rol-docente',
+        loadComponent: () =>
+          import('./pages/configuracion-rol-docente/configuracion-rol-docente').then(
+            (page) => page.ConfiguracionRolDocentePage
+          ),
+      },
 
       {
         path: 'configuracion/programa-plan-motivo-accion',
         loadComponent: () => import('./pages/configuracion-programa-plan/configuracion-programa-plan').then((page) => page.ConfiguracionProgramaPlanPage),
-      },
-      {
-        path: 'configuracion/plazos-sla',
-        loadComponent: () =>
-          import('./pages/configuracion-reglas/configuracion-reglas').then(
-            (page) => page.ConfiguracionReglasPage
-          ),
-        data: { ruleMode: 'slas' },
       },
 
       {
@@ -230,10 +236,25 @@ export const routes: Routes = [
       },
 
       {
+        path: 'configuracion/estados-expediente',
+        loadComponent: () =>
+          import('./pages/configuracion-estados-expediente/configuracion-estados-expediente').then(
+            (page) => page.ConfiguracionEstadosExpedientePage
+          ),
+      },
+
+      {
         path: 'configuracion/menu',
         loadComponent: () =>
           import('./pages/configuracion-menu/configuracion-menu').then(
             (page) => page.ConfiguracionMenuPage
+          ),
+      },
+      {
+        path: 'configuracion/botones',
+        loadComponent: () =>
+          import('./pages/configuracion-botones/configuracion-botones').then(
+            (page) => page.ConfiguracionBotonesPage
           ),
       },
       {
@@ -252,6 +273,17 @@ export const routes: Routes = [
       },
 
       {
+        path: 'configuracion/etapas-reglas',
+        loadComponent: () =>
+          import('./pages/configuracion-etapa-reglas/configuracion-etapa-reglas').then(
+            (page) => page.ConfiguracionEtapaReglasPage
+          ),
+      },
+
+      // /revisiones se unificó en la bandeja única; se conserva solo para enlaces o accesos residuales.
+      { path: 'revisiones', pathMatch: 'full', redirectTo: 'bandeja-solicitudes' },
+
+      {
         path: 'bandeja-solicitudes',
         loadComponent: () =>
           import('./pages/bandeja-solicitudes/bandeja-solicitudes').then(
@@ -259,29 +291,6 @@ export const routes: Routes = [
           ),
       },
 
-      {
-        path: 'revisiones',
-        loadComponent: () =>
-          import('./pages/revisiones/revisiones').then(
-            (page) => page.RevisionesPage
-          ),
-      },
-
-      {
-        path: 'actas',
-        loadComponent: () =>
-          import('./pages/actas/actas').then(
-            (page) => page.ActasPage
-          ),
-      },
-
-      {
-        path: 'defensa',
-        loadComponent: () =>
-          import('./pages/defensa/defensa').then(
-            (page) => page.DefensaPage
-          ),
-      },
 
       {
         path: 'documentos',
@@ -289,10 +298,6 @@ export const routes: Routes = [
           import('./pages/documentos/documentos').then(
             (page) => page.DocumentosPage
           ),
-      },
-
-      {
-        path: 'graduacion', loadComponent: () => import('./pages/graduacion/graduacion').then((page) => page.GraduacionPage),
       },
 
       {

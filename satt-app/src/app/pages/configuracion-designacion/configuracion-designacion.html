@@ -1,0 +1,302 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Configuración institucional</p>
+      <h1>Mantenimiento de designación</h1>
+      <p class="description">Registra a los docentes según su motivo (rol docente). Las propuestas se les asignan desde la Bandeja de solicitudes.</p>
+    </div>
+    <button class="button button-primary" type="button" data-access-action="crear" (click)="openCreateForm()">
+      Crear designación
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="feedback feedback-error" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (notice()) {
+    <div class="feedback feedback-success" role="status">{{ notice() }}</div>
+  }
+
+  <section class="panel" aria-label="Listado de designaciones">
+    <form class="filters" (submit)="$event.preventDefault(); applySearch()">
+      <label class="field search-field">
+        <span>Buscar por DNI o nombres</span>
+        <input
+          #searchInput
+          type="search"
+          placeholder="DNI, nombres o apellidos"
+          [value]="searchDraft()"
+          (input)="setSearchDraft(searchInput.value)"
+        />
+      </label>
+      <label class="field">
+        <span>Motivo</span>
+        <select #roleSelect [value]="roleFilter()" (change)="setRoleFilter(roleSelect.value)">
+          <option value="all">Todos</option>
+          @for (role of roles(); track role.id) {
+            <option [value]="role.id">{{ role.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Estado</span>
+        <select #statusSelect [value]="statusFilter()" (change)="setStatusFilter(statusSelect.value)">
+          <option value="all">Todos</option>
+          <option value="active">Activo</option>
+          <option value="inactive">Inactivo</option>
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button class="button button-primary" type="submit" data-access-action="consultar">Buscar</button>
+        <button class="button button-secondary" type="button" (click)="clearFilters()">Limpiar</button>
+      </div>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-number" scope="col">N°</th>
+            <th class="col-dni" scope="col">DNI</th>
+            <th scope="col">Nombres</th>
+            <th class="col-dedication" scope="col">Tipo dedicación</th>
+            <th class="col-motive" scope="col">Motivo</th>
+            <th class="col-ciei" scope="col">Es miembro CIEI</th>
+            <th class="col-date" scope="col">Fecha inicio</th>
+            <th class="col-date" scope="col">Fecha fin</th>
+            <th class="col-assigned" scope="col">Propuestas asignadas</th>
+            <th class="col-status" scope="col">Estado</th>
+            <th class="col-actions" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pagedDesignations(); track item.id; let rowIndex = $index) {
+            <tr>
+              <td class="col-number" data-label="N°">{{ rowNumber(rowIndex) }}</td>
+              <td class="col-dni" data-label="DNI">{{ item.dni }}</td>
+              <td class="name-cell" data-label="Nombres">{{ item.fullName }}</td>
+              <td class="col-dedication" data-label="Tipo dedicación">{{ dedicationLabels[item.dedication] }}</td>
+              <td class="col-motive" data-label="Motivo">{{ item.roleName }}</td>
+              <td class="col-ciei" data-label="Es miembro CIEI">{{ item.ciieMember ? 'Sí' : 'No' }}</td>
+              <td class="col-date" data-label="Fecha inicio">{{ formatDate(item.startDate) }}</td>
+              <td class="col-date" data-label="Fecha fin">{{ formatDate(item.endDate) }}</td>
+              <td class="col-assigned" data-label="Propuestas asignadas">{{ item.assignments.length }}</td>
+              <td class="col-status" data-label="Estado">
+                <span class="status" [class.status-active]="item.active" [class.status-inactive]="!item.active">
+                  {{ item.active ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td class="col-actions" data-label="Acciones">
+                <div class="row-actions">
+                  <button class="text-button" type="button" data-access-action="consultar" (click)="openDetail(item)">Ver detalles</button>
+                  <button class="text-button" type="button" data-access-action="editar" (click)="openEditForm(item)">Modificar</button>
+                  <button class="text-button text-button-danger" type="button" data-access-action="inactivar" (click)="requestStatusChange(item)">
+                    {{ item.active ? 'Anular' : 'Activar' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-cell" colspan="11">
+                @if (loading()) {
+                  Cargando designaciones…
+                } @else if (filteredDesignations().length === 0 && (searchTerm() || roleFilter() !== 'all' || statusFilter() !== 'all')) {
+                  No hay designaciones que coincidan con los filtros.
+                } @else {
+                  No hay designaciones registradas. Puedes crear la primera.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <span>{{ filteredDesignations().length }} resultado(s)</span>
+      <div class="pagination-controls" aria-label="Paginación">
+        <button class="button button-secondary" type="button" (click)="previousPage()" [disabled]="page() <= 1">Anterior</button>
+        <span>Página {{ page() }} de {{ pageCount() }}</span>
+        <button class="button button-secondary" type="button" (click)="nextPage()" [disabled]="page() >= pageCount()">Siguiente</button>
+      </div>
+    </footer>
+  </section>
+</section>
+
+@if (formOpen()) {
+  <div class="modal-backdrop" (click)="closeForm()">
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="designation-form-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Designación de docente</p>
+          <h2 id="designation-form-title">{{ editingId() ? 'Modificar designación' : 'Crear designación' }}</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeForm()">×</button>
+      </header>
+      <form (submit)="$event.preventDefault(); save()">
+        <div class="field teacher-search">
+          <label for="teacher-search-input">Docente (nombres, apellidos o ambos) <strong aria-hidden="true">*</strong></label>
+          <input
+            #teacherInput
+            id="teacher-search-input"
+            type="search"
+            autocomplete="off"
+            placeholder="Escribe al menos 2 letras"
+            [value]="teacherQuery()"
+            [disabled]="!!editingId()"
+            (input)="onTeacherQuery(teacherInput.value)"
+          />
+          @if (teacherResults().length) {
+            <ul class="teacher-results" role="listbox" aria-label="Docentes encontrados">
+              @for (teacher of teacherResults(); track teacher.dni) {
+                <li>
+                  <button type="button" role="option" class="teacher-option" data-access-action="consultar" (click)="pickTeacher(teacher)">
+                    <strong>{{ teacher.fullName }}</strong>
+                    <small>DNI {{ teacher.dni }} · {{ dedicationLabels[teacher.dedication] }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (teacherSearched() && !selectedTeacher()) {
+            <small class="hint">No se encontraron docentes con ese criterio.</small>
+          }
+        </div>
+
+       <div class="form-grid">
+          <label class="field">
+            <span>DNI</span>
+            <input type="text" readonly [value]="selectedTeacher()?.dni ?? ''" />
+          </label>
+
+          <label class="field">
+            <span>Nombres</span>
+            <input type="text" readonly [value]="selectedTeacher()?.fullName ?? ''" />
+          </label>
+
+          <label class="field">
+            <span>Tipo dedicación</span>
+            <input type="text" readonly [value]="selectedTeacher() ? dedicationLabels[selectedTeacher()!.dedication] : ''" />
+          </label>
+
+          <label class="field">
+            <span>Motivo <strong aria-hidden="true">*</strong></span>
+            <select #roleSelect
+                    [value]="formRoleId()"
+                    (change)="setFormRole(roleSelect.value)">
+              <option value="">Seleccionar</option>
+              @for (role of roleOptionsForForm(); track role.id) {
+                <option [value]="role.id">{{ role.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field checkbox-field">
+            <input type="checkbox" [checked]="selectedTeacher()?.ciieMember ?? false" disabled />
+            <span class="checkbox-label">Es miembro CIEI</span>
+          </label>
+
+  <!-- Fila compartida para Fecha inicio y Fecha fin -->
+  <div class="date-row">
+    <label class="field">
+      <span>Fecha inicio <strong aria-hidden="true">*</strong></span>
+      <input #startInput type="date" [value]="formStartDate()" (input)="setFormStartDate(startInput.value)" />
+    </label>
+
+    <label class="field">
+      <span>Fecha fin</span>
+      <input #endInput type="date" [value]="formEndDate()" [min]="formStartDate()" (input)="setFormEndDate(endInput.value)" />
+    </label>
+  </div>
+</div>
+
+        @if (!editingId()) {
+          <p class="hint">
+            Al guardar se simulan la resolución directoral y la asignación correspondiente (asesor o revisor), aprobadas por el tesista.
+            La notificación al tesista se emite cuando se le asigna una propuesta desde la Bandeja de solicitudes.
+          </p>
+        }
+        @if (formError()) {
+          <div class="feedback feedback-error" role="alert">{{ formError() }}</div>
+        }
+        <footer class="modal-actions">
+          <button class="button button-secondary" type="button" (click)="closeForm()" [disabled]="saving()">Cancelar</button>
+          <button class="button button-primary" type="submit" [attr.data-access-action]="editingId() ? 'editar' : 'crear'" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (detailView(); as vm) {
+  <div class="modal-backdrop" (click)="closeDetail()">
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="designation-detail-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Detalle de designación</p>
+        </div>
+        <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeDetail()">×</button>
+      </header>
+
+      <h3 class="subheading">Propuestas asignadas ({{ vm.assignments.length }})</h3>
+      <ul class="associated-list">
+        @for (assignment of vm.assignments; track assignment.expedienteId) {
+          <li class="associated-card">
+            <div class="associated-header">
+              <span class="associated-code">{{ assignment.expedienteLabel }}</span>
+              <span>{{ formatDate(assignment.assignedAt.slice(0, 10)) }}</span>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty-state">Aún no tiene propuestas asignadas.</li>
+        }
+      </ul>
+
+      <h3 class="subheading">Documentos generados al designar</h3>
+      <ul class="document-list">
+        @for (document of vm.documents; track document.id) {
+          <li>
+            <span>{{ document.title }}</span>
+            <span class="status status-active">Aprobado por el tesista</span>
+          </li>
+        } @empty {
+          <li class="empty-state">No hay documentos generados para esta designación.</li>
+        }
+      </ul>
+
+      <footer class="modal-actions">
+        <button class="button button-secondary" type="button" (click)="closeDetail()">Cerrar</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (pendingStatusChange(); as pending) {
+  <div class="modal-backdrop" (click)="cancelStatusChange()">
+    <section class="modal confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="designation-confirm-title" (click)="$event.stopPropagation()">
+      <p class="eyebrow">Confirmación</p>
+      <h2 id="designation-confirm-title">{{ pending.designation.active ? '¿Anular esta designación?' : '¿Activar esta designación?' }}</h2>
+      <p class="confirmation-copy">
+        La designación de <strong>{{ pending.designation.fullName }}</strong> como {{ pending.designation.roleName }}
+        cambiará al estado
+        {{ pending.designation.active ? 'Inactivo' : 'Activo' }}.
+      </p>
+      <footer class="modal-actions">
+        <button class="button button-secondary" type="button" (click)="cancelStatusChange()" [disabled]="saving()">Cancelar</button>
+        <button
+          class="button"
+          [class.button-danger]="pending.designation.active"
+          [class.button-primary]="!pending.designation.active"
+          type="button"
+          data-access-action="inactivar"
+          (click)="confirmStatusChange()"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Procesando…' : pending.designation.active ? 'Anular' : 'Activar' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}

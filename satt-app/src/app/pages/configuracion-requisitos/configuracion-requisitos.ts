@@ -1,22 +1,29 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { ButtonsService } from '../../services/buttons.service';
 import { NotificationCenterService } from '../../services/notification-center.service';
 import {
   RequirementCatalogItem,
   RequirementCatalogService,
-  RequirementFormatMapping,
+  RequirementFormatField,
+  RequirementStage,
+  defaultFormatFields,
+  requirementFormatDataSources,
   requirementStages,
 } from '../../services/requirement-catalog.service';
-import {
-  AccessControlService,
-  AccessUser,
-} from '../../services/access-control.service';
-import {
-  OfficialFormatConfig,
-  SystemRulesConfigService,
-} from '../../services/system-rules-config.service';
+import { AccessControlService, AccessUser } from '../../services/access-control.service';
+import { SystemRulesConfigService } from '../../services/system-rules-config.service';
 
-type RequirementDraft = RequirementCatalogItem;
+/** Borrador del formulario: etapa y cumplimiento parten vacíos ("Seleccionar") hasta que el usuario elige. */
+type RequirementDraft = Omit<RequirementCatalogItem, 'stage' | 'complianceType'> & {
+  stage: RequirementStage | '';
+  complianceType: RequirementCatalogItem['complianceType'] | '';
+};
+type ErrorKey = 'name' | 'stage' | 'responsible' | 'complianceType' | 'format' | 'advising' | 'concept' | 'sla' | 'unlock';
+type FormErrors = Partial<Record<ErrorKey, string>>;
+
+const normalizeText = (value: string): string =>
+  value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLocaleLowerCase();
 
 @Component({
   selector: 'app-configuracion-requisitos',
@@ -30,82 +37,114 @@ export class ConfiguracionRequisitosPage {
   private readonly rules = inject(SystemRulesConfigService);
   private readonly notifications = inject(NotificationCenterService);
   private readonly access = inject(AccessControlService);
+  private readonly buttonsCatalog = inject(ButtonsService);
 
   readonly stages = requirementStages;
+  readonly dataSources = requirementFormatDataSources;
   readonly search = signal('');
   readonly page = signal(1);
   readonly pageSize = 8;
   readonly unlockSearch = signal('');
+  readonly unlockOpen = signal(false);
   readonly formOpen = signal(false);
   readonly details = signal<RequirementCatalogItem | null>(null);
-  readonly formatConfigOpen = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly error = signal('');
+  readonly errors = signal<FormErrors>({});
   readonly draft = signal<RequirementDraft>(this.emptyDraft());
-  readonly formatDraft = signal<OfficialFormatConfig>(this.emptyFormatDraft());
   readonly items = this.requirements.items;
-  readonly formats = this.rules.formats;
-  readonly advisingTypes = this.rules.advisingTypes;
+  /** Estado de la lectura desde SATT.API y último error devuelto. */
+  readonly apiLoading = this.requirements.loading;
+  readonly apiError = this.requirements.error;
+  readonly saving = signal(false);
+  readonly advisingTypes = computed(() => this.rules.advisingTypes().filter((item) => item.active));
   readonly notificationTemplates = computed(() => this.notifications.settings().notifications);
   readonly profiles = computed(() => this.access.activeProfiles());
+  /** Botones activos de `/configuracion/botones` que pueden asociarse a un requisito. */
+  readonly catalogButtons = computed(() => (this.buttonsCatalog.items() ?? []).filter((button) => button.active));
 
   readonly filteredItems = computed(() => {
-    const query = this.search().trim().toLocaleLowerCase();
-    return this.items()
-      .filter((item) => !query || [
-        item.name,
-        item.description,
-        item.stage,
-        item.responsible,
-      ].some((value) => value.toLocaleLowerCase().includes(query)))
+    const query = normalizeText(this.search());
+    return [...this.items()]
+      .filter((item) => !query || [item.name, item.stage, item.responsible].some((value) => normalizeText(value).includes(query)))
       .sort((a, b) => a.itemNumber - b.itemNumber);
   });
 
-  readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.filteredItems().length / this.pageSize)),
-  );
-
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredItems().length / this.pageSize)));
+  readonly currentPage = computed(() => Math.min(this.page(), this.totalPages()));
   readonly paginatedItems = computed(() =>
-    this.filteredItems().slice(
-      (this.page() - 1) * this.pageSize,
-      this.page() * this.pageSize,
-    ),
+    this.filteredItems().slice((this.currentPage() - 1) * this.pageSize, this.currentPage() * this.pageSize),
   );
 
-  readonly paymentRequirements = computed(() =>
-    this.items().filter((item) => item.active && item.complianceType === 'payment'),
-  );
-
+  /** Usuarios activos que coinciden con la búsqueda (sin texto se ofrecen los primeros). */
   readonly unlockCandidates = computed(() => {
-    const query = this.unlockSearch().trim().toLocaleLowerCase();
-    if (!query) return [];
+    const query = normalizeText(this.unlockSearch());
     return this.access.users()
-      .filter((user) =>
-        user.active
-        && this.access.canPerform(user.profileId, '/configuracion/requisitos', 'editar')
-        && `${user.name} ${user.email}`.toLocaleLowerCase().includes(query),
-      )
+      .filter((user) => user.active && (!query || normalizeText(`${user.name} ${user.email}`).includes(query)))
       .slice(0, 8);
+  });
+
+  readonly selectedUnlockUser = computed(() => {
+    const id = this.draft().unlockUserId;
+    return id ? this.access.users().find((user) => user.id === id && user.active) : undefined;
+  });
+
+  /** Condición para pedir el código del concepto: cumplimiento Pago con tipo de asesoría asociado. */
+  readonly showConceptCode = computed(() => this.draft().complianceType === 'payment' && !!this.draft().advisingTypeId);
+
+  /** Vista previa del formato con valores de ejemplo para cada dato configurado. */
+  readonly formatPreviewRows = computed(() => {
+    const value = this.draft();
+    const samples: Record<string, string> = {
+      '{{requisito}}': value.name.trim() || 'Requisito',
+      '{{etapa}}': value.stage || 'Etapa',
+      '{{responsable}}': value.responsible || 'Responsable',
+      '{{autorizador}}': value.unlockRole || 'Autorizador',
+      '{{sla}}': `${value.slaDays} ${this.slaUnitLabel(value.slaUnit)}`,
+    };
+    return value.formatFields.map((field) => ({
+      id: field.id,
+      label: field.label.trim() || 'Campo sin nombre',
+      value: samples[field.token] ?? this.dataSources.find((source) => source.token === field.token)?.sample ?? field.token,
+    }));
   });
 
   setSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
     this.page.set(1);
   }
+  previousPage(): void { this.page.set(Math.max(1, this.currentPage() - 1)); }
+  nextPage(): void { this.page.set(Math.min(this.totalPages(), this.currentPage() + 1)); }
 
-  previousPage(): void {
-    this.page.update((value) => Math.max(1, value - 1));
+  // --- Botones del catálogo (/configuracion/botones) ---
+  private catalogButton(keys: string[]) {
+    const wanted = keys.map(normalizeText);
+    return (this.buttonsCatalog.items() ?? []).find((button) => wanted.includes(normalizeText(button.description)));
+  }
+  /** Texto del botón según el catálogo; sin coincidencia se usa el texto por defecto. */
+  buttonLabel(keys: string[], fallback: string): string { return this.catalogButton(keys)?.description ?? fallback; }
+  /** Una acción registrada como inactiva en el catálogo deja de mostrarse. */
+  buttonAvailable(keys: string[]): boolean { return this.catalogButton(keys)?.active ?? true; }
+  /** Nombres de los botones asociados (ignora ids que ya no existen en el catálogo). */
+  buttonNames(ids: string[]): string[] {
+    const all = this.buttonsCatalog.items() ?? [];
+    return ids.map((id) => all.find((button) => button.id === id)?.description).filter((name): name is string => !!name);
+  }
+  hasButton(id: string): boolean { return this.draft().buttonIds.includes(id); }
+  toggleButton(id: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.draft.update((item) => ({
+      ...item,
+      buttonIds: checked ? [...new Set([...item.buttonIds, id])] : item.buttonIds.filter((current) => current !== id),
+    }));
   }
 
-  nextPage(): void {
-    this.page.update((value) => Math.min(this.totalPages(), value + 1));
-  }
-
+  // --- Formulario ---
   openCreate(): void {
     this.editingId.set(null);
     this.draft.set(this.emptyDraft());
     this.unlockSearch.set('');
-    this.error.set('');
+    this.resetFeedback();
     this.formOpen.set(true);
   }
 
@@ -113,39 +152,55 @@ export class ConfiguracionRequisitosPage {
     this.editingId.set(item.id);
     this.draft.set({
       ...item,
+      formatFields: item.formatFields.map((field) => ({ ...field })),
       notificationIds: [...item.notificationIds],
-      formatMapping: { ...item.formatMapping },
+      buttonIds: [...item.buttonIds],
     });
     this.unlockSearch.set(item.unlockRole);
-    this.error.set('');
+    this.resetFeedback();
     this.formOpen.set(true);
   }
 
   closeForm(): void {
     this.formOpen.set(false);
+    this.resetFeedback();
+  }
+
+  private resetFeedback(): void {
     this.error.set('');
+    this.errors.set({});
+    this.unlockOpen.set(false);
+  }
+
+  private clearError(key: ErrorKey): void {
+    if (this.errors()[key]) this.errors.update((current) => ({ ...current, [key]: undefined }));
   }
 
   setField(
-    field: 'name' | 'description' | 'stage' | 'responsible'
-      | 'complianceType' | 'formatCode' | 'advisingTypeId' | 'slaDays'
-      | 'slaUnit' | 'paymentBaseDate' | 'paymentRequirementId',
+    field: 'name' | 'stage' | 'responsible' | 'complianceType' | 'advisingTypeId' | 'conceptCode' | 'slaDays' | 'slaUnit',
     event: Event,
   ): void {
-    const target = event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    const target = event.target as HTMLInputElement | HTMLSelectElement;
     const value = field === 'slaDays' ? Number(target.value) : target.value;
-    this.draft.update((item) => ({ ...item, [field]: value }));
-  }
-
-  setMandatory(event: Event): void {
-    this.draft.update((item) => ({ ...item, mandatory: (event.target as HTMLInputElement).checked }));
+    this.draft.update((item) => {
+      const next = { ...item, [field]: value } as RequirementDraft;
+      // Evita datos residuales: el tipo de asesoría y el código del concepto solo existen con cumplimiento Pago.
+      if (field === 'complianceType' && value !== 'payment') { next.advisingTypeId = undefined; next.conceptCode = undefined; }
+      if (field === 'advisingTypeId' && !value) next.conceptCode = undefined;
+      return next;
+    });
+    const keys: Partial<Record<typeof field, ErrorKey>> = {
+      name: 'name', stage: 'stage', responsible: 'responsible', complianceType: 'complianceType',
+      advisingTypeId: 'advising', conceptCode: 'concept', slaDays: 'sla',
+    };
+    const key = keys[field];
+    if (key) this.clearError(key);
+    if (field === 'complianceType') { this.clearError('advising'); this.clearError('concept'); }
+    if (field === 'advisingTypeId') this.clearError('concept');
   }
 
   setMandatoryOption(event: Event): void {
-    this.draft.update((item) => ({
-      ...item,
-      mandatory: (event.target as HTMLSelectElement).value === 'required',
-    }));
+    this.draft.update((item) => ({ ...item, mandatory: (event.target as HTMLSelectElement).value === 'required' }));
   }
 
   setFormatQuestion(event: Event): void {
@@ -154,19 +209,11 @@ export class ConfiguracionRequisitosPage {
       ...item,
       isFormat,
       complianceType: isFormat ? 'automatic' : item.complianceType === 'automatic' ? 'document' : item.complianceType,
+      formatFields: isFormat ? (item.formatFields.length ? item.formatFields : defaultFormatFields()) : [],
+      formatFileName: isFormat ? item.formatFileName : undefined,
     }));
-  }
-
-  setFormatCode(event: Event): void {
-    const code = (event.target as HTMLSelectElement).value;
-    const format = this.formats().find((item) => item.code === code);
-    this.draft.update((item) => ({
-      ...item,
-      formatCode: code || undefined,
-      formatName: format?.name,
-      formatFileName: format?.templateFileName,
-      formatInstructions: format?.templateInstructions,
-    }));
+    this.clearError('format');
+    this.clearError('complianceType');
   }
 
   setFormatFile(event: Event): void {
@@ -175,25 +222,41 @@ export class ConfiguracionRequisitosPage {
     this.draft.update((item) => ({ ...item, formatFileName: file.name }));
   }
 
-  setFormatMapping(field: keyof RequirementFormatMapping, event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.draft.update((item) => ({
-      ...item,
-      formatMapping: { ...item.formatMapping, [field]: value },
-    }));
+  // --- Mapeo de datos ---
+  addFormatField(): void {
+    const field: RequirementFormatField = { id: `field-${Date.now().toString(36)}-${this.draft().formatFields.length}`, label: '', token: '' };
+    this.draft.update((item) => ({ ...item, formatFields: [...item.formatFields, field] }));
+  }
+  removeFormatField(id: string): void {
+    this.draft.update((item) => ({ ...item, formatFields: item.formatFields.filter((field) => field.id !== id) }));
+  }
+  setFormatFieldLabel(id: string, event: Event): void {
+    const label = (event.target as HTMLInputElement).value;
+    this.draft.update((item) => ({ ...item, formatFields: item.formatFields.map((field) => field.id === id ? { ...field, label } : field) }));
+    this.clearError('format');
+  }
+  setFormatFieldToken(id: string, event: Event): void {
+    const token = (event.target as HTMLSelectElement).value;
+    this.draft.update((item) => ({ ...item, formatFields: item.formatFields.map((field) => field.id === id ? { ...field, token } : field) }));
+    this.clearError('format');
   }
 
+  // --- Autorizar desbloqueo ---
   setUnlockSearch(event: Event): void {
     this.unlockSearch.set((event.target as HTMLInputElement).value);
+    this.unlockOpen.set(true);
+    // Al escribir se descarta la selección anterior: hay que elegir un usuario de la lista.
+    this.draft.update((item) => ({ ...item, unlockUserId: undefined, unlockRole: '' }));
   }
-
   selectUnlockUser(user: AccessUser): void {
     this.unlockSearch.set(user.name);
-    this.draft.update((item) => ({
-      ...item,
-      unlockUserId: user.id,
-      unlockRole: user.name,
-    }));
+    this.unlockOpen.set(false);
+    this.draft.update((item) => ({ ...item, unlockUserId: user.id, unlockRole: user.name }));
+    this.clearError('unlock');
+  }
+  clearUnlockUser(): void {
+    this.unlockSearch.set('');
+    this.draft.update((item) => ({ ...item, unlockUserId: undefined, unlockRole: '' }));
   }
 
   toggleNotification(id: string, event: Event): void {
@@ -206,59 +269,87 @@ export class ConfiguracionRequisitosPage {
     }));
   }
 
-  save(): void {
+  // --- Guardar ---
+  private validate(value: RequirementDraft): FormErrors {
+    const errors: FormErrors = {};
+    if (!value.name.trim()) errors.name = 'Ingresa el nombre del requisito.';
+    if (!value.stage) errors.stage = 'Selecciona la etapa.';
+    if (!value.responsible.trim()) errors.responsible = 'Selecciona el perfil responsable.';
+    if (!value.complianceType) errors.complianceType = 'Selecciona el tipo de cumplimiento.';
+    if (!Number.isFinite(value.slaDays) || value.slaDays < 1) errors.sla = 'El SLA debe ser de al menos 1.';
+    if (!value.unlockUserId || !this.selectedUnlockUser()) errors.unlock = 'Busca y selecciona un usuario activo.';
+    if (value.isFormat && (!value.formatFields.length || value.formatFields.some((field) => !field.label.trim() || !field.token))) {
+      errors.format = 'Agrega al menos un campo y asigna nombre y dato a cada uno.';
+    }
+    if (value.complianceType === 'payment') {
+      if (!value.advisingTypeId) errors.advising = 'Selecciona el tipo de asesoría asociado al pago.';
+      else if (!value.conceptCode?.trim()) errors.concept = 'Ingresa el código del concepto.';
+    }
+    return errors;
+  }
+
+  async save(): Promise<void> {
+    if (this.saving()) return;
     const value = this.draft();
-    if (!value.name.trim() || !value.description.trim() || !value.responsible.trim()
-      || !value.unlockRole.trim() || value.slaDays < 1) {
-      this.error.set('Completa los datos obligatorios, responsable y autorización de desbloqueo.');
+    const errors = this.validate(value);
+    this.errors.set(errors);
+    if (Object.keys(errors).length) {
+      this.error.set('Revisa los campos marcados.');
       return;
     }
-    if (value.isFormat && (!value.formatCode || !value.formatName)) {
-      this.error.set('Selecciona el formato oficial y configura su plantilla.');
-      return;
-    }
-    if (value.complianceType === 'payment' && !value.advisingTypeId) {
-      this.error.set('Selecciona el tipo de asesoría asociado al pago.');
-      return;
-    }
-    if (value.paymentBaseDate === 'requirement' && !value.paymentRequirementId) {
-      this.error.set('Selecciona el requisito de pago que inicia el control SLA.');
-      return;
-    }
+    this.error.set('');
+    const isPayment = value.complianceType === 'payment';
     const savedItem: RequirementCatalogItem = {
       ...value,
-      id: this.editingId() ?? `requirement-${Date.now()}`,
-      itemNumber: this.editingId()
-        ? value.itemNumber
-        : this.requirements.nextItemNumber(),
+      stage: value.stage as RequirementStage,
+      complianceType: value.complianceType as RequirementCatalogItem['complianceType'],
+      // Sin id: la API lo crea (POST) y devuelve ID_REQUISITO.
+      id: this.editingId() ?? '',
+      itemNumber: this.editingId() ? value.itemNumber : this.requirements.nextItemNumber(),
       name: value.name.trim(),
-      description: value.description.trim(),
       responsible: value.responsible.trim(),
       unlockRole: value.unlockRole.trim(),
-      formatMapping: { ...value.formatMapping },
+      // Sin datos residuales: lo que no aplica a la configuración elegida se descarta.
+      advisingTypeId: isPayment ? value.advisingTypeId : undefined,
+      conceptCode: isPayment && value.advisingTypeId ? value.conceptCode?.trim() : undefined,
+      formatFields: value.isFormat ? value.formatFields.map((field) => ({ ...field, label: field.label.trim() })) : [],
+      formatFileName: value.isFormat ? value.formatFileName : undefined,
+      formatCode: value.isFormat ? value.formatCode : undefined,
+      formatName: value.isFormat ? value.formatName : undefined,
+      formatInstructions: value.isFormat ? value.formatInstructions : undefined,
+      paymentBaseDate: undefined,
+      paymentRequirementId: undefined,
     };
-    this.requirements.save(savedItem);
-    this.notifyRequirement(
-      savedItem,
-      this.editingId() ? 'requirement-status' : 'requirement-generated',
-      'Activo',
-    );
+    this.saving.set(true);
+    const saved = await this.requirements.save(savedItem);
+    this.saving.set(false);
+    if (!saved) {
+      this.error.set(this.requirements.error() || 'No se pudo guardar el requisito en SATT.API.');
+      return;
+    }
+    // El N°/Ítem y el id definitivos los asigna la base.
+    this.notifyRequirement(saved, this.editingId() ? 'requirement-status' : 'requirement-generated', 'Activo');
     this.closeForm();
   }
 
-  annul(item: RequirementCatalogItem): void {
-    if (globalThis.confirm(`¿Anular el requisito ${item.itemNumber} - ${item.name}?`)) {
-      this.requirements.setActive(item.id, false);
+  async annul(item: RequirementCatalogItem): Promise<void> {
+    if (!globalThis.confirm(`¿Anular el requisito ${item.itemNumber} - ${item.name}?`)) return;
+    if (await this.requirements.setActive(item.id, false)) {
       this.notifyRequirement({ ...item, active: false }, 'requirement-status', 'Anulado');
     }
   }
 
+  // --- Presentación ---
   complianceLabel(type: RequirementCatalogItem['complianceType']): string {
-    return {
-      automatic: 'Emisión automática',
-      payment: 'Pago',
-      document: 'Adjuntar documento',
-    }[type];
+    return { automatic: 'Emisión automática', payment: 'Pago', document: 'Adjuntar documento' }[type];
+  }
+
+  slaUnitLabel(unit: RequirementCatalogItem['slaUnit']): string {
+    return { hours: 'horas', days: 'días', 'business-days': 'días hábiles' }[unit];
+  }
+
+  advisingTypeName(id?: string): string {
+    return id ? this.rules.advisingTypes().find((item) => item.id === id)?.name ?? id : 'No aplica';
   }
 
   notificationNames(ids: string[]): string {
@@ -267,70 +358,7 @@ export class ConfiguracionRequisitosPage {
       .join(', ') || 'Sin asociar';
   }
 
-  formatName(code?: string): string {
-    return code ? this.formats().find((item) => item.code === code)?.name ?? code : 'Sin formato';
-  }
-
-  openFormatConfig(item: RequirementCatalogItem): void {
-    const format = this.formats().find((candidate) => candidate.code === item.formatCode);
-    this.formatDraft.set(format ? { ...format } : this.emptyFormatDraft());
-    this.formatConfigOpen.set(true);
-  }
-
-  setFormatField(field: 'code' | 'name' | 'templateInstructions', event: Event): void {
-    const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
-    this.formatDraft.update((item) => ({ ...item, [field]: value }));
-  }
-
-  setFormatAutomatic(event: Event): void {
-    this.formatDraft.update((item) => ({ ...item, autoEmission: (event.target as HTMLInputElement).checked }));
-  }
-
-  saveFormat(): void {
-    const value = this.formatDraft();
-    const format: OfficialFormatConfig = {
-      ...value,
-      code: value.code.trim().toLocaleUpperCase(),
-      name: value.name.trim(),
-      process: this.draft().stage,
-      issuerRole: this.draft().responsible,
-      mandatory: this.draft().mandatory,
-      requiredness: this.draft().mandatory ? 'Obligatorio' : 'Opcional',
-      description: this.draft().description,
-      active: true,
-    };
-    if (!format.code || !format.name || !this.rules.saveFormat(format, this.formatDraft().code)) {
-      this.error.set('No fue posible guardar la plantilla del formato.');
-      return;
-    }
-    this.draft.update((item) => ({
-      ...item,
-      formatCode: format.code,
-      formatName: format.name,
-      formatFileName: item.formatFileName,
-      formatInstructions: format.templateInstructions,
-    }));
-    this.formatConfigOpen.set(false);
-  }
-
-  formatPreview(): string {
-    const value = this.draft();
-    const mapping = value.formatMapping;
-    return [
-      `Expediente: ${mapping.expediente}`,
-      `Tesista: ${mapping.tesista}`,
-      `Etapa: ${mapping.etapa}`,
-      `Requisito: ${mapping.requisito}`,
-      `Responsable: ${mapping.responsable}`,
-      `Fecha: ${mapping.fecha}`,
-    ].join('\n');
-  }
-
-  private notifyRequirement(
-    item: RequirementCatalogItem,
-    event: 'requirement-generated' | 'requirement-status',
-    status: string,
-  ): void {
+  private notifyRequirement(item: RequirementCatalogItem, event: 'requirement-generated' | 'requirement-status', status: string): void {
     this.notifications.notifyEvent({
       event,
       stage: item.stage,
@@ -340,7 +368,7 @@ export class ConfiguracionRequisitosPage {
       expediente: 'Configuración institucional',
       nombre: item.responsible,
       autorizador: item.unlockRole,
-      sla: `${item.slaDays} ${item.slaUnit}`,
+      sla: `${item.slaDays} ${this.slaUnitLabel(item.slaUnit)}`,
       notificationIds: item.notificationIds,
     });
   }
@@ -350,40 +378,17 @@ export class ConfiguracionRequisitosPage {
       id: '',
       itemNumber: this.requirements.nextItemNumber(),
       name: '',
-      description: '',
-      stage: 'Inscripción',
+      stage: '',
       responsible: '',
       mandatory: true,
-      complianceType: 'document',
+      complianceType: '',
       isFormat: false,
-      formatMapping: {
-        expediente: '{{expediente}}',
-        tesista: '{{nombre}}',
-        etapa: '{{etapa}}',
-        requisito: '{{requisito}}',
-        responsable: '{{responsable}}',
-        fecha: '{{fecha}}',
-      },
+      formatFields: [],
       slaDays: 5,
       slaUnit: 'business-days',
-      paymentBaseDate: 'none',
       unlockRole: '',
       notificationIds: [],
-      active: true,
-    };
-  }
-
-  private emptyFormatDraft(): OfficialFormatConfig {
-    return {
-      code: '',
-      name: '',
-      process: 'Inscripción',
-      mandatory: true,
-      issuerRole: '',
-      description: '',
-      autoEmission: true,
-      templateFileName: '',
-      templateInstructions: '',
+      buttonIds: [],
       active: true,
     };
   }

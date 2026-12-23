@@ -1,60 +1,400 @@
-<main class="settings-page">
-  <header class="page-heading">
-    <div><span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span><h1>Notificaciones</h1><p>Configura N avisos asociados a requisitos, estados, cumplimiento y SLA.</p></div>
-    <span class="association-tag">{{ associatedRequirementCount() }} requisitos asociados</span>
+<main class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</p>
+      <h1>Notificaciones</h1>
+      <p class="description">Administra eventos, plantillas, destinatarios, canales, programación y permisos de notificaciones del aplicativo.</p>
+    </div>
+    <div class="header-actions">
+      <button class="button button-secondary" type="button" data-access-action="editar" (click)="openAccount()">Cuenta de salida</button>
+      <button class="button button-primary" type="button" data-access-action="crear" (click)="openCreate()">Crear notificación</button>
+    </div>
   </header>
 
-  <section class="settings-card">
-    <div class="section-heading"><span class="section-icon">✦</span><div><h2>Cuenta de salida</h2><p>Datos visibles y respuesta para los correos generados por SATT.</p></div></div>
-    <div class="form-grid">
-      <label class="setting-row"><span><strong>Notificaciones en la aplicación</strong><small>Mostrar avisos en el menú superior.</small></span><input type="checkbox" [checked]="settings().enabled" (change)="setEnabled($event)" /></label>
-      <label>Correo remitente<input type="email" required [value]="settings().sender" (input)="setField('sender',$event)" /></label>
-      <label>Nombre visible<input [value]="settings().senderName" (input)="setField('senderName',$event)" /></label>
-      <label>Respuesta a<input type="email" required [value]="settings().replyTo" (input)="setField('replyTo',$event)" /></label>
-      <label class="full">Pie / banner general<textarea rows="3" [value]="settings().footer" (input)="setField('footer',$event)"></textarea></label>
-    </div>
-  </section>
-
-  <section class="notification-workspace">
-    <aside class="notification-list">
-      <header><div><h2>Notificaciones</h2><p>{{ notifications().length }} configuraciones</p></div><button type="button" class="secondary" (click)="addNotification()">Agregar</button></header>
-      @for (notification of notifications(); track notification.id) {
-        <button type="button" class="notification-item" [class.active]="selectedNotification()?.id === notification.id" (click)="selectNotification(notification.id)">
-          <span><strong>{{ notification.name }}</strong><small>{{ eventLabel(notification.event) }}</small></span>
-          <span class="status" [class.off]="!notification.enabled">{{ notification.enabled ? 'Activa' : 'Inactiva' }}</span>
-        </button>
-      }
-    </aside>
-
-    @if (selectedNotification(); as notification) {
-      <section class="notification-editor">
-        <header><div><span class="eyebrow">ESTRUCTURA DE NOTIFICACIÓN</span><h2>{{ notification.name }}</h2></div><button type="button" class="remove" (click)="removeNotification(notification.id)">Eliminar</button></header>
-        <div class="form-grid">
-          <label>Nombre interno<input [value]="notification.name" (input)="setNotificationField(notification.id,'name',$event)" /></label>
-          <label>Evento<select [value]="notification.event" (change)="setNotificationField(notification.id,'event',$event)">@for (option of eventOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }</select></label>
-          <label>Etapa<select [value]="notification.stage" (change)="setNotificationField(notification.id,'stage',$event)"><option value="">Todas las etapas</option>@for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }</select></label>
-          <label>Estado / condición<input [value]="notification.status" (input)="setNotificationField(notification.id,'status',$event)" placeholder="Pendiente, Cumplido, Vencido..." /></label>
-          <label class="setting-row"><span><strong>Notificación activa</strong><small>Activa el evento para su generación.</small></span><input type="checkbox" [checked]="notification.enabled" (change)="setNotificationEnabled(notification.id,$event)" /></label>
-          <label>Banner<input [value]="notification.banner" (input)="setNotificationField(notification.id,'banner',$event)" /></label>
-          <label class="full">Asunto del correo<input [value]="notification.subject" (input)="setNotificationField(notification.id,'subject',$event)" /></label>
-          <label class="full">Texto / plantilla<textarea rows="5" [value]="notification.template" (input)="setNotificationField(notification.id,'template',$event)"></textarea><small>Variables: {{ '{{nombre}}' }}, {{ '{{expediente}}' }}, {{ '{{requisito}}' }}, {{ '{{etapa}}' }}, {{ '{{estado}}' }}, {{ '{{sla}}' }}, {{ '{{fechaBasePago}}' }}, {{ '{{autorizador}}' }}.</small></label>
-          <label>Correo remitente<input type="email" [value]="notification.sender" (input)="setNotificationField(notification.id,'sender',$event)" /></label>
-          <label>Nombre visible<input [value]="notification.senderName" (input)="setNotificationField(notification.id,'senderName',$event)" /></label>
-          <label>Respuesta a<input type="email" [value]="notification.replyTo" (input)="setNotificationField(notification.id,'replyTo',$event)" /></label>
-          <label>Pie / banners<textarea rows="3" [value]="notification.footer" (input)="setNotificationField(notification.id,'footer',$event)"></textarea></label>
-          <fieldset class="recipient-selector full"><legend>Destinatarios dinámicos</legend>@for (role of recipientOptions; track role.value) { <label class="check"><input type="checkbox" [checked]="notification.recipientRoles.includes(role.value)" (change)="toggleRecipient(notification.id,role.value,$event)" />{{ role.label }}</label> }</fieldset>
-          <label class="full">Correos o listas adicionales<textarea rows="3" [value]="notification.additionalRecipients" (input)="setNotificationField(notification.id,'additionalRecipients',$event)" placeholder="correo@upsjb.edu.pe; lista@satt.edu.pe"></textarea><small>Separa varios destinatarios con coma, punto y coma o salto de línea.</small></label>
-          <div class="recipient-summary full"><strong>Destinatarios configurados:</strong> {{ recipients(notification) }}</div>
-        </div>
-
-        <section class="preview"><header><span>Vista previa</span><small>{{ eventLabel(notification.event) }} · {{ notification.stage || 'Todas las etapas' }}</small></header><div><strong>{{ notification.subject }}</strong><p>{{ preview() }}</p></div></section>
-      </section>
+  <section class="indicators" aria-label="Indicadores de notificaciones">
+    @for (indicator of indicators(); track indicator.label) {
+      <article class="indicator"><strong>{{ indicator.value }}</strong><span>{{ indicator.label }}</span></article>
     }
   </section>
 
-  <section class="permission-note"><div><strong>Permiso de envío por expediente</strong><span>Controla quién puede crear tareas y generar notificaciones desde Alertas.</span></div><div class="permission-list">@for (profile of access.profiles(); track profile.id) { <label class="permission-row"><span>{{ profile.name }} <small>{{ profile.active ? 'Activo' : 'Inactivo' }}</small></span><input type="checkbox" [checked]="canNotify(profile.id)" [disabled]="profile.id === 'tesista' || access.isMasterProfile(profile.id)" (change)="setNotifyPermission(profile.id,$event)" /><small>{{ profile.id === 'tesista' ? 'No habilitado' : access.isMasterProfile(profile.id) ? 'Acceso total' : 'Enviar notificaciones' }}</small></label> }</div></section>
+  @if (configLoading()) {
+    <p class="api-status" role="status">Cargando la configuración de notificaciones desde SATT.API…</p>
+  }
+  @if (configError()) {
+    <p class="feedback feedback-error" role="alert">{{ configError() }}</p>
+  }
 
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-  @if (saved()) { <p class="saved-message" role="status">Configuración guardada en este navegador.</p> }
-  <footer class="save-footer"><button class="primary" type="button" (click)="save()">Guardar configuración</button></footer>
+  @if (notice()) {
+    <div class="feedback feedback-success" role="status"><span>{{ notice() }}</span><button type="button" aria-label="Cerrar aviso" (click)="dismissNotice()">×</button></div>
+  }
+
+  <section class="panel" aria-label="Listado de notificaciones">
+    <div class="filters">
+      <label class="field search-field">
+        <span>Buscar por nombre, evento o descripción</span>
+        <input #searchInput type="search" placeholder="Escribe para buscar" [value]="search()" (input)="setSearch(searchInput.value)" />
+      </label>
+      <label class="field">
+        <span>Módulo</span>
+        <select #moduleSelect [value]="moduleFilter()" (change)="setModuleFilter(moduleSelect.value)">
+          <option value="all">Todos</option>
+          @for (option of moduleOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+        </select>
+      </label>
+      <label class="field">
+        <span>Etapa</span>
+        <select #stageSelect [value]="stageFilter()" (change)="setStageFilter(stageSelect.value)">
+          <option value="all">Todas</option>
+          @for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }
+        </select>
+      </label>
+      <label class="field">
+        <span>Estado</span>
+        <select #statusSelect [value]="statusFilter()" (change)="setStatusFilter(statusSelect.value)">
+          <option value="all">Todos</option>
+          <option value="active">Activo</option>
+          <option value="inactive">Inactivo</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Canal</span>
+        <select #channelSelect [value]="channelFilter()" (change)="setChannelFilter(channelSelect.value)">
+          <option value="all">Todos</option>
+          <option value="EMAIL">Correo (EMAIL)</option>
+          <option value="APP">Aplicativo (APP)</option>
+        </select>
+      </label>
+      <button class="button button-secondary clear-button" type="button" (click)="clearFilters()">Limpiar</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="number-column" scope="col">N.º</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Módulo</th>
+            <th scope="col">Evento</th>
+            <th scope="col">Etapa</th>
+            <th scope="col">Destinatarios</th>
+            <th class="channel-column" scope="col">Correo</th>
+            <th class="channel-column" scope="col">Aplicativo</th>
+            <th class="status-column" scope="col">Estado</th>
+            <th class="actions-column" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pagedNotifications(); track item.id; let rowIndex = $index) {
+            <tr>
+              <td class="number-column" data-label="N.º">{{ rowNumber(rowIndex) }}</td>
+              <td class="name-cell" data-label="Nombre">{{ item.name }}</td>
+              <td data-label="Módulo">{{ moduleLabel(item.module) }}</td>
+              <td data-label="Evento">{{ eventLabel(item.event) }}</td>
+              <td data-label="Etapa">{{ item.stage || 'Todas' }}</td>
+              <td class="recipients-cell" data-label="Destinatarios" [attr.title]="recipients(item)">{{ recipientSummary(item) }}</td>
+              <td class="channel-column" data-label="Correo"><span class="flag" [class.flag-on]="item.emailEnabled">{{ item.emailEnabled ? 'Sí' : 'No' }}</span></td>
+              <td class="channel-column" data-label="Aplicativo"><span class="flag" [class.flag-on]="item.appEnabled">{{ item.appEnabled ? 'Sí' : 'No' }}</span></td>
+              <td class="status-column" data-label="Estado">
+                <span class="status" [class.status-active]="item.enabled" [class.status-inactive]="!item.enabled">{{ item.enabled ? 'Activo' : 'Inactivo' }}</span>
+              </td>
+              <td class="actions-column" data-label="Acciones">
+                <div class="row-actions">
+                  <button class="text-button" type="button" data-access-action="editar" (click)="openEdit(item)">Editar</button>
+                  <button class="text-button" type="button" data-access-action="consultar" (click)="openDetail(item)">Ver detalle</button>
+                  <button class="text-button text-button-cancel" type="button" data-access-action="inactivar" (click)="requestToggle(item)">{{ item.enabled ? 'Anular' : 'Reactivar' }}</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td class="empty-cell" colspan="10">No hay notificaciones que coincidan con los filtros.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <span>
+        @if (filteredNotifications().length) { Mostrando {{ rangeStart }}–{{ rangeEnd }} de {{ filteredNotifications().length }} registros } @else { Sin registros }
+      </span>
+      <label class="page-size"><span>Por página</span>
+        <select #sizeSelect [value]="pageSize()" (change)="setPageSize(sizeSelect.value)" aria-label="Registros por página">
+          @for (size of pageSizeOptions; track size) { <option [value]="size" [selected]="size === pageSize()">{{ size }}</option> }
+        </select>
+      </label>
+      <div class="pagination-controls" aria-label="Paginación">
+        <button class="button button-secondary" type="button" (click)="previousPage()" [disabled]="page() <= 1">Anterior</button>
+        <span>Página {{ page() }} de {{ pageCount() }}</span>
+        <button class="button button-secondary" type="button" (click)="nextPage()" [disabled]="page() >= pageCount()">Siguiente</button>
+      </div>
+    </footer>
+  </section>
+
 </main>
+
+@if (formOpen()) {
+  @if (draft(); as item) {
+    <div class="modal-backdrop" (click)="closeForm()">
+      <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="notification-form-title" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">CONFIGURACIÓN DE NOTIFICACIÓN</p>
+            <h2 id="notification-form-title">{{ isEditing() ? 'Editar notificación' : 'Crear notificación' }}</h2>
+          </div>
+          <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeForm()">×</button>
+        </header>
+
+        <div class="tabs" role="tablist" aria-label="Secciones de la notificación">
+          @for (tab of tabs; track tab.id) {
+            <button class="tab" type="button" role="tab" [class.tab-active]="activeTab() === tab.id" [attr.aria-selected]="activeTab() === tab.id" (click)="selectTab(tab.id)">{{ tab.label }}</button>
+          }
+        </div>
+
+        <form (submit)="$event.preventDefault(); saveForm()">
+          @switch (activeTab()) {
+            @case ('general') {
+              <div class="form-grid">
+                <label>Nombre interno <strong aria-hidden="true">*</strong><input type="text" maxlength="100" autocomplete="off" [value]="item.name" (input)="setText('name',$event)" /></label>
+                <label>Módulo<select (change)="setModule($event)">@for (option of moduleOptions; track option.value) { <option [value]="option.value" [selected]="option.value === item.module">{{ option.label }}</option> }</select></label>
+                <label>Tipo de notificación<select (change)="setKind($event)">@for (option of kindOptions; track option.value) { <option [value]="option.value" [selected]="option.value === item.kind">{{ option.label }}</option> }</select></label>
+                <label>Evento <strong aria-hidden="true">*</strong><select (change)="setEvent($event)">@for (option of eventOptions; track option.value) { <option [value]="option.value" [selected]="option.value === item.event">{{ option.label }}</option> }</select></label>
+                <label>Etapa<select (change)="setText('stage',$event)"><option value="" [selected]="!item.stage">Todas las etapas</option>@for (stage of stages; track stage) { <option [value]="stage" [selected]="stage === item.stage">{{ stage }}</option> }</select></label>
+                <label>Estado / condición<input type="text" [value]="item.status" (input)="setText('status',$event)" placeholder="Pendiente, Cumplido, Vencido..." /></label>
+                <label class="full">Descripción<input type="text" maxlength="200" [value]="item.description" (input)="setText('description',$event)" /></label>
+                <label class="setting-row full"><span><strong>Activar configuración</strong><small>Una configuración inactiva no genera notificaciones.</small></span><input type="checkbox" [checked]="item.enabled" (change)="setEnabledDraft($event)" /></label>
+              </div>
+            }
+            @case ('content') {
+              <div class="form-grid">
+                <fieldset class="channel-selector full">
+                  <legend>Canales</legend>
+                  <label class="check"><input type="checkbox" [checked]="item.emailEnabled" (change)="setChannel('EMAIL',$event)" />Correo (EMAIL)</label>
+                  <label class="check"><input type="checkbox" [checked]="item.appEnabled" (change)="setChannel('APP',$event)" />Aplicativo (APP)</label>
+                </fieldset>
+                <label class="full">Asunto del correo @if (item.emailEnabled) { <strong aria-hidden="true">*</strong> }<input type="text" [value]="item.subject" (input)="setText('subject',$event)" /></label>
+                <label class="full">Banner<input type="text" [value]="item.banner" (input)="setText('banner',$event)" /></label>
+                <div class="full variable-bar">
+                  <span>Insertar variable</span>
+                  @for (variable of allowedVariables(); track variable) {
+                    <button class="chip" type="button" (click)="insertVariable(variable, templateArea)">{{ '{{' + variable + '}}' }}</button>
+                  }
+                </div>
+                <label class="full">Plantilla del mensaje <strong aria-hidden="true">*</strong><textarea #templateArea rows="6" [value]="item.template" (input)="setText('template',$event)"></textarea></label>
+                <label class="full">Pie del mensaje<textarea rows="2" [value]="item.footer" (input)="setText('footer',$event)"></textarea></label>
+                @if (item.emailEnabled) {
+                  <label>Correo remitente<input type="email" [value]="item.sender" (input)="setText('sender',$event)" /></label>
+                  <label>Nombre visible<input type="text" [value]="item.senderName" (input)="setText('senderName',$event)" /></label>
+                  <label>Respuesta a<input type="email" [value]="item.replyTo" (input)="setText('replyTo',$event)" /></label>
+                }
+              </div>
+              <section class="preview" aria-label="Vista previa">
+                <header><span>Vista previa</span><small>{{ eventLabel(item.event) }} · datos de ejemplo</small></header>
+                <div><strong>{{ preview().subject || 'Sin asunto' }}</strong><p>{{ preview().body || 'Escribe la plantilla para ver la vista previa.' }}</p></div>
+              </section>
+            }
+            @case ('recipients') {
+              <div class="form-grid">
+                <fieldset class="channel-selector full">
+                  <legend>Destinatarios dinámicos (según el expediente)</legend>
+                  @for (role of recipientOptions; track role.value) {
+                    <label class="check"><input type="checkbox" [checked]="item.recipientRoles.includes(role.value)" (change)="toggleRole(role.value, $event)" />{{ role.label }}</label>
+                  }
+                </fieldset>
+                <fieldset class="channel-selector full">
+                  <legend>Perfiles — destinatarios principales</legend>
+                  @for (profile of profileOptions(); track profile.id) {
+                    <label class="check"><input type="checkbox" [checked]="item.recipientProfiles.includes(profile.id)" (change)="toggleProfile('recipientProfiles', profile.id, $event)" />{{ profile.name }}{{ profile.active ? '' : ' (inactivo)' }}</label>
+                  }
+                </fieldset>
+                <fieldset class="channel-selector full">
+                  <legend>Perfiles — con copia (CC)</legend>
+                  @for (profile of profileOptions(); track profile.id) {
+                    <label class="check"><input type="checkbox" [checked]="item.ccProfiles.includes(profile.id)" (change)="toggleProfile('ccProfiles', profile.id, $event)" />{{ profile.name }}</label>
+                  }
+                </fieldset>
+                <fieldset class="channel-selector full">
+                  <legend>Perfiles — con copia oculta (BCC)</legend>
+                  @for (profile of profileOptions(); track profile.id) {
+                    <label class="check"><input type="checkbox" [checked]="item.bccProfiles.includes(profile.id)" (change)="toggleProfile('bccProfiles', profile.id, $event)" />{{ profile.name }}</label>
+                  }
+                </fieldset>
+                <label class="full">Correos o listas adicionales<textarea rows="3" [value]="item.additionalRecipients" (input)="setText('additionalRecipients',$event)" placeholder="correo@upsjb.edu.pe; lista@satt.edu.pe"></textarea><small>Separa varios destinatarios con coma, punto y coma o salto de línea.</small></label>
+                <div class="recipient-summary full">
+                  <strong>Principales:</strong> {{ recipients(item) }}<br />
+                  <strong>CC:</strong> @if (item.ccProfiles.length) { @for (id of item.ccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? '' : ', ' }} } } @else { —  }<br />
+                  <strong>BCC:</strong> @if (item.bccProfiles.length) { @for (id of item.bccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? '' : ', ' }} } } @else { — }
+                </div>
+              </div>
+            }
+            @case ('permissions') {
+              <div class="permissions-box">
+                <p class="schedule-note">Define qué perfiles pueden generar notificaciones desde Alertas (permiso «Enviar notificaciones por expediente»). Es un permiso por perfil: se aplica de inmediato y no depende de esta configuración. El perfil maestro conserva acceso total y el Tesista no puede recibirlo.</p>
+                <div class="table-wrap permissions-table">
+                  <table>
+                    <thead><tr><th scope="col">Perfil</th><th scope="col">Estado del perfil</th><th scope="col">Puede enviar</th><th scope="col">Estado del permiso</th></tr></thead>
+                    <tbody>
+                      @for (profile of access.profiles(); track profile.id) {
+                        <tr>
+                          <td data-label="Perfil">{{ profile.name }}</td>
+                          <td data-label="Estado del perfil"><span class="status" [class.status-active]="profile.active" [class.status-inactive]="!profile.active">{{ profile.active ? 'Activo' : 'Inactivo' }}</span></td>
+                          <td data-label="Puede enviar"><input type="checkbox" class="permission-check" [attr.aria-label]="'Permitir enviar notificaciones al perfil ' + profile.name" [checked]="canNotify(profile.id)" [disabled]="permissionLocked(profile.id)" (change)="setNotifyPermission(profile.id, $event)" /></td>
+                          <td data-label="Estado del permiso"><span class="flag" [class.flag-on]="canNotify(profile.id)">{{ permissionState(profile.id) }}</span></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+            @case ('schedule') {
+              <div class="form-grid">
+                <section class="rules-box full">
+                  <header>
+                    <div><h3>Condiciones</h3><p>La notificación solo se genera si se cumplen las reglas. Sin reglas, se genera siempre.</p></div>
+                    <button class="button button-secondary" type="button" (click)="addRuleGroup()">Agregar grupo</button>
+                  </header>
+                  @if (item.ruleGroups.length > 1) {
+                    <label class="inline-field">Los grupos se combinan con
+                      <select (change)="setRuleLogic($event)"><option value="AND" [selected]="item.ruleLogic === 'AND'">AND (todos)</option><option value="OR" [selected]="item.ruleLogic === 'OR'">OR (alguno)</option></select>
+                    </label>
+                  }
+                  @for (group of item.ruleGroups; track group.id; let groupIndex = $index) {
+                    <div class="rule-group">
+                      <header>
+                        <strong>Grupo {{ groupIndex + 1 }}</strong>
+                        <label class="inline-field">Las reglas se combinan con
+                          <select (change)="setGroupLogic(group.id, $event)"><option value="AND" [selected]="group.logic === 'AND'">AND</option><option value="OR" [selected]="group.logic === 'OR'">OR</option></select>
+                        </label>
+                        <button class="text-button text-button-danger" type="button" (click)="removeRuleGroup(group.id)">Quitar grupo</button>
+                      </header>
+                      @for (rule of group.rules; track rule.id) {
+                        <div class="rule-row">
+                          <select aria-label="Campo" (change)="setRuleValue(group.id, rule.id, 'field', $event)">@for (option of ruleFieldOptions; track option.value) { <option [value]="option.value" [selected]="option.value === rule.field">{{ option.label }}</option> }</select>
+                          <select aria-label="Operador" (change)="setRuleValue(group.id, rule.id, 'operator', $event)">@for (option of ruleOperatorOptions; track option.value) { <option [value]="option.value" [selected]="option.value === rule.operator">{{ option.label }}</option> }</select>
+                          <input type="text" aria-label="Valor" placeholder="Valor" [value]="rule.value" (input)="setRuleValue(group.id, rule.id, 'value', $event)" />
+                          <button class="text-button text-button-danger" type="button" (click)="removeRule(group.id, rule.id)">Quitar</button>
+                        </div>
+                      }
+                      <button class="text-button" type="button" (click)="addRule(group.id)">Agregar regla</button>
+                    </div>
+                  } @empty {
+                    <p class="muted">Sin condiciones configuradas.</p>
+                  }
+                </section>
+
+                <fieldset class="channel-selector full">
+                  <legend>Envío</legend>
+                  <label class="check"><input type="radio" name="send-mode" [checked]="item.schedule.mode === 'immediate'" (change)="setScheduleMode('immediate')" />Inmediato</label>
+                  <label class="check"><input type="radio" name="send-mode" [checked]="item.schedule.mode === 'scheduled'" (change)="setScheduleMode('scheduled')" />Programado</label>
+                </fieldset>
+                @if (item.schedule.mode === 'scheduled') {
+                  <label>Anticipación<input type="number" min="1" step="1" [value]="item.schedule.leadValue" (input)="setScheduleNumber('leadValue',$event)" /></label>
+                  <label>Unidad de anticipación<select (change)="setScheduleUnit('leadUnit',$event)">@for (unit of timeUnitOptions; track unit.value) { <option [value]="unit.value" [selected]="unit.value === item.schedule.leadUnit">{{ unit.label }}</option> }</select></label>
+                  <label>Frecuencia de recordatorios<input type="number" min="1" step="1" [value]="item.schedule.reminderEvery" (input)="setScheduleNumber('reminderEvery',$event)" /></label>
+                  <label>Unidad de frecuencia<select (change)="setScheduleUnit('reminderUnit',$event)">@for (unit of timeUnitOptions; track unit.value) { <option [value]="unit.value" [selected]="unit.value === item.schedule.reminderUnit">{{ unit.label }}</option> }</select></label>
+                  <label>Máximo de recordatorios<input type="number" min="0" max="20" step="1" [value]="item.schedule.maxReminders" (input)="setScheduleNumber('maxReminders',$event)" /></label>
+                  <label>Hora de envío<input type="time" [value]="item.schedule.sendTime" (input)="setSendTime($event)" /></label>
+                  <fieldset class="channel-selector full">
+                    <legend>Días de envío</legend>
+                    @for (day of weekDays; track day.value) {
+                      <label class="check"><input type="checkbox" [checked]="item.schedule.sendDays.includes(day.value)" (change)="toggleSendDay(day.value, $event)" />{{ day.label }}</label>
+                    }
+                  </fieldset>
+                }
+                <label>Máximo de intentos<input type="number" min="1" max="10" step="1" [value]="item.schedule.maxAttempts" (input)="setScheduleNumber('maxAttempts',$event)" /></label>
+                <p class="schedule-note full">La ejecución programada y los reintentos los realiza el backend mediante tareas programadas. Este prototipo solo guarda la configuración y no usa temporizadores en el navegador.</p>
+              </div>
+            }
+          }
+          @if (formError()) { <div class="feedback feedback-error" role="alert">{{ formError() }}</div> }
+          <footer class="modal-actions">
+            <button class="button button-secondary" type="button" (click)="closeForm()">Cancelar</button>
+            <button class="button button-primary" type="submit" [attr.data-access-action]="isEditing() ? 'editar' : 'crear'">Guardar</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
+}
+
+@if (detail(); as item) {
+  <div class="modal-backdrop" (click)="closeDetail()">
+    <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="notification-detail-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div><p class="eyebrow">DETALLE DE NOTIFICACIÓN</p><h2 id="notification-detail-title">{{ item.name }}</h2></div>
+        <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeDetail()">×</button>
+      </header>
+      <dl class="detail-grid">
+        <div><dt>Estado</dt><dd><span class="status" [class.status-active]="item.enabled" [class.status-inactive]="!item.enabled">{{ item.enabled ? 'Activo' : 'Inactivo' }}</span></dd></div>
+        <div><dt>Módulo</dt><dd>{{ moduleLabel(item.module) }}</dd></div>
+        <div><dt>Tipo</dt><dd>{{ kindLabel(item.kind) }}</dd></div>
+        <div><dt>Evento</dt><dd>{{ eventLabel(item.event) }}</dd></div>
+        <div><dt>Etapa</dt><dd>{{ item.stage || 'Todas las etapas' }}</dd></div>
+        <div><dt>Estado / condición</dt><dd>{{ item.status || '—' }}</dd></div>
+        <div><dt>Canales</dt><dd>{{ item.emailEnabled ? 'Correo (EMAIL)' : '' }}{{ item.emailEnabled && item.appEnabled ? ' · ' : '' }}{{ item.appEnabled ? 'Aplicativo (APP)' : '' }}</dd></div>
+        <div><dt>Destinatarios</dt><dd>{{ recipients(item) }}</dd></div>
+        <div><dt>Remitente</dt><dd>{{ item.senderName }} &lt;{{ item.sender }}&gt;</dd></div>
+        <div><dt>Respuesta a</dt><dd>{{ item.replyTo }}</dd></div>
+        <div class="wide"><dt>CC</dt><dd>@if (item.ccProfiles.length) { @for (id of item.ccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? '' : ', ' }} } } @else { — }</dd></div>
+        <div class="wide"><dt>BCC</dt><dd>@if (item.bccProfiles.length) { @for (id of item.bccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? '' : ', ' }} } } @else { — }</dd></div>
+        <div class="wide"><dt>Condiciones</dt><dd>{{ item.ruleGroups.length ? item.ruleGroups.length + ' grupo(s) de reglas, combinados con ' + item.ruleLogic : 'Sin condiciones' }}</dd></div>
+        <div class="wide"><dt>Programación</dt><dd>{{ item.schedule.mode === 'immediate' ? 'Envío inmediato' : 'Programado: ' + item.schedule.leadValue + ' ' + item.schedule.leadUnit + ' de anticipación, a las ' + item.schedule.sendTime + ', máx. ' + item.schedule.maxReminders + ' recordatorios' }} · máx. {{ item.schedule.maxAttempts }} intentos</dd></div>
+        <div class="wide"><dt>Banner</dt><dd>{{ item.banner || '—' }}</dd></div>
+        <div class="wide"><dt>Descripción</dt><dd>{{ item.description || '—' }}</dd></div>
+        <div class="wide"><dt>Asunto</dt><dd>{{ item.subject || '—' }}</dd></div>
+        <div class="wide"><dt>Plantilla</dt><dd class="pre">{{ item.template }}</dd></div>
+        <div class="wide"><dt>Pie</dt><dd class="pre">{{ item.footer || '—' }}</dd></div>
+      </dl>
+      <footer class="modal-actions"><button class="button button-secondary" type="button" (click)="closeDetail()">Cerrar</button></footer>
+    </section>
+  </div>
+}
+
+@if (pendingToggle(); as item) {
+  <div class="modal-backdrop" (click)="cancelToggle()">
+    <section class="modal confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="toggle-title" (click)="$event.stopPropagation()">
+      <p class="eyebrow">Confirmación</p>
+      <h2 id="toggle-title">{{ item.enabled ? '¿Anular esta notificación?' : '¿Reactivar esta notificación?' }}</h2>
+      <p class="confirmation-copy">
+        @if (item.enabled) {
+          La configuración <strong>{{ item.name }}</strong> quedará inactiva y dejará de generarse. No se elimina: se conserva para auditoría.
+        } @else {
+          La configuración <strong>{{ item.name }}</strong> volverá a estar activa.
+        }
+      </p>
+      <footer class="modal-actions">
+        <button class="button button-secondary" type="button" (click)="cancelToggle()">Cancelar</button>
+        <button class="button button-primary" type="button" data-access-action="inactivar" (click)="confirmToggle()">{{ item.enabled ? 'Anular' : 'Reactivar' }}</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (accountOpen()) {
+  @if (accountDraft(); as account) {
+    <div class="modal-backdrop" (click)="closeAccount()">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="account-title" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <div><p class="eyebrow">CUENTA DE SALIDA</p><h2 id="account-title">Configuración general de correo</h2></div>
+          <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeAccount()">×</button>
+        </header>
+        <form (submit)="$event.preventDefault(); saveAccount()">
+          <div class="form-grid">
+            <label class="setting-row full"><span><strong>Notificaciones habilitadas</strong><small>Mostrar avisos en el menú superior y generar notificaciones.</small></span><input type="checkbox" [checked]="account.enabled" (change)="setAccountEnabled($event)" /></label>
+            <label>Correo remitente <strong aria-hidden="true">*</strong><input type="email" [value]="account.sender" (input)="setAccountText('sender',$event)" /></label>
+            <label>Nombre visible <strong aria-hidden="true">*</strong><input type="text" [value]="account.senderName" (input)="setAccountText('senderName',$event)" /></label>
+            <label>Correo de respuesta <strong aria-hidden="true">*</strong><input type="email" [value]="account.replyTo" (input)="setAccountText('replyTo',$event)" /></label>
+            <label>Zona horaria<select (change)="setAccountText('timezone',$event)">@for (zone of timezoneOptions; track zone.value) { <option [value]="zone.value" [selected]="zone.value === account.timezone">{{ zone.label }}</option> }</select></label>
+            <label class="full">Banner institucional<input type="text" [value]="account.banner" (input)="setAccountText('banner',$event)" /></label>
+            <label class="full">Pie general<textarea rows="3" [value]="account.footer" (input)="setAccountText('footer',$event)"></textarea></label>
+            <p class="schedule-note full">Las credenciales SMTP no se configuran ni se guardan en el navegador: las administra el backend en su entorno seguro.</p>
+          </div>
+          @if (accountError()) { <div class="feedback feedback-error" role="alert">{{ accountError() }}</div> }
+          <footer class="modal-actions">
+            <button class="button button-secondary" type="button" (click)="closeAccount()">Cancelar</button>
+            <button class="button button-primary" type="submit" data-access-action="editar">Guardar configuración</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
+}

@@ -199,3 +199,6 @@
     .text-muted { color: #94a3b8; }
   
 .advising-actions{display:flex;justify-content:flex-end;padding:.5rem}.advising-modal{display:grid;gap:.7rem;width:min(760px,95vw);max-height:90vh;overflow:auto;padding:1.2rem;border-radius:.9rem;background:white}.advising-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.advising-modal label{display:grid;gap:.3rem}.advising-modal input,.advising-modal textarea,.advising-modal select{min-height:2.3rem;padding:.55rem;border:1px solid #d4e0e6;border-radius:.45rem}.advising-modal select[multiple]{min-height:7rem}.advising-modal .wide{grid-column:1/-1}.advising-modal footer{display:flex;justify-content:end;gap:.5rem}@media(max-width:720px){.advising-form-grid{grid-template-columns:1fr}.advising-modal .wide{grid-column:auto}}
+
+.api-status { margin: 0 0 .75rem; padding: .65rem .9rem; border: 1px solid #c7d7f5; border-radius: .7rem; background: #eef4ff; color: #1e3a8a; font-size: .85rem; font-weight: 600; }
+.api-status--error { border-color: #ffc2cf; background: #fff1f4; color: #b0002a; }

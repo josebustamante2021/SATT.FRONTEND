@@ -1,10 +1,28 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
+import { provideHttpButtonsRepository } from './services/buttons.service';
+import { provideHttpDesignationsRepository } from './services/designation.service';
+import { provideHttpExpedienteStatusesRepository } from './services/expediente-status.service';
+import { provideMockAmendmentsRepository } from './services/enmienda.service';
+import { provideMockFundingSourcesRepository } from './services/fuente-financiamiento.service';
+import { provideMockOdsRepository } from './services/ods.service';
+import { provideHttpStageConfigurationsRepository } from './services/stage-configuration.service';
+import { provideHttpTeacherRolesRepository } from './services/rol-docente.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes)
+    provideHttpClient(),
+    provideRouter(routes),
+    provideHttpButtonsRepository('http://localhost:5292/api/Boton'),
+    provideHttpTeacherRolesRepository('http://localhost:5292/api/RolDocente'),
+    provideHttpDesignationsRepository('http://localhost:5292/api/Designacion'),
+    provideHttpExpedienteStatusesRepository('http://localhost:5292/api/EstadoExpediente'),
+    provideMockOdsRepository(),
+    provideHttpStageConfigurationsRepository('http://localhost:5292/api/ConfigEtapa'),
+    provideMockFundingSourcesRepository(),
+    provideMockAmendmentsRepository()
   ]
 };

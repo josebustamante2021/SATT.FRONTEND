@@ -1,0 +1,218 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Configuración institucional</p>
+      <h1>Mantenimiento de rol docente</h1>
+      <p class="description">Administra los roles que un docente puede cumplir en una designación (asesor, revisor, jurado, etc.).</p>
+    </div>
+    <button class="button button-primary" type="button" data-access-action="crear" (click)="openCreateForm()">
+      Crear rol docente
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="feedback feedback-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="panel" aria-label="Listado de roles docentes">
+    <div class="filters">
+      <label class="field search-field">
+        <span>Buscar por nombre</span>
+        <input
+          #searchInput
+          type="search"
+          placeholder="Escribe para buscar"
+          [value]="search()"
+          (input)="setSearch(searchInput.value)"
+        />
+      </label>
+      <label class="field status-field">
+        <span>Estado</span>
+        <select #statusSelect [value]="statusFilter()" (change)="setStatusFilter(statusSelect.value)">
+          <option value="all">Todos</option>
+          <option value="active">Activo</option>
+          <option value="inactive">Inactivo</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="number-column" scope="col">N°</th>
+            <th scope="col">Nombre</th>
+            <th class="status-column" scope="col">Estado</th>
+            <th class="actions-column" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (role of pagedRoles(); track role.id; let rowIndex = $index) {
+            <tr>
+              <td class="number-column" data-label="N°">{{ rowNumber(rowIndex) }}</td>
+              <td class="name-cell" data-label="Nombre">{{ role.name }}</td>
+              <td class="status-column" data-label="Estado">
+                <span class="status" [class.status-active]="role.active" [class.status-inactive]="!role.active">
+                  {{ role.active ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td class="actions-column" data-label="Acciones">
+                <div class="row-actions">
+                  <button class="text-button" type="button" data-access-action="editar" (click)="openEditForm(role)">
+                    Modificar
+                  </button>
+                  <button
+                    class="text-button"
+                    type="button"
+                    data-access-action="inactivar"
+                    (click)="requestStatusChange(role)"
+                  >
+                    {{ role.active ? 'Inactivar' : 'Activar' }}
+                  </button>
+                  <button
+                    class="text-button text-button-danger"
+                    type="button"
+                    data-access-action="eliminar"
+                    (click)="requestDelete(role)"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-cell" colspan="4">
+                @if (loading()) {
+                  Cargando roles docentes…
+                } @else if (filteredRoles().length === 0 && (search() || statusFilter() !== 'all')) {
+                  No hay roles docentes que coincidan con los filtros.
+                } @else {
+                  No hay roles docentes registrados. Puedes crear el primero.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <span>{{ filteredRoles().length }} resultado(s)</span>
+      <div class="pagination-controls" aria-label="Paginación">
+        <button class="button button-secondary" type="button" (click)="previousPage()" [disabled]="page() <= 1">
+          Anterior
+        </button>
+        <span>Página {{ page() }} de {{ pageCount() }}</span>
+        <button
+          class="button button-secondary"
+          type="button"
+          (click)="nextPage()"
+          [disabled]="page() >= pageCount()"
+        >
+          Siguiente
+        </button>
+      </div>
+    </footer>
+  </section>
+</section>
+
+@if (formOpen()) {
+  <div class="modal-backdrop" (click)="closeForm()">
+    <section
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="role-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <p class="eyebrow">Catálogo de roles docentes</p>
+          <h2 id="role-form-title">{{ editingId() ? 'Modificar rol docente' : 'Crear rol docente' }}</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Cerrar" (click)="closeForm()">×</button>
+      </header>
+      <form (submit)="$event.preventDefault(); saveRole()">
+        <label class="field">
+          <span>Nombre <strong aria-hidden="true">*</strong></span>
+          <input
+            #nameInput
+            type="text"
+            required
+            autocomplete="off"
+            [value]="formName()"
+            (input)="setName(nameInput.value)"
+          />
+        </label>
+        @if (errorMessage()) {
+          <div class="feedback feedback-error" role="alert">{{ errorMessage() }}</div>
+        }
+        <footer class="modal-actions">
+          <button class="button button-secondary" type="button" (click)="closeForm()" [disabled]="saving()">
+            Cancelar
+          </button>
+          <button
+            class="button button-primary"
+            type="submit"
+            [attr.data-access-action]="editingId() ? 'editar' : 'crear'"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (pendingOperation(); as pending) {
+  <div class="modal-backdrop" (click)="cancelPendingOperation()">
+    <section
+      class="modal confirmation-modal"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmation-title"
+      (click)="$event.stopPropagation()"
+    >
+      <p class="eyebrow">Confirmación</p>
+      <h2 id="confirmation-title">
+        @if (pending.kind === 'delete') {
+          ¿Eliminar este rol docente?
+        } @else if (pending.role.active) {
+          ¿Anular este rol docente?
+        } @else {
+          ¿Activar este rol docente?
+        }
+      </h2>
+        <p class="confirmation-copy">
+          ¿Está seguro de que desea
+          @if (pending.role.active) {
+            cambiar el rol docente <strong>{{ pending.role.name }}</strong> al estado <strong>Inactivo</strong>?
+            <br />
+            El rol dejará de estar disponible para nuevas asignaciones.
+          } @else {
+            activar nuevamente el rol docente <strong>{{ pending.role.name }}</strong>?
+            <br />
+            El rol volverá a estar disponible para nuevas asignaciones.
+          }
+        </p>
+      <footer class="modal-actions">
+        <button class="button button-secondary" type="button" (click)="cancelPendingOperation()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button
+          class="button"
+          [class.button-danger]="pending.kind === 'delete'"
+          [class.button-primary]="pending.kind === 'toggle'"
+          type="button"
+          [attr.data-access-action]="pending.kind === 'delete' ? 'eliminar' : 'inactivar'"
+          (click)="confirmPendingOperation()"
+          [disabled]="saving()"
+        >
+          {{ saving() ? 'Procesando…' : pending.kind === 'delete' ? 'Eliminar' : pending.role.active ? 'Anular' : 'Activar' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}

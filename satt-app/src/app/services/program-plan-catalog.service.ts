@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { map } from 'rxjs';
 
 export interface ProgramPlanCatalogItem {
   id: string;
@@ -9,50 +11,66 @@ export interface ProgramPlanCatalogItem {
   active: boolean;
 }
 
-const initialItems: ProgramPlanCatalogItem[] = [
-  {
-    id: 'plan-pregrado',
-    planCode: 'PP-01',
-    planDescription: 'Programa plan de pregrado',
-    reasonCode: 'MA-01',
-    reasonDescription: 'Cambio de modalidad',
-    active: true,
-  },
-  {
-    id: 'plan-posgrado',
-    planCode: 'PP-02',
-    planDescription: 'Programa plan de posgrado',
-    reasonCode: 'MA-02',
-    reasonDescription: 'Cambio de tema o título',
-    active: true,
-  },
-];
+interface ProgramaPlanMotivoAccionDto {
+  idPlanMotivo: number;
+  codigoPlan: string;
+  descripcionPlan: string;
+  codigoMotivo: string;
+  descripcionMotivo: string;
+  activo: boolean;
+}
 
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+  errors: string[];
+}
+
+/**
+ * Catálogo Programa plan / Motivo acción leído de SATT.API (GET /api/ProgramaPlanMotivoAccion).
+ * El id del registro es el ID_PLAN_MOTIVO de la base, como texto.
+ */
 @Injectable({ providedIn: 'root' })
 export class ProgramPlanCatalogService {
-  private readonly storageKey = 'satt-programa-plan-motivo-accion';
-  readonly items = signal<ProgramPlanCatalogItem[]>(this.restore());
+  private readonly http = inject(HttpClient);
+  private readonly endpoint = 'http://localhost:5292/api/ProgramaPlanMotivoAccion';
 
-  save(item: ProgramPlanCatalogItem): void {
-    const normalized = {
-      ...item,
-      planCode: item.planCode.trim(),
-      planDescription: item.planDescription.trim(),
-      reasonCode: item.reasonCode.trim(),
-      reasonDescription: item.reasonDescription.trim(),
-    };
-    this.items.update((items) => [
-      normalized,
-      ...items.filter((current) => current.id !== normalized.id),
-    ]);
-    this.persist();
+  readonly items = signal<ProgramPlanCatalogItem[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal('');
+
+  constructor() {
+    this.reload();
   }
 
-  setActive(id: string, active: boolean): void {
-    this.items.update((items) =>
-      items.map((item) => item.id === id ? { ...item, active } : item),
-    );
-    this.persist();
+  reload(): void {
+    this.loading.set(true);
+    this.loadError.set('');
+    this.http.get<ApiResponse<ProgramaPlanMotivoAccionDto[]>>(this.endpoint).pipe(
+      map((response) => {
+        if (!response.success || !response.data) {
+          throw new Error(response.message || 'No se pudo cargar el catálogo de programa plan y motivo acción.');
+        }
+        return response.data.map((dto): ProgramPlanCatalogItem => ({
+          id: String(dto.idPlanMotivo),
+          planCode: dto.codigoPlan,
+          planDescription: dto.descripcionPlan,
+          reasonCode: dto.codigoMotivo,
+          reasonDescription: dto.descripcionMotivo,
+          active: dto.activo,
+        }));
+      }),
+    ).subscribe({
+      next: (items) => {
+        this.items.set(items);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(this.getLoadError(error));
+      },
+    });
   }
 
   activeProgramPlans(): Array<{ id: string; code: string; description: string }> {
@@ -75,21 +93,17 @@ export class ProgramPlanCatalogService {
       }));
   }
 
-  private restore(): ProgramPlanCatalogItem[] {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
-      if (Array.isArray(saved)) return saved as ProgramPlanCatalogItem[];
-    } catch {
-      // Usa datos iniciales si el almacenamiento no está disponible.
+  private getLoadError(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 0) {
+      return 'No se pudo conectar con SATT.API. Verifica que el backend esté activo en http://localhost:5292.';
     }
-    return initialItems.map((item) => ({ ...item }));
-  }
-
-  private persist(): void {
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(this.items()));
-    } catch {
-      // Conserva los cambios en memoria.
+    if (error instanceof HttpErrorResponse && error.status === 404) {
+      return 'SATT.API no tiene el endpoint /api/ProgramaPlanMotivoAccion. Reinicia el backend con la versión actual.';
     }
+    if (error instanceof HttpErrorResponse && error.status === 401) {
+      return 'La API requiere iniciar sesión para consultar el catálogo.';
+    }
+    if (error instanceof Error) return error.message;
+    return 'Ocurrió un error al consultar el catálogo de programa plan y motivo acción.';
   }
 }

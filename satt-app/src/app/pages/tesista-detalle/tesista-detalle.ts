@@ -1,22 +1,20 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { SessionService } from '../../auth/session.service';
-import { AcademicStructureService } from '../../services/academic-structure.service';
 import { AccessControlService } from '../../services/access-control.service';
 
 @Component({ selector: 'app-tesista-detalle', standalone: true, imports: [CommonModule], templateUrl: './tesista-detalle.html', styleUrl: './tesista-detalle.scss' })
 export class TesistaDetallePage {
   private readonly session = inject(SessionService);
   private readonly access = inject(AccessControlService);
-  private readonly academic = inject(AcademicStructureService);
   private readonly student = computed(() => {
     const current = this.session.activeSession();
     return current ? this.access.users().find((user) => user.email.toLocaleLowerCase() === current.email.toLocaleLowerCase()) : undefined;
   });
   readonly careers = computed(() => {
     const ids = this.student()?.programIds ?? [];
-    const options = this.academic.careers();
-    return options.filter((career) => ids.includes(career.id));
+    // Carreras de SATT.API (`/api/Programa`), las mismas que se asignan en Usuarios y perfiles.
+    return this.access.programCatalog().filter((career) => ids.includes(career.id));
   });
   readonly selectedCareerId = signal(this.restoreCareerId());
   readonly current = computed(() => this.session.activeSession());

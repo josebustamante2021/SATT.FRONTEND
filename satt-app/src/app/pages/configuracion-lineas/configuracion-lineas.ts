@@ -8,14 +8,14 @@ import {
   ResearchFaculty,
   ResearchFacultyTarget,
   ResearchPathInput,
-  ResearchPathTarget,
 } from '../../services/research-catalog.service';
+import { ResearchLineRecord, ResearchLineService } from '../../services/research-line.service';
 
 type CatalogMode = 'lines' | 'campuses' | 'areas' | 'faculties';
 
-interface LineRow extends ResearchPathInput, ResearchPathTarget {}
+type LineRow = ResearchLineRecord;
 interface CampusRow { id: string; number: number; code: string; branch: string; campus: string; active: boolean; areaCount: number; lineCount: number }
-interface AreaRow { id: string; campusId: string; number: number; description: string; active: boolean }
+interface AreaRow { id: string; number: number; description: string; active: boolean; lineCount: number }
 interface FacultyRow extends ResearchFacultyTarget { campus: string; area: string; faculty: string; lineCount: number }
 
 @Component({
@@ -27,6 +27,13 @@ interface FacultyRow extends ResearchFacultyTarget { campus: string; area: strin
 })
 export class ConfiguracionLineasPage {
   readonly catalog = inject(ResearchCatalogService);
+  /** Áreas y líneas de SATT.API (modos `lines` y `areas`). */
+  readonly research = inject(ResearchLineService);
+  readonly saving = signal(false);
+  readonly actionError = signal('');
+  lineForm = { campusId: '', areaId: '', facultyId: '', name: '' };
+  private lineTargetId?: string;
+  private areaTargetId?: string;
   private readonly route = inject(ActivatedRoute);
   readonly mode = signal<CatalogMode>('lines');
   readonly pageSize = 8;
@@ -44,8 +51,6 @@ export class ConfiguracionLineasPage {
   private campusAreaCount = 0;
   private campusLineCount = 0;
   form: ResearchPathInput = this.emptyForm();
-  private lineTarget?: ResearchPathTarget;
-  private areaTarget?: { campusId: string; areaId: string };
   private campusTargetId?: string;
   private facultyTarget?: ResearchFacultyTarget;
 
@@ -54,6 +59,7 @@ export class ConfiguracionLineasPage {
       this.mode.set((data['catalogMode'] as CatalogMode) ?? 'lines');
       this.page = 1;
       this.searchTerm = '';
+      this.actionError.set('');
       this.closeModal();
     });
   }
@@ -65,15 +71,17 @@ export class ConfiguracionLineasPage {
     return this.isEditing ? 'Editar línea de investigación' : 'Agregar línea de investigación';
   }
 
+  /** Líneas activas de SATT.API («Eliminar» las inactiva). */
   get lineRows(): LineRow[] {
-    return this.catalog.campuses().flatMap((campus) => campus.areas.flatMap((area) => area.faculties.flatMap((faculty) => faculty.lines.map((line) => ({
-      campusId: campus.id, campus: campus.name, areaId: area.id, area: area.name, facultyId: faculty.id, faculty: faculty.name,
-      lineId: line.id, line: line.name, categorizations: [...line.categorizations],
-    })))));
+    return this.research.lines().filter((line) => line.active);
   }
   get filteredLineRows(): LineRow[] {
     const query = this.searchTerm.trim().toLocaleLowerCase();
-    return this.lineRows.filter((row) => !query || [row.campus, row.area, row.faculty, row.line, ...row.categorizations].some((value) => value.toLocaleLowerCase().includes(query)));
+    return this.lineRows.filter((row) => !query || [row.campusName, row.areaName, row.facultyName, row.name, ...row.categorizations].some((value) => value.toLocaleLowerCase().includes(query)));
+  }
+  /** Áreas activas para el formulario de línea; al editar se conserva el área ya asociada aunque esté inactiva. */
+  get lineAreaOptions(): { id: string; label: string }[] {
+    return this.research.areas().filter((area) => area.active || area.id === this.lineForm.areaId).map((area) => ({ id: area.id, label: area.description }));
   }
   get pagedLineRows(): LineRow[] { return this.paginate(this.filteredLineRows); }
   get linePageCount(): number { return this.pageCount(this.filteredLineRows.length); }
@@ -96,9 +104,7 @@ export class ConfiguracionLineasPage {
   get campusPageCount(): number { return this.pageCount(this.filteredCampusRows.length); }
 
   get areaRows(): AreaRow[] {
-    return this.catalog.campuses().flatMap((campus) => campus.areas.map((area) => ({
-      id: area.id, campusId: campus.id, number: 0, description: area.name, active: area.active !== false,
-    }))).map((row, index) => ({ ...row, number: index + 1 }));
+    return this.research.areas().map((area, index) => ({ id: area.id, number: index + 1, description: area.description, active: area.active, lineCount: area.lineCount }));
   }
   get filteredAreaRows(): AreaRow[] {
     const query = this.searchTerm.trim().toLocaleLowerCase();
@@ -122,10 +128,11 @@ export class ConfiguracionLineasPage {
   get campusNames(): string[] { return this.unique(this.activeCampuses.map((campus) => campus.name)); }
   get areaNames(): string[] { return this.unique(this.catalog.campuses().flatMap((campus) => campus.areas.filter((area) => area.active !== false).map((area) => area.name))); }
   get facultyNames(): string[] { return this.unique(this.catalog.campuses().flatMap((campus) => campus.areas.flatMap((area) => area.faculties.map((faculty) => faculty.name)))); }
-  get lineNames(): string[] { return this.unique(this.lineRows.map((row) => row.line)); }
+  get lineNames(): string[] { return this.unique(this.lineRows.map((row) => row.name)); }
 
   setSearch(event: Event): void { this.searchTerm = (event.target as HTMLInputElement).value; this.page = 1; }
   setField(field: 'campus' | 'area' | 'faculty' | 'line', event: Event): void { this.form[field] = (event.target as HTMLInputElement).value; this.saveError = ''; }
+  setLineField(field: 'campusId' | 'areaId' | 'facultyId' | 'name', event: Event): void { this.lineForm[field] = (event.target as HTMLInputElement).value; this.saveError = ''; }
   setCampusField(field: 'code' | 'branch', event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     if (field === 'code') this.campusCode = value; else this.campusBranch = value;
@@ -141,21 +148,22 @@ export class ConfiguracionLineasPage {
     this.form = this.emptyForm(); this.categoryDraft = ''; this.isEditing = false; this.saveError = '';
     this.campusCode = ''; this.campusBranch = ''; this.campusActive = true; this.campusAreaCount = 0; this.campusLineCount = 0;
     this.areaDescription = ''; this.areaActive = true;
-    this.lineTarget = undefined; this.areaTarget = undefined; this.campusTargetId = undefined; this.facultyTarget = undefined; this.modalOpen = true;
+    this.lineForm = { campusId: '', areaId: '', facultyId: '', name: '' };
+    this.lineTargetId = undefined; this.areaTargetId = undefined; this.campusTargetId = undefined; this.facultyTarget = undefined; this.modalOpen = true;
   }
   openEditLine(row: LineRow): void {
     this.openCreate(); this.isEditing = true;
-    this.form = { campus: row.campus, area: row.area, faculty: row.faculty, line: row.line, categorizations: [...row.categorizations] };
+    this.lineForm = { campusId: row.campusId, areaId: row.areaId, facultyId: row.facultyId, name: row.name };
     this.categoryDraft = row.categorizations.join(', ');
-    this.lineTarget = { campusId: row.campusId, areaId: row.areaId, facultyId: row.facultyId, lineId: row.lineId };
+    this.lineTargetId = row.id;
   }
   openEditCampus(row: CampusRow): void {
     this.openCreate(); this.isEditing = true; this.form.campus = row.campus; this.campusCode = row.code; this.campusBranch = row.branch; this.campusActive = row.active;
     this.campusAreaCount = row.areaCount; this.campusLineCount = row.lineCount; this.campusTargetId = row.id;
   }
   openEditArea(row: AreaRow): void {
-    this.openCreate(); this.isEditing = true; this.form.campus = row.campusId; this.areaDescription = row.description; this.areaActive = row.active;
-    this.areaTarget = { campusId: row.campusId, areaId: row.id };
+    this.openCreate(); this.isEditing = true; this.areaDescription = row.description; this.areaActive = row.active;
+    this.areaTargetId = row.id;
   }
   openEditFaculty(row: FacultyRow): void {
     this.openCreate(); this.isEditing = true;
@@ -164,16 +172,21 @@ export class ConfiguracionLineasPage {
   }
   closeModal(): void { this.modalOpen = false; this.saveError = ''; }
 
-  save(): void {
+  async save(): Promise<void> {
+    if (this.saving()) return;
+    if (this.mode() === 'lines' || this.mode() === 'areas') {
+      this.saving.set(true);
+      const error = this.mode() === 'lines'
+        ? await this.research.saveLine({ ...this.lineForm, categorizations: this.categoryDraft.split(',') }, this.lineTargetId)
+        : await this.research.saveArea(this.areaDescription, this.areaActive, this.areaTargetId);
+      this.saveError = error;
+      if (!error) { this.closeModal(); this.page = 1; }
+      this.saving.set(false);
+      return;
+    }
     let saved = false;
-    if (this.mode() === 'lines') {
-      const categorizations = this.categoryDraft.split(',').map((value) => value.trim()).filter(Boolean);
-      saved = this.catalog.saveResearchPath({ ...this.form, categorizations }, this.lineTarget);
-    } else if (this.mode() === 'campuses') {
+    if (this.mode() === 'campuses') {
       saved = this.catalog.saveCampus({ name: this.form.campus, code: this.campusCode, branch: this.campusBranch, active: this.campusActive }, this.campusTargetId);
-    } else if (this.mode() === 'areas') {
-      const campusId = this.areaTarget?.campusId ?? this.form.campus;
-      saved = this.catalog.saveResearchArea(campusId, this.areaDescription, this.areaTarget?.areaId, this.areaActive);
     } else {
       saved = this.catalog.saveFacultyPath(this.form.campus, this.form.area, this.form.faculty, this.facultyTarget);
     }
@@ -181,17 +194,17 @@ export class ConfiguracionLineasPage {
     this.closeModal(); this.page = 1;
   }
 
-  deleteLine(row: LineRow): void {
-    if (!globalThis.confirm(`¿Eliminar la línea “${row.line}” y sus categorizaciones?`)) return;
-    this.catalog.removeLine(row.campusId, row.areaId, row.facultyId, row.lineId); this.page = 1;
+  async deleteLine(row: LineRow): Promise<void> {
+    if (!globalThis.confirm(`¿Eliminar la línea “${row.name}”? Quedará inactiva y dejará de mostrarse.`)) return;
+    this.actionError.set(await this.research.deactivateLine(row.id)); this.page = 1;
   }
   deleteCampus(row: CampusRow): void {
     if (!globalThis.confirm(`¿Eliminar “${row.campus}” y todo su catálogo asociado?`)) return;
     this.catalog.removeCampus(row.id); this.page = 1;
   }
-  deleteArea(row: AreaRow): void {
-    if (!globalThis.confirm(`¿Eliminar el área “${row.description}” y las líneas asociadas?`)) return;
-    this.catalog.removeResearchArea(row.campusId, row.id); this.page = 1;
+  async deleteArea(row: AreaRow): Promise<void> {
+    if (!globalThis.confirm(`¿Inactivar el área “${row.description}”? Sus líneas se conservan.`)) return;
+    this.actionError.set(await this.research.deactivateArea(row.id));
   }
   deleteFaculty(row: FacultyRow): void {
     if (!globalThis.confirm(`¿Eliminar “${row.faculty}” y sus líneas asociadas?`)) return;

@@ -3,16 +3,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  AcademicDegreeConfig,
   AdvisingTypeConfig,
-  OfficialFormatConfig,
-  SlaRuleConfig,
   SystemRulesConfigService,
   TeacherPolicyConfig,
 } from '../../services/system-rules-config.service';
 import { ProgramPlanCatalogService } from '../../services/program-plan-catalog.service';
 
-type RuleConfigMode = 'degrees' | 'advising' | 'slas' | 'formats' | 'policies';
+type RuleConfigMode = 'advising' | 'policies';
 
 @Component({
   selector: 'app-configuracion-reglas-page',
@@ -26,7 +23,7 @@ export class ConfiguracionReglasPage {
   private readonly planCatalog = inject(ProgramPlanCatalogService);
   private readonly route = inject(ActivatedRoute);
 
-  readonly mode = signal<RuleConfigMode>('degrees');
+  readonly mode = signal<RuleConfigMode>('advising');
   readonly searchQuery = signal('');
   readonly advisingFormOpen = signal(false);
   readonly advisingDraft = signal<AdvisingTypeConfig>({ id: '', name: '', durationMonths: 1, conditionRequired: '', singleUseOnly: false, requiresPayment: false, description: '', active: true, itemCode: undefined, programPlans: [] });
@@ -53,45 +50,23 @@ export class ConfiguracionReglasPage {
     });
   }
 
-  readonly pageTitle = computed(() => {
-    switch (this.mode()) {
-      case 'advising': return 'Tipos de Asesoría y Vigencias Reglamentarias';
-      case 'slas': return 'Plazos Reglamentarios, SLAs y Reglas de Bloqueo';
-      case 'formats': return 'Catálogo Maestro de Formatos Oficiales (GYT / INV)';
-      case 'policies': return 'Políticas e Incompatibilidades Docentes';
-      default: return 'Configuración institucional';
-    }
-  });
+  readonly pageTitle = computed(() =>
+    this.mode() === 'advising'
+      ? 'Tipos de Asesoría y Vigencias Reglamentarias'
+      : 'Políticas e Incompatibilidades Docentes',
+  );
 
-  readonly pageDescription = computed(() => {
-    switch (this.mode()) {
-      case 'degrees': return 'Parametrización de Pregrado, Maestrías, Doctorado y Segundas Especialidades, sustentación e idiomas.';
-      case 'advising': return 'Configuración de asesoría temprana, gratuita (6 meses), individual (12 meses) y talleres (5 meses).';
-      case 'slas': return 'Control de plazos por etapa (10 días de revisión con bloqueo por Dr. William Sánchez, 20 días previa, etc.).';
-      case 'formats': return 'Catálogo oficial de formatos normalizados para las distintas etapas del proceso de titulación UPSJB.';
-      case 'policies': return 'Validaciones de incompatibilidad: asesor no puede ser jurado, revisor sí puede ser jurado, etc.';
-      default: return 'Configuración institucional.';
-    }
-  });
-
-  readonly filteredDegrees = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    return this.rulesService.degrees().filter((d) => !q || d.name.toLowerCase().includes(q) || d.level.toLowerCase().includes(q));
-  });
+  readonly pageDescription = computed(() =>
+    this.mode() === 'advising'
+      ? 'Configuración de asesoría temprana, gratuita, individual y talleres.'
+      : 'Validaciones de incompatibilidad entre roles docentes.',
+  );
 
   readonly filteredAdvising = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
-    return this.rulesService.advisingTypes().filter((a) => !q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q));
-  });
-
-  readonly filteredSlas = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    return this.rulesService.slas().filter((s) => !q || s.stageName.toLowerCase().includes(q) || s.actionName.toLowerCase().includes(q));
-  });
-
-  readonly filteredFormats = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    return this.rulesService.formats().filter((f) => !q || f.code.toLowerCase().includes(q) || f.name.toLowerCase().includes(q));
+    return this.rulesService.advisingTypes().filter((a) =>
+      !q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q),
+    );
   });
 
   readonly filteredPolicies = computed(() => {
@@ -101,10 +76,7 @@ export class ConfiguracionReglasPage {
 
   readonly recordCount = computed(() => {
     switch (this.mode()) {
-      case 'degrees': return this.filteredDegrees().length;
       case 'advising': return this.filteredAdvising().length;
-      case 'slas': return this.filteredSlas().length;
-      case 'formats': return this.filteredFormats().length;
       case 'policies': return this.filteredPolicies().length;
     }
   });
@@ -113,8 +85,14 @@ export class ConfiguracionReglasPage {
     this.searchQuery.set((event.target as HTMLInputElement).value);
   }
 
+  readonly advisingLoading = this.rulesService.advisingLoading;
+  readonly advisingError = this.rulesService.advisingError;
+  readonly advisingSaving = signal(false);
+  readonly policiesLoading = this.rulesService.policiesLoading;
+  readonly policiesError = this.rulesService.policiesError;
+
   togglePolicy(id: string): void {
-    this.rulesService.togglePolicy(id);
+    void this.rulesService.togglePolicy(id);
   }
 
   openAdvising(item?: AdvisingTypeConfig): void {
@@ -124,6 +102,7 @@ export class ConfiguracionReglasPage {
       : { id: `asesoria-${Date.now()}`, name: '', durationMonths: 1, conditionRequired: '', singleUseOnly: false, requiresPayment: false, description: '', active: true, itemCode: undefined, programPlans: [], programPlanIds: [], reasonActionIds: [] });
     this.programPlanSearch.set('');
     this.reasonActionSearch.set('');
+    this.rulesService.advisingError.set('');
     this.advisingFormOpen.set(true);
   }
   setAdvisingField(field: keyof AdvisingTypeConfig, event: Event): void { const target = event.target as HTMLInputElement | HTMLTextAreaElement; this.advisingDraft.update((draft) => ({ ...draft, [field]: field === 'durationMonths' || field === 'itemCode' ? Number(target.value) : target.value })); }
@@ -151,6 +130,14 @@ export class ConfiguracionReglasPage {
     const selected = this.reasonNames(item.reasonActionIds);
     return selected === 'Sin asignar' ? item.conditionRequired : selected;
   }
-  saveAdvising(event: Event): void { event.preventDefault(); const value = this.advisingDraft(); if (!value.name.trim() || !value.itemCode || !value.conditionRequired.trim()) return; this.rulesService.saveAdvisingType(value); this.advisingFormOpen.set(false); }
-  annulAdvising(id: string): void { this.rulesService.setAdvisingTypeActive(id, false); }
+  async saveAdvising(event: Event): Promise<void> {
+    event.preventDefault();
+    const value = this.advisingDraft();
+    if (this.advisingSaving() || !value.name.trim() || !value.itemCode || !value.conditionRequired.trim()) return;
+    this.advisingSaving.set(true);
+    const saved = await this.rulesService.saveAdvisingType(value);
+    this.advisingSaving.set(false);
+    if (saved) this.advisingFormOpen.set(false);
+  }
+  annulAdvising(id: string): void { void this.rulesService.setAdvisingTypeActive(id, false); }
 }

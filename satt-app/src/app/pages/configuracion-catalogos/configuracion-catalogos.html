@@ -1,60 +1,233 @@
+<main class="catalog-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Configuración académica</span>
+      <h1>Etapas y modalidades</h1>
+      <p>Administra las modalidades de titulación y las etapas de cada una en una sola pantalla.</p>
+    </div>
+    <div class="heading-actions">
+      <button class="btn btn-secondary" type="button" data-access-action="crear" (click)="openCreateModality()">＋ Nueva modalidad</button>
+      <button class="btn btn-primary" type="button" data-access-action="crear" [disabled]="activeModalities().length === 0" (click)="openCreateStage()">＋ Nueva etapa</button>
+    </div>
+  </header>
 
-    <main class="catalog-page">
-      <header class="page-heading">
-        <div>
-          <span class="eyebrow">CONFIGURACIÓN ACADÉMICA</span>
-          <h1>{{ mode() === 'modalities' ? 'Modalidades de titulación' : 'Etapas por modalidad' }}</h1>
-          <p>{{ mode() === 'modalities' ? 'Administra las modalidades disponibles para los procesos de titulación.' : 'Define las etapas, su orden y estado para cada modalidad.' }}</p>
-        </div>
-        <button class="primary" type="button" (click)="openCreate()" [disabled]="mode() === 'stages' && activeModalities.length === 0">＋ {{ mode() === 'modalities' ? 'Nueva modalidad' : 'Nueva etapa' }}</button>
-      </header>
+  @if (workflow.catalogLoading()) {
+    <p class="api-status" role="status">Cargando modalidades y etapas desde SATT.API…</p>
+  } @else if (workflow.catalogError()) {
+    <p class="api-status api-status--error" role="alert">{{ workflow.catalogError() }}</p>
+  }
 
-      <section class="catalog-card">
-        <div class="toolbar">
-          <label class="search"><span>Buscar</span><input [value]="query()" (input)="setQuery($event)" [placeholder]="mode() === 'modalities' ? 'Nombre o descripción' : 'Nombre de etapa'" /></label>
-          @if (mode() === 'stages') {
-            <label><span>Modalidad</span><select [value]="selectedModality()" (change)="setSelectedModality($event)"><option value="all">Todas las modalidades</option>@for (modality of workflow.modalities(); track modality.id) { <option [value]="modality.id">{{ modality.name }}</option> }</select></label>
-          }
-          <label><span>Estado</span><select [value]="statusFilter()" (change)="setStatusFilter($event)"><option value="all">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label>
-          <span class="result-count">{{ filteredRows.length }} registros</span>
-        </div>
-
-        <div class="table-wrap">
-          @if (mode() === 'modalities') {
-            <table><thead><tr><th>N°</th><th>Modalidad</th><th>Descripción</th><th>Etapas</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-              @for (row of pagedModalities; track row.id; let index = $index) {
-                <tr><td>{{ rowNumber(index) }}</td><td class="main-cell">{{ row.name }}</td><td>{{ row.description || 'Sin descripción' }}</td><td><span class="count-chip">{{ activeStageCount(row.id) }}</span></td><td><span class="badge" [class.badge--off]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td><td class="actions"><button type="button" (click)="openEditModality(row)">Editar</button><button type="button" (click)="toggleModality(row)">{{ row.active ? 'Inactivar' : 'Activar' }}</button><button class="danger" type="button" (click)="removeModality(row)">Inactivar</button></td></tr>
-              } @empty { <tr><td class="empty" colspan="6">No se encontraron modalidades.</td></tr> }
-            </tbody></table>
-          } @else {
-            <table><thead><tr><th>N°</th><th>Orden</th><th>Etapa</th><th>Modalidad</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-              @for (row of pagedStages; track row.id; let index = $index) {
-                <tr><td>{{ rowNumber(index) }}</td><td><span class="order-chip">{{ row.order }}</span></td><td class="main-cell">{{ row.name }}</td><td>{{ modalityName(row.modalityId) }}</td><td><span class="badge" [class.badge--off]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td><td class="actions"><button type="button" (click)="openEditStage(row)">Editar</button><button type="button" (click)="toggleStage(row)">{{ row.active ? 'Inactivar' : 'Activar' }}</button><button class="danger" type="button" (click)="removeStage(row)">Inactivar</button></td></tr>
-              } @empty { <tr><td class="empty" colspan="6">No hay etapas para los filtros seleccionados.</td></tr> }
-            </tbody></table>
-          }
-        </div>
-
-        <footer class="pagination"><span>Página {{ page() }} de {{ totalPages }}</span><div><button type="button" [disabled]="page() <= 1" (click)="changePage(-1)">Anterior</button><button type="button" [disabled]="page() >= totalPages" (click)="changePage(1)">Siguiente</button></div></footer>
-      </section>
-
-      @if (modalOpen()) {
-        <div class="backdrop" (click)="closeModal()"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">
-          <header><div><span class="eyebrow">MANTENIMIENTO</span><h2 id="dialog-title">{{ editId() ? 'Editar' : 'Nueva' }} {{ mode() === 'modalities' ? 'modalidad' : 'etapa' }}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="closeModal()">×</button></header>
-          <form (submit)="$event.preventDefault(); save()">
-            @if (mode() === 'modalities') {
-              <label>Nombre de la modalidad<input [value]="name()" (input)="setName($event)" maxlength="120" required placeholder="Ej. Tesis" /></label>
-              <label>Descripción<textarea [value]="description()" (input)="setDescription($event)" rows="3" maxlength="300" placeholder="Descripción opcional"></textarea></label>
-            } @else {
-              <label>Modalidad<select [value]="formModalityId()" (change)="setFormModality($event)" required>@for (modality of stageFormModalities; track modality.id) { <option [value]="modality.id" [disabled]="!modality.active">{{ modality.name }}{{ modality.active ? '' : ' · Inactiva' }}</option> }</select></label>
-              <label>Nombre de la etapa<input [value]="name()" (input)="setName($event)" maxlength="100" required placeholder="Ej. Inscripción" /></label>
-              <label>Orden secuencial (1–{{ maxStageOrder }})<input type="number" min="1" [max]="maxStageOrder" [value]="order()" (input)="setOrder($event)" required /></label>
-            }
-            @if (editId()) { <label class="check"><input type="checkbox" [checked]="active()" (change)="setActive($event)" /> Registro activo</label> }
-            @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
-            <footer><button class="secondary" type="button" (click)="closeModal()">Cancelar</button><button class="primary" type="submit">{{ editId() ? 'Guardar cambios' : 'Crear registro' }}</button></footer>
-          </form>
-        </section></div>
+  @if (notice(); as message) {
+    <div class="notice" [class.notice--error]="message.type === 'error'" [attr.role]="message.type === 'error' ? 'alert' : 'status'">
+      <span>{{ message.text }}</span>
+      @if (createdStageId(); as stageId) {
+        <a class="link-action" data-access-action="editar" routerLink="/configuracion/etapas-reglas" [queryParams]="{ stage: workflow.resolveStageId(stageId) }">Configurar requisitos y reglas</a>
       }
-    </main>
-  
+      <button class="notice-close" type="button" aria-label="Cerrar aviso" (click)="dismissNotice()">×</button>
+    </div>
+  }
+
+  <section class="catalog-card" aria-label="Etapas por modalidad">
+    <div class="toolbar">
+      <label class="field search">
+        <span>Buscar</span>
+        <input type="search" [value]="query()" (input)="setQuery($event)" placeholder="Modalidad o etapa" />
+      </label>
+      <label class="field">
+        <span>Modalidad</span>
+        <select (change)="setSelectedModality($event)">
+          <option value="all" [selected]="selectedModality() === 'all'">Todas</option>
+          @for (modality of workflow.modalities(); track modality.id) {
+            <option [value]="modality.id" [selected]="selectedModality() === modality.id">{{ modality.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Estado</span>
+        <select (change)="setStatusFilter($event)">
+          <option value="all" [selected]="statusFilter() === 'all'">Todos</option>
+          <option value="active" [selected]="statusFilter() === 'active'">Activo</option>
+          <option value="inactive" [selected]="statusFilter() === 'inactive'">Inactivo</option>
+        </select>
+      </label>
+      <span class="result-count">{{ filteredModalities().length }} modalidades</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-number" scope="col">N°</th>
+            <th scope="col">Modalidad y etapas</th>
+            <th scope="col">Sustentación</th>
+            <th scope="col">Etapas activas</th>
+            <th scope="col">Estado</th>
+            <th class="col-actions" scope="col">Acciones</th>
+          </tr>
+        </thead>
+        @for (row of pagedModalities(); track row.id; let index = $index) {
+          <tbody>
+            <tr class="modality-row">
+              <td class="col-number" data-label="N°">{{ rowNumber(index) }}</td>
+              <td class="main-cell" data-label="Modalidad">
+                <button class="expander" type="button" [attr.aria-expanded]="isExpanded(row.id)" [attr.aria-controls]="'stages-' + row.id" (click)="toggleExpanded(row.id)">
+                  <span class="chevron" [class.chevron--open]="isExpanded(row.id)" aria-hidden="true">▸</span>
+                  <span>{{ row.name }}</span>
+                </button>
+              </td>
+              <td data-label="Sustentación"><span class="badge" [class.badge--off]="!row.sustentation">{{ row.sustentation ? 'Sí' : 'No' }}</span></td>
+              <td data-label="Etapas activas"><span class="count-chip">{{ activeStageCount(row.id) }} / {{ stagesOf(row.id).length }}</span></td>
+              <td data-label="Estado"><span class="badge" [class.badge--off]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td>
+              <td class="actions" data-label="Acciones">
+                @if (buttonAvailable('Editar')) { <button class="act" type="button" data-access-action="editar" (click)="openEditModality(row)">{{ buttonLabel('Editar') }}</button> }
+                @if (row.active) { <button class="act" type="button" data-access-action="crear" (click)="openCreateStage(row)">＋ Etapa</button> }
+                @if (buttonAvailable(row.active ? 'Inactivar' : 'Activar')) {
+                  <button class="act" [class.act--danger]="row.active" type="button" data-access-action="inactivar" (click)="toggleModality(row)">{{ buttonLabel(row.active ? 'Inactivar' : 'Activar') }}</button>
+                }
+              </td>
+            </tr>
+            @if (isExpanded(row.id)) {
+              <tr class="stages-row">
+                <td></td>
+                <td colspan="5" [id]="'stages-' + row.id">
+                  @if (stagesOf(row.id).length) {
+                    <ol class="stage-list">
+                      @for (stage of stagesOf(row.id); track stage.id) {
+                        <li class="stage-item" [class.stage-item--off]="!stage.active">
+                          <span class="order-chip" aria-label="Orden">{{ stage.order }}</span>
+                          <span class="stage-name">{{ stage.name }}</span>
+                          <span class="badge" [class.badge--off]="!stage.active">{{ stage.active ? 'Activo' : 'Inactivo' }}</span>
+                          <span class="actions">
+                            @if (buttonAvailable('Editar')) { <button class="act" type="button" data-access-action="editar" (click)="openEditStage(stage)">{{ buttonLabel('Editar') }}</button> }
+                            @if (stage.active) { <a class="act act--link" data-access-action="editar" routerLink="/configuracion/etapas-reglas" [queryParams]="{ stage: stage.id }">Requisitos y reglas</a> }
+                            @if (buttonAvailable(stage.active ? 'Inactivar' : 'Activar')) {
+                              <button class="act" [class.act--danger]="stage.active" type="button" data-access-action="inactivar" (click)="toggleStage(stage)">{{ buttonLabel(stage.active ? 'Inactivar' : 'Activar') }}</button>
+                            }
+                          </span>
+                        </li>
+                      }
+                    </ol>
+                  } @else {
+                    <p class="stage-empty">Esta modalidad aún no tiene etapas.</p>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        } @empty {
+          <tbody><tr><td class="empty" colspan="6">No se encontraron modalidades ni etapas para los filtros seleccionados.</td></tr></tbody>
+        }
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <span class="pagination-summary">
+        @if (filteredModalities().length) { Mostrando {{ rangeStart() }}–{{ rangeEnd() }} de {{ filteredModalities().length }} modalidades } @else { Sin registros }
+      </span>
+      <label class="page-size">
+        <span>Por página</span>
+        <select aria-label="Registros por página" (change)="setPageSize($event)">
+          @for (size of pageSizeOptions; track size) { <option [value]="size" [selected]="size === pageSize()">{{ size }}</option> }
+        </select>
+      </label>
+      <div class="pagination-controls">
+        <button class="btn btn-secondary" type="button" [disabled]="currentPage() <= 1" (click)="changePage(-1)">Anterior</button>
+        <span>Página {{ currentPage() }} de {{ totalPages() }}</span>
+        <button class="btn btn-secondary" type="button" [disabled]="currentPage() >= totalPages()" (click)="changePage(1)">Siguiente</button>
+      </div>
+    </footer>
+  </section>
+
+  @if (modalOpen()) {
+    <div class="backdrop" (click)="closeModal()">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" (click)="$event.stopPropagation()">
+        <header class="dialog-header">
+          <div>
+            <span class="eyebrow">Mantenimiento</span>
+            <h2 id="dialog-title">{{ editId() ? 'Editar' : 'Nueva' }} {{ formKind() === 'modality' ? 'modalidad' : 'etapa' }}</h2>
+          </div>
+          <button class="close" type="button" aria-label="Cerrar" (click)="closeModal()">×</button>
+        </header>
+
+        <form class="form" novalidate (submit)="$event.preventDefault(); save()">
+          @if (formKind() === 'modality') {
+            <div class="field" [class.field--error]="fieldErrors().name">
+              <label for="f-name">Nombre de la modalidad <strong aria-hidden="true">*</strong></label>
+              <input id="f-name" [value]="name()" (input)="setName($event)" maxlength="120" placeholder="Ej. Tesis" [attr.aria-invalid]="!!fieldErrors().name" />
+              @if (fieldErrors().name; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+            </div>
+            <label class="check">
+              <input type="checkbox" [checked]="requiresDefense()" (change)="requiresDefense.set(checked($event))" />
+              <span>Requiere sustentación</span>
+            </label>
+          } @else {
+            <div class="field" [class.field--error]="fieldErrors().name">
+              <label for="f-name">Nombre de la etapa <strong aria-hidden="true">*</strong></label>
+              <input id="f-name" [value]="name()" (input)="setName($event)" maxlength="100" placeholder="Ej. Inscripción" [attr.aria-invalid]="!!fieldErrors().name" />
+              @if (fieldErrors().name; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+            </div>
+
+            @if (editId()) {
+              <div class="field-row">
+                <div class="field" [class.field--error]="fieldErrors().modalities">
+                  <label for="f-modality">Modalidad <strong aria-hidden="true">*</strong></label>
+                  <select id="f-modality" (change)="setFormModality($event)" [attr.aria-invalid]="!!fieldErrors().modalities">
+                    <option value="" [selected]="!formModalityIds().length">Seleccionar</option>
+                    @for (modality of stageFormModalities(); track modality.id) {
+                      <option [value]="modality.id" [disabled]="!modality.active" [selected]="isModalitySelected(modality.id)">{{ modality.name }}{{ modality.active ? '' : ' · Inactiva' }}</option>
+                    }
+                  </select>
+                  @if (fieldErrors().modalities; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+                </div>
+                <div class="field" [class.field--error]="fieldErrors().order">
+                  <label for="f-order">Orden (1–{{ maxStageOrder() }})</label>
+                  <input id="f-order" type="number" min="1" [max]="maxStageOrder()" [value]="order()" (input)="setOrder($event)" [attr.aria-invalid]="!!fieldErrors().order" />
+                  @if (fieldErrors().order; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+                </div>
+              </div>
+            } @else {
+              <fieldset class="field chips-field" [class.field--error]="fieldErrors().modalities">
+                <legend>Modalidades <strong aria-hidden="true">*</strong> <span class="legend-hint">({{ formModalityIds().length }} seleccionadas)</span></legend>
+                <div class="chips" role="group" aria-label="Modalidades de la etapa">
+                  @for (modality of activeModalities(); track modality.id) {
+                    <button class="chip" type="button" [class.chip--on]="isModalitySelected(modality.id)" [attr.aria-pressed]="isModalitySelected(modality.id)" (click)="toggleFormModality(modality.id)">
+                      {{ modality.name }}
+                    </button>
+                  }
+                </div>
+                @if (fieldErrors().modalities; as message) { <small class="field-error" role="alert">{{ message }}</small> }
+                <small class="hint">La etapa se agrega al final de cada modalidad elegida; puedes reordenarla al editarla.</small>
+              </fieldset>
+            }
+          }
+
+          @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
+          <footer class="dialog-actions">
+            <button class="btn btn-secondary" type="button" (click)="closeModal()">{{ buttonLabel('Cancelar') }}</button>
+            <button class="btn btn-primary" type="submit">{{ editId() ? buttonLabel('Guardar', 'Guardar cambios') : 'Crear' }}</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (pendingInactivation(); as pending) {
+    <div class="backdrop" (click)="cancelInactivation()">
+      <section class="dialog dialog--confirm" role="alertdialog" aria-modal="true" aria-labelledby="inactivate-title" (click)="$event.stopPropagation()">
+        <div class="confirmation">
+          <div class="confirmation-icon" aria-hidden="true">!</div>
+          <p id="inactivate-title">{{ pending.kind === 'modality' ? '¿Está seguro de que desea inactivar esta modalidad?' : '¿Está seguro de que desea inactivar esta etapa?' }}</p>
+          <strong class="confirmation-name">{{ pending.record.name }}</strong>
+          <span>
+            @if (pending.kind === 'modality') { Sus etapas asociadas también quedarán inactivas. Se conservarán las relaciones y el historial. }
+            @else { Se conservará el registro y su relación con la modalidad. }
+          </span>
+        </div>
+        <footer class="dialog-actions">
+          <button class="btn btn-secondary" type="button" (click)="cancelInactivation()">{{ buttonLabel('Cancelar') }}</button>
+          <button class="btn btn-primary" type="button" (click)="confirmInactivation()">Sí, inactivar</button>
+        </footer>
+      </section>
+    </div>
+  }
+</main>

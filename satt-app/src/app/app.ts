@@ -84,100 +84,35 @@ export class AppComponent implements OnDestroy {
   const inicio = (path = '/home', queryParams?: Record<string, string>) =>
     ({ ...item('Inicio', 'dashboard', path, queryParams), isMain: true });
 
+  // Sección única de gestión: Mi panel, Bandeja de solicitudes, Documentos y Alertas (sin secciones por rol).
+  const gestion = (alertsLabel = 'Alertas'): NavSection => section('GESTIÓN', [
+    { ...item('Mi panel', 'dashboard', '/home'), isMain: true },
+    item('Bandeja de solicitudes', 'inbox', '/bandeja-solicitudes'),
+    item('Documentos', 'file', '/documentos'),
+    item(alertsLabel, 'bell', '/alertas')
+  ]);
+
   const menuPorPerfil: Record<string, NavSection[]> = {
     tesista: [
       section('MI TITULACIÓN', [
         {
-          ...inicio('/tesista', { section: 'home' }),
-          children: [
-            item('Mis propuestas', 'book', '/tesista', { section: 'propuestas' })
-          ]
+          ...inicio('/tesista', { section: 'home' })
         },
+        item('Mis propuestas', 'book', '/tesista', { section: 'propuestas' }),
         item('Mi perfil', 'users', '/perfil'),
         item('Alertas', 'bell', '/alertas')
       ])
     ],
 
-    asesor: [
-      section('Asesoría', [
-        inicio(),
-        item('Tesistas', 'users', '/tesistas'),
-        item('Expedientes', 'book', '/expediente'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ],
-
-    revisor: [
-      section('Revisión', [
-        inicio('/revisiones'),
-        item('Revisiones', 'book', '/revisiones'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ],
-
-    jurado: [
-      section('Sustentación', [
-        inicio('/defensa'),
-        item('Defensas', 'book', '/defensa'),
-        item('Actas', 'book', '/actas'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ],
-
-    coordinador: [
-      section('Coordinación', [
-        inicio(),
-        item('Tesistas', 'users', '/tesistas'),
-        item('Docentes', 'users', '/docentes'),
-        item('Escuela', 'book', '/escuela'),
-        item('Revisiones', 'book', '/revisiones'),
-        item('Actas', 'book', '/actas'),
-        item('Grados y Títulos', 'book', '/grados'),
-        item('Graduación', 'book', '/graduacion'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ],
-
-    ciei: [
-      section('Comité de Ética', [
-        inicio('/ciei'),
-        item('Gestión CIEI', 'book', '/ciei'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ],
-
-    grados: [
-      section('Grados y Títulos', [
-        inicio('/grados'),
-        item('Gestión de grados', 'book', '/grados'),
-        item('Graduación', 'book', '/graduacion'),
-        item('Actas', 'book', '/actas'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ],
+    asesor: [gestion()],
+    revisor: [gestion()],
+    jurado: [gestion()],
+    grados: [gestion()],
+    coordinador: [gestion()],
+    escuela: [gestion()],
 
     administrativo: [
-      section('Principal', [
-        inicio()
-      ]),
-      section('Gestión académica', [
-        item('Tesistas', 'users', '/tesistas'),
-        item('Docentes', 'users', '/docentes'),
-        item('Escuela', 'book', '/escuela'),
-        item('Expedientes', 'book', '/expediente'),
-        item('Revisiones', 'book', '/revisiones'),
-        item('Defensas', 'book', '/defensa'),
-        item('Actas', 'book', '/actas'),
-        item('Grados y Títulos', 'book', '/grados'),
-        item('Graduación', 'book', '/graduacion'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ]),
+      gestion('Alertas globales'),
       section('Configuración', [
         {
           label: 'Configuración',
@@ -186,15 +121,19 @@ export class AppComponent implements OnDestroy {
           children: [
             item('Líneas de investigación', 'research', '/configuracion/lineas-investigacion'),
             item('Áreas de investigación', 'research', '/configuracion/areas-investigacion'),
+            item('Mantenimiento para ODS', 'research', '/configuracion/ods'),
+            item('Fuente de financiamiento', 'research', '/configuracion/fuentes-financiamiento'),
+            item('Enmienda', 'research', '/configuracion/enmiendas'),
             item('Flujos de propuesta', 'settings', '/configuracion/flujos-propuesta'),
             item('Requisitos', 'settings', '/configuracion/requisitos'),
             item('Modalidades de titulación', 'settings', '/configuracion/modalidades-titulacion'),
-            item('Grados por programa', 'settings', '/configuracion/grados-programas'),
-            item('Tipos de asesoría', 'settings', '/configuracion/tipos-asesoria'),
-            item('Plazos SLA', 'settings', '/configuracion/plazos-sla'),
+            item('Designación', 'users', '/configuracion/designacion'),
+            item('Rol docente', 'users', '/configuracion/rol-docente'),
             item('Reglas de negocio', 'settings', '/configuracion/reglas-negocio'),
             item('Etapas', 'settings', '/configuracion/etapas'),
+            item('Estados de Expediente', 'clipboard', '/configuracion/estados-expediente'),
             item('Menús', 'settings', '/configuracion/menu'),
+            item('Botones', 'settings', '/configuracion/botones'),
             item('Usuarios y perfiles', 'users', '/configuracion/usuarios-perfiles'),
             item('Notificaciones', 'bell', '/configuracion/notificaciones')
           ]
@@ -212,14 +151,6 @@ export class AppComponent implements OnDestroy {
       ])
     ],
 
-    'workflow-docente-ciei': [
-      section('Docencia CIEI', [
-        inicio(),
-        item('Gestión CIEI', 'book', '/ciei'),
-        item('Documentos', 'book', '/documentos'),
-        item('Alertas', 'bell', '/alertas')
-      ])
-    ]
   };
   // Comprueba que el identificador siga existiendo
   // en el catálogo de perfiles de la sesión.
@@ -299,9 +230,10 @@ export class AppComponent implements OnDestroy {
 
   private actionForButton(button: HTMLElement): string | null {
     const explicit = button.dataset['accessAction'];
-    if (explicit) return explicit;
+    if (explicit) return explicit === 'none' ? null : explicit;
     const label = `${button.innerText ?? ''} ${button.getAttribute('aria-label') ?? ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
-    if (/eliminar|borrar|anular|inactivar|desactivar/.test(label)) return 'inactivar';
+    if (/eliminar|borrar/.test(label)) return 'eliminar';
+    if (/anular|inactivar|desactivar/.test(label)) return 'inactivar';
     if (/editar|modificar|actualizar|aprobar|rechazar|revisar/.test(label)) return 'editar';
     if (/crear|agregar|nuevo|nueva|registrar|emitir|subir archivo/.test(label)) return 'crear';
     if (/consultar|buscar|ver detalles|ver documento|descargar|visualizar/.test(label)) return 'consultar';

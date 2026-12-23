@@ -123,8 +123,6 @@ export class LoginPage {
     'coordinador de escuela profesional': 'coordinador',
     'administrador': 'administrativo',
     'administrador maestro': 'administrativo',
-    'comite de etica': 'ciei',
-    'comite de etica ciei': 'ciei',
     'docente del ciei': 'workflow-docente-ciei',
   };
 

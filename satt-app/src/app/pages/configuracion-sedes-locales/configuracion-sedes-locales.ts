@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { AccessControlService } from '../../services/access-control.service';
-import { ResearchBranch, ResearchCampus, ResearchCatalogService } from '../../services/research-catalog.service';
 
-type CatalogTab = 'branches' | 'locals';
+import { SedeCampusDto, SedeCampusService } from '../../services/sede-campus.service';
+
+const normalize = (value: string): string =>
+  value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase().trim();
 
 @Component({
   selector: 'app-configuracion-sedes-locales',
@@ -13,84 +15,80 @@ type CatalogTab = 'branches' | 'locals';
   styleUrl: './configuracion-sedes-locales.scss',
 })
 export class ConfiguracionSedesLocalesPage {
-  readonly catalog = inject(ResearchCatalogService);
-  private readonly access = inject(AccessControlService);
-  readonly tab = signal<CatalogTab>('branches');
+  private readonly sedeCampusService = inject(SedeCampusService);
+
+  // Vista de solo consulta: búsqueda, orden alfabético y paginación.
+  readonly pageSizes = [5, 10, 20, 50];
   readonly query = signal('');
-  readonly stateFilter = signal('all');
-  readonly formOpen = signal(false);
-  readonly editId = signal<string | null>(null);
-  readonly branchId = signal('');
-  readonly code = signal('');
-  readonly name = signal('');
-  readonly active = signal(true);
-  readonly error = signal('');
-  readonly message = signal('');
-  readonly filteredBranches = computed(() => {
-    const query = this.query().trim().toLocaleLowerCase(); const state = this.stateFilter();
-    return this.catalog.branches().filter((branch) => (!query || [branch.code, branch.name].some((value) => value.toLocaleLowerCase().includes(query))) && (state === 'all' || (state === 'active' ? branch.active : !branch.active)));
-  });
-  readonly filteredLocals = computed(() => {
-    const query = this.query().trim().toLocaleLowerCase(); const state = this.stateFilter();
-    return this.catalog.campuses().filter((local) => {
-      const enabled = local.active !== false && this.catalog.branchIsActive(local);
-      return (!query || [local.code ?? '', local.name, local.branch ?? ''].some((value) => value.toLocaleLowerCase().includes(query))) && (state === 'all' || (state === 'active' ? enabled : !enabled));
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(10);
+  readonly locals = signal<SedeCampusDto[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal('');
+
+  constructor() {
+    this.sedeCampusService.list().subscribe({
+      next: (locals) => {
+        this.locals.set(locals);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(this.getLoadError(error));
+      },
     });
+  }
+
+  readonly filteredLocals = computed(() => {
+    const query = normalize(this.query());
+    return this.locals()
+      .filter((local) => !query
+        || normalize(local.codigoCampus ?? '').includes(query)
+        || normalize(local.nombre).includes(query)
+        || normalize(local.filial ?? '').includes(query)
+        || normalize(local.codigoFilial ?? '').includes(query))
+      .sort((a, b) => (a.codigoCampus ?? '').localeCompare(b.codigoCampus ?? '', 'es', { sensitivity: 'base', numeric: true }));
   });
 
-  value(event: Event): string { return (event.target as HTMLInputElement | HTMLSelectElement).value; }
-  checked(event: Event): boolean { return (event.target as HTMLInputElement).checked; }
-  setTab(tab: CatalogTab): void { this.tab.set(tab); this.formOpen.set(false); this.message.set(''); }
-  localCount(branch: ResearchBranch): number { return this.catalog.campuses().filter((local) => local.branchId === branch.id || (!local.branchId && local.branch === branch.name)).length; }
-  selectableBranches(): ResearchBranch[] { const current = this.catalog.branches().find((item) => item.id === this.branchId()); return this.catalog.branches().filter((item) => item.active || item.id === current?.id); }
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredLocals().length / this.pageSize())));
+  readonly safePage = computed(() => Math.min(this.currentPage(), this.totalPages()));
+  readonly paginatedLocals = computed(() => {
+    const start = (this.safePage() - 1) * this.pageSize();
+    return this.filteredLocals().slice(start, start + this.pageSize());
+  });
+  readonly pageStart = computed(() => this.filteredLocals().length ? (this.safePage() - 1) * this.pageSize() + 1 : 0);
+  readonly pageEnd = computed(() => Math.min(this.safePage() * this.pageSize(), this.filteredLocals().length));
 
-  openCreate(): void {
-    this.editId.set(null); this.error.set(''); this.message.set(''); this.active.set(true);
-    if (this.tab() === 'branches') { this.code.set(`SEDE-${String(this.nextNumber(this.catalog.branches().map((item) => item.code))).padStart(3, '0')}`); this.name.set(''); }
-    else { const branch = this.catalog.branches().find((item) => item.active); this.branchId.set(branch?.id ?? ''); this.code.set(`LOCAL-${String(this.nextNumber(this.catalog.campuses().map((item) => item.code ?? ''))).padStart(3, '0')}`); this.name.set(''); }
-    this.formOpen.set(true);
+  value(event: Event): string {
+    return (event.target as HTMLInputElement | HTMLSelectElement).value;
   }
-  editBranch(branch: ResearchBranch): void { this.editId.set(branch.id); this.code.set(branch.code); this.name.set(branch.name); this.active.set(branch.active); this.error.set(''); this.message.set(''); this.formOpen.set(true); }
-  editLocal(local: ResearchCampus): void {
-    this.editId.set(local.id); this.code.set(local.code ?? ''); this.name.set(local.name); this.active.set(local.active !== false);
-    this.branchId.set(this.catalog.branches().find((branch) => branch.id === local.branchId || branch.name === local.branch)?.id ?? ''); this.error.set(''); this.message.set(''); this.formOpen.set(true);
-  }
-  closeForm(): void { this.formOpen.set(false); this.error.set(''); }
 
-  save(event: Event): void {
-    event.preventDefault();
-    if (this.tab() === 'branches') {
-      if (!this.catalog.saveBranch({ name: this.name(), code: this.code(), active: this.active() }, this.editId() ?? undefined)) { this.error.set('No se pudo guardar. Revisa que el código y el nombre no estén duplicados.'); return; }
-    } else {
-      const branch = this.catalog.branches().find((item) => item.id === this.branchId());
-      if (!branch) { this.error.set('Selecciona una sede o filial activa.'); return; }
-      if (!this.catalog.saveCampus({ name: this.name(), code: this.code(), branch: branch.name, branchId: branch.id, active: this.active() }, this.editId() ?? undefined)) { this.error.set('No se pudo guardar. Revisa que el código y nombre del local no estén duplicados.'); return; }
+  onSearch(value: string): void {
+    this.query.set(value);
+    this.currentPage.set(1);
+  }
+
+  setPageSize(value: string): void {
+    this.pageSize.set(Number(value) || 10);
+    this.currentPage.set(1);
+  }
+
+  nextPage(): void {
+    if (this.safePage() < this.totalPages()) this.currentPage.set(this.safePage() + 1);
+  }
+
+  previousPage(): void {
+    if (this.safePage() > 1) this.currentPage.set(this.safePage() - 1);
+  }
+
+  private getLoadError(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 0) {
+      return 'No se pudo conectar con SATT.API. Verifica que el backend esté activo en http://localhost:5292.';
     }
-    this.formOpen.set(false); this.message.set('');
+    if (error instanceof HttpErrorResponse && error.status === 401) {
+      return 'La API requiere iniciar sesión para consultar las sedes.';
+    }
+    if (error instanceof Error) return error.message;
+    return 'Ocurrió un error al consultar las sedes.';
   }
-
-  toggleBranch(branch: ResearchBranch): void {
-    const active = !branch.active; const locals = this.catalog.campuses().filter((local) => local.branchId === branch.id || (!local.branchId && local.branch === branch.name));
-    const assignedUsers = this.access.users().filter((user) => locals.some((local) => user.campusIds.includes(local.id))).length;
-    if (!active && (locals.some((local) => local.active !== false) || assignedUsers) && !globalThis.confirm(`La sede/filial tiene ${locals.length} locales y ${assignedUsers} usuarios asignados. Al inactivarla, sus locales no estarán disponibles para nuevas asignaciones. ¿Continuar?`)) return;
-    this.catalog.setBranchActive(branch.id, active);
-  }
-  toggleLocal(local: ResearchCampus): void {
-    const active = local.active === false;
-    const assigned = this.access.users().some((user) => user.campusIds.includes(local.id));
-    if (!active && assigned && !globalThis.confirm('Este local está asignado a uno o más usuarios. Al inactivarlo, no estará disponible para nuevas asignaciones. ¿Continuar?')) return;
-    this.catalog.setCampusActive(local.id, active);
-  }
-  deleteBranch(branch: ResearchBranch): void {
-    if (this.localCount(branch)) { this.message.set(`“${branch.name}” tiene locales asociados. Inactívala para conservarlos.`); return; }
-    if (!globalThis.confirm(`¿Eliminar la sede/filial “${branch.name}”?`)) return;
-    const result = this.catalog.deleteBranch(branch.id); this.message.set(result === 'deleted' ? '' : 'La sede/filial no se pudo eliminar.');
-  }
-  deleteLocal(local: ResearchCampus): void {
-    const assigned = this.access.users().some((user) => user.campusIds.includes(local.id));
-    if (assigned || local.areas.length) { this.message.set(`“${local.name}” tiene usuarios asignados o datos de investigación asociados. Inactívalo para conservar las relaciones.`); return; }
-    if (!globalThis.confirm(`¿Eliminar el local “${local.name}” de ${local.branch}?`)) return;
-    this.catalog.removeCampus(local.id); this.message.set('');
-  }
-  private nextNumber(codes: string[]): number { return Math.max(0, ...codes.map((code) => Number(code.match(/(\d+)$/)?.[1] ?? 0))) + 1; }
 }

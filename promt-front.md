@@ -742,11 +742,10 @@ Las rutas reales incluyen:
 
 - `/login`
 - `/home` y `/inicio`
-- `/tesista`, `/tesista-detalle`, `/expediente`, `/perfil`
-- `/docentes`, `/revisiones`, `/actas`
-- `/escuela`, `/bandeja-solicitudes`
-- `/ciei`
-- `/grados`, `/defensa`, `/graduacion`, `/documentos`
+- `/tesista`, `/tesista-detalle`, `/perfil`
+- `/docentes`, 
+- `/bandeja-solicitudes`
+- `/grados`, `/documentos`
 - `/alertas`
 - `/configuracion/requisitos`, `/configuracion/tipos-asesoria`,
   `/configuracion/programa-plan-motivo-accion`,

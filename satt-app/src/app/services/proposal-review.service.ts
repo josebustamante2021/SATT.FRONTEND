@@ -60,6 +60,10 @@ export interface Proposal {
   resolutionIssued: boolean;
   reviewNotificaciones: ReviewNotificacion[];
   stages: ProposalWorkflowStage[];
+  /** Etapa vigente según `/configuracion/etapas` (id de `ModalityStageRecord`); la fija la bandeja y es opcional en datos previos. */
+  workflowStageId?: string;
+  /** Etapa (`workflowStageId`) en la que el coordinador asignó al revisor; el revisor solo la ve mientras siga en ella. */
+  reviewerStageId?: string;
 }
 
 export interface ReviewDocumentData {

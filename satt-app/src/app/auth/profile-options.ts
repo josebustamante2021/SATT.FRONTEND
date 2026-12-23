@@ -18,15 +18,9 @@ export const profileOptions = [
     label: 'Revisor',
     description: 'Evaluación de propuestas e informes de revisión.',
     initials: 'RE',
-    initialPath: '/revisiones',
+    initialPath: '/bandeja-solicitudes',
   },
-  {
-    key: 'jurado',
-    label: 'Jurado',
-    description: 'Evaluación de propuestas y sustentaciones.',
-    initials: 'JU',
-    initialPath: '/defensa',
-  },
+
   {
     key: 'coordinador',
     label: 'Coordinador',
@@ -36,20 +30,12 @@ export const profileOptions = [
     initialPath: '/home',
   },
   {
-    key: 'ciei',
-    label: 'Comité de Ética (CIEI)',
-    description:
-      'Evaluación ética institucional y solicitudes de enmienda.',
-    initials: 'CE',
-    initialPath: '/ciei',
-  },
-  {
     key: 'grados',
     label: 'Grados y Títulos',
     description:
       'Validación pre/post-sustentación, biblioteca y SUNEDU.',
     initials: 'GT',
-    initialPath: '/grados',
+    initialPath: '/home',
   },
   {
     key: 'administrativo',
@@ -57,14 +43,6 @@ export const profileOptions = [
     description:
       'Administración integral del aplicativo, perfiles y permisos.',
     initials: 'AD',
-    initialPath: '/home',
-  },
-  {
-    key: 'workflow-docente-ciei',
-    label: 'Docente CIEI',
-    description:
-      'Funciones docentes asignadas dentro del CIEI.',
-    initials: 'DC',
     initialPath: '/home',
   },
 ] as const;

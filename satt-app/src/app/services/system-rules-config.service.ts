@@ -1,15 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-export interface AcademicDegreeConfig {
-  id: string;
-  name: string;
-  level: 'Pregrado' | 'Posgrado' | 'Segunda Especialidad';
-  requiresDefense: boolean;
-  requiredForeignLanguages: number;
-  allowedModalities: string[];
-  active: boolean;
-}
-
+/** Tipo de asesoría de SATT.API (`/api/TipoAsesoria`); el id es `ID_TIPO_ASESORIA` como texto. */
 export interface AdvisingTypeConfig {
   id: string;
   name: string;
@@ -24,18 +17,6 @@ export interface AdvisingTypeConfig {
   programPlans?: string[];
   programPlanIds?: string[];
   reasonActionIds?: string[];
-}
-
-export interface SlaRuleConfig {
-  id: string;
-  stageName: string;
-  actionName: string;
-  limitDays: number;
-  daysType: 'habiles' | 'calendario';
-  autoBlockOnExpire: boolean;
-  unlockAuthorizer: string;
-  description: string;
-  active: boolean;
 }
 
 export interface OfficialFormatConfig {
@@ -61,6 +42,7 @@ export interface OfficialFormatHistoryEntry {
   detail: string;
 }
 
+/** Política docente de SATT.API (`/api/PoliticaDocente`, tabla `POLITICA_DOCENTE`); el id es `ID_POLITICA` como texto. */
 export interface TeacherPolicyConfig {
   id: string;
   ruleTitle: string;
@@ -68,177 +50,24 @@ export interface TeacherPolicyConfig {
   ruleDescription: string;
 }
 
-const initialDegrees: AcademicDegreeConfig[] = [
-  {
-    id: 'pregrado',
-    name: 'Pregrado',
-    level: 'Pregrado',
-    requiresDefense: true,
-    requiredForeignLanguages: 1,
-    allowedModalities: ['Tesis', 'Trabajo de suficiencia profesional', 'Artículo científico', 'Taller de trabajo de suficiencia profesional'],
-    active: true,
-  },
-  {
-    id: 'maestrias',
-    name: 'Maestrías',
-    level: 'Posgrado',
-    requiresDefense: true,
-    requiredForeignLanguages: 1,
-    allowedModalities: ['Tesis', 'Trabajo de investigación', 'Artículo científico'],
-    active: true,
-  },
-  {
-    id: 'doctorado',
-    name: 'Doctorado',
-    level: 'Posgrado',
-    requiresDefense: true,
-    requiredForeignLanguages: 2,
-    allowedModalities: ['Tesis'],
-    active: true,
-  },
-  {
-    id: 'segunda-esp-enf-est',
-    name: 'Segundas Especialidades (Enfermería / Estomatología)',
-    level: 'Segunda Especialidad',
-    requiresDefense: true,
-    requiredForeignLanguages: 1,
-    allowedModalities: ['Tesis', 'Trabajo académico', 'Artículo científico'],
-    active: true,
-  },
-  {
-    id: 'residentado-medico',
-    name: 'Segundas Especialidades (Medicina Humana / Residentado)',
-    level: 'Segunda Especialidad',
-    requiresDefense: false,
-    requiredForeignLanguages: 1,
-    allowedModalities: ['Proyecto de investigación'],
-    active: true,
-  },
-];
+/** Tipo de asesoría tal como lo expone SATT.API (`/api/TipoAsesoria`, tabla `TIPO_ASESORIA`). */
+interface TipoAsesoriaApi {
+  idTipoAsesoria: number;
+  codigo: string;
+  nombre: string;
+  vigenciaMeses: number | null;
+  unicaVez: boolean;
+  codigoItemPago: string | null;
+  generaPago: boolean;
+  condicionRequerida: string | null;
+  descripcion: string | null;
+  codigoFormato: string | null;
+  planes: number[];
+  motivos: number[];
+  activo: boolean;
+}
 
-const initialAdvisingTypes: AdvisingTypeConfig[] = [
-  {
-    id: 'temprana',
-    name: 'Asesoría Temprana',
-    durationMonths: 4,
-    conditionRequired: 'Estudiante',
-    singleUseOnly: true,
-    requiresPayment: true,
-    description: 'Vigencia de acuerdo a las asignaturas del plan de estudio en PS-CAMPUS. Solo por única vez.',
-    active: true,
-  },
-  {
-    id: 'gratuita',
-    name: 'Asesoría Gratuita',
-    durationMonths: 6,
-    conditionRequired: 'Bachiller',
-    singleUseOnly: true,
-    requiresPayment: false,
-    description: 'Vigencia de 6 meses para bachilleres. No paga tasa de título. Solo por única vez.',
-    active: true,
-  },
-  {
-    id: 'individual',
-    name: 'Asesoría Individual',
-    durationMonths: 12,
-    conditionRequired: 'Estudiante / Egresado / Bachiller',
-    singleUseOnly: false,
-    requiresPayment: true,
-    requiredFormatCode: 'GYT-FR-55',
-    description: 'Vigencia de 12 meses con formato GYT-FR-55 y validación de pago.',
-    active: true,
-  },
-  {
-    id: 'taller',
-    name: 'Asesoría Taller',
-    durationMonths: 5,
-    conditionRequired: 'Egresado / Bachiller',
-    singleUseOnly: false,
-    requiresPayment: true,
-    description: 'Vigencia de 5 meses según programación en campus con cuotas validadas.',
-    active: true,
-  },
-];
-
-const initialSlas: SlaRuleConfig[] = [
-  {
-    id: 'sla-revision',
-    stageName: 'Revisión de Propuesta',
-    actionName: 'Revisión y emisión de informe de docente revisor',
-    limitDays: 10,
-    daysType: 'habiles',
-    autoBlockOnExpire: true,
-    unlockAuthorizer: 'Dr. William Sánchez',
-    description: 'Al superar 10 días hábiles el sistema bloquea el expediente. Desbloqueo exclusivo con sustento.',
-    active: true,
-  },
-  {
-    id: 'sla-asesor-designacion',
-    stageName: 'Asesoría',
-    actionName: 'Designación de docente asesor por Escuela Profesional',
-    limitDays: 10,
-    daysType: 'habiles',
-    autoBlockOnExpire: false,
-    unlockAuthorizer: 'Director(a) de Escuela',
-    description: 'Plazo para emitir formato GYT-FR-31 y resolución directoral.',
-    active: true,
-  },
-  {
-    id: 'sla-jurado-designacion',
-    stageName: 'Sustentación',
-    actionName: 'Designación de terna de jurados (GYT-FR-48)',
-    limitDays: 10,
-    daysType: 'habiles',
-    autoBlockOnExpire: false,
-    unlockAuthorizer: 'Dirección de Grados y Títulos',
-    description: 'Plazo a partir de la aprobación pre-sustentación de Grados y Títulos.',
-    active: true,
-  },
-  {
-    id: 'sla-reunion-previa',
-    stageName: 'Sustentación',
-    actionName: 'Reunión previa de jurados (GYT-FR-44)',
-    limitDays: 20,
-    daysType: 'habiles',
-    autoBlockOnExpire: false,
-    unlockAuthorizer: 'Presidente de Jurado',
-    description: 'El jurado tiene 20 días hábiles para reunirse y emitir dictamen previo.',
-    active: true,
-  },
-  {
-    id: 'sla-subsanacion-jurado',
-    stageName: 'Sustentación',
-    actionName: 'Subsanación de observaciones de jurado',
-    limitDays: 20,
-    daysType: 'habiles',
-    autoBlockOnExpire: true,
-    unlockAuthorizer: 'Secretario de Jurado',
-    description: 'Tesista debe presentar tesis corregida, Turnitin, IA y GYT-FR-64.',
-    active: true,
-  },
-  {
-    id: 'sla-reconsideracion',
-    stageName: 'Sustentación',
-    actionName: 'Reconsideración de desaprobado en reunión previa',
-    limitDays: 5,
-    daysType: 'habiles',
-    autoBlockOnExpire: true,
-    unlockAuthorizer: 'Docente Asesor',
-    description: 'El egresado tiene un máximo de 5 días con aval del asesor para solicitar reconsideración.',
-    active: true,
-  },
-  {
-    id: 'sla-ciei-abandono',
-    stageName: 'CIEI (Ética)',
-    actionName: 'Levantamiento de observaciones del comité de ética',
-    limitDays: 30,
-    daysType: 'habiles',
-    autoBlockOnExpire: true,
-    unlockAuthorizer: 'Presidente CIEI',
-    description: 'Plazo de 30 días hábiles. Si vence se declara en abandono del proyecto.',
-    active: true,
-  },
-];
+const ADVISING_TYPES_API_ENDPOINT = 'http://localhost:5292/api/TipoAsesoria';
 
 const initialFormats: OfficialFormatConfig[] = [
   { code: 'GYT-FR-73', name: 'Designación de docente revisor', process: 'Revisión', mandatory: true, issuerRole: 'Escuela Profesional', description: 'Generado al designar revisor técnico.', active: true },
@@ -263,46 +92,170 @@ const initialFormats: OfficialFormatConfig[] = [
   { code: 'GYT-FR-35', name: 'Solicitud de cambio de tema / título', process: 'Complementario', mandatory: false, issuerRole: 'Tesista', description: 'Conduce a ampliación o enmienda ante CIEI.', active: true },
 ];
 
-const initialPolicies: TeacherPolicyConfig[] = [
-  { id: 'p1', ruleTitle: 'Asesor puede ser Revisor del mismo egresado', allowed: true, ruleDescription: 'El docente asesor está autorizado a actuar como revisor de la propuesta.' },
-  { id: 'p2', ruleTitle: 'Asesor NO puede ser Jurado del mismo egresado', allowed: false, ruleDescription: 'Incompatibilidad estricta: un docente asesor no puede integrar la terna de jurados.' },
-  { id: 'p3', ruleTitle: 'Revisor puede ser Jurado del mismo egresado', allowed: true, ruleDescription: 'El docente revisor puede ser designado como miembro de la terna de jurados.' },
-  { id: 'p4', ruleTitle: 'Dedicación docente para Asesor/Revisor/Jurado', allowed: true, ruleDescription: 'Se permite asignar docentes a Tiempo Completo (TC) o Tiempo Parcial (TP).' },
-  { id: 'p5', ruleTitle: 'Dedicación exclusiva para miembros del CIEI', allowed: true, ruleDescription: 'Solo se pueden asignar miembros de ética con dedicación Tiempo Completo o Docente Administrativo.' },
-];
+/** Política docente tal como la expone SATT.API. */
+interface PoliticaDocenteApi {
+  idPolitica: number;
+  codigo: string;
+  titulo: string;
+  descripcion: string | null;
+  permitido: boolean;
+  orden: number;
+  activo: boolean;
+}
+
+interface PoliticaDocenteApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  errors?: string[];
+}
+
+const POLICIES_API_ENDPOINT = 'http://localhost:5292/api/PoliticaDocente';
 
 @Injectable({ providedIn: 'root' })
 export class SystemRulesConfigService {
-  readonly degrees = signal<AcademicDegreeConfig[]>(this.restore('satt-config-degrees', initialDegrees));
-  readonly advisingTypes = signal<AdvisingTypeConfig[]>(this.restore('satt-config-advising-types', initialAdvisingTypes));
-  readonly slas = signal<SlaRuleConfig[]>(this.restore('satt-config-slas', initialSlas));
+  /** Tipos de asesoría de SATT.API; arranca vacío y se llena al llegar la respuesta. */
+  readonly advisingTypes = signal<AdvisingTypeConfig[]>([]);
+  readonly advisingLoading = signal(false);
+  readonly advisingError = signal('');
+  private readonly advisingRows = new Map<string, TipoAsesoriaApi>();
   readonly formats = signal<OfficialFormatConfig[]>(this.restore('satt-config-formats', initialFormats));
   readonly formatHistory = signal<OfficialFormatHistoryEntry[]>(this.restore('satt-config-format-history', []));
-  readonly policies = signal<TeacherPolicyConfig[]>(this.restore('satt-config-policies', initialPolicies));
+  private readonly http = inject(HttpClient);
+  /** Políticas activas de SATT.API; arranca vacío y se llena al llegar la respuesta. */
+  readonly policies = signal<TeacherPolicyConfig[]>([]);
+  readonly policiesLoading = signal(false);
+  readonly policiesError = signal('');
+  private readonly policyRows = new Map<string, PoliticaDocenteApi>();
 
-  saveDegree(degree: AcademicDegreeConfig): void {
-    const list = this.degrees().map((d) => (d.id === degree.id ? degree : d));
-    this.degrees.set(list);
-    this.persist('satt-config-degrees', list);
+  constructor() {
+    try {
+      localStorage.removeItem('satt-config-policies');
+      localStorage.removeItem('satt-config-advising-types');
+    } catch {
+      // Sin acceso al almacenamiento local no hay copia antigua que limpiar.
+    }
+    void this.loadPolicies();
+    void this.loadAdvisingTypes();
   }
 
-  saveAdvisingType(item: AdvisingTypeConfig): void {
-    const list = [...this.advisingTypes().filter((t) => t.id !== item.id), item];
-    this.advisingTypes.set(list);
-    this.persist('satt-config-advising-types', list);
+  /** Recarga las políticas desde SATT.API (solo las activas). */
+  async loadPolicies(): Promise<void> {
+    this.policiesLoading.set(true);
+    try {
+      const response = await firstValueFrom(this.http.get<PoliticaDocenteApiResponse<PoliticaDocenteApi[]>>(POLICIES_API_ENDPOINT));
+      this.policyRows.clear();
+      for (const row of response.data ?? []) this.policyRows.set(String(row.idPolitica), row);
+      this.policies.set((response.data ?? []).filter((row) => row.activo).map((row) => this.toPolicy(row)));
+      this.policiesError.set('');
+    } catch (error) {
+      this.policiesError.set(this.apiError(error, 'No se pudieron cargar las políticas docentes.'));
+    } finally {
+      this.policiesLoading.set(false);
+    }
   }
 
-  setAdvisingTypeActive(id: string, active: boolean): void {
-    const list = this.advisingTypes().map((item) => item.id === id ? { ...item, active } : item);
-    this.advisingTypes.set(list);
-    this.persist('satt-config-advising-types', list);
+  /** Recarga los tipos de asesoría desde SATT.API (activos e inactivos). */
+  async loadAdvisingTypes(): Promise<void> {
+    this.advisingLoading.set(true);
+    try {
+      const response = await firstValueFrom(this.http.get<PoliticaDocenteApiResponse<TipoAsesoriaApi[]>>(ADVISING_TYPES_API_ENDPOINT));
+      this.advisingRows.clear();
+      for (const row of response.data ?? []) this.advisingRows.set(String(row.idTipoAsesoria), row);
+      this.advisingTypes.set((response.data ?? []).map((row) => this.toAdvisingType(row)));
+      this.advisingError.set('');
+    } catch (error) {
+      this.advisingError.set(this.apiError(error, 'No se pudieron cargar los tipos de asesoría.'));
+    } finally {
+      this.advisingLoading.set(false);
+    }
   }
 
-  saveSla(sla: SlaRuleConfig): void {
-    const list = this.slas().map((s) => (s.id === sla.id ? sla : s));
-    this.slas.set(list);
-    this.persist('satt-config-slas', list);
+  /**
+   * Crea (POST) o actualiza (PUT) el tipo de asesoría en SATT.API. Un tipo nuevo recibe un CODIGO generado desde el nombre;
+   * «única vez», pago y formato requerido se conservan porque el formulario no los edita. Devuelve false si la API lo rechaza.
+   */
+  async saveAdvisingType(item: AdvisingTypeConfig): Promise<boolean> {
+    const current = this.advisingRows.get(item.id);
+    const name = item.name.trim().replace(/\s+/g, ' ');
+    const itemCode = item.itemCode === undefined || item.itemCode === null || Number.isNaN(item.itemCode) ? null : String(item.itemCode);
+    if (name.length > 60) {
+      this.advisingError.set('El nombre del tipo de asesoría no puede superar los 60 caracteres.');
+      return false;
+    }
+    if (itemCode && itemCode.length > 10) {
+      this.advisingError.set('El código de ítem admite como máximo 10 dígitos.');
+      return false;
+    }
+    const body = {
+      codigo: current?.codigo ?? this.newAdvisingCode(name),
+      nombre: name,
+      vigenciaMeses: item.durationMonths > 0 ? item.durationMonths : null,
+      unicaVez: item.singleUseOnly,
+      codigoItemPago: itemCode,
+      generaPago: item.requiresPayment,
+      condicionRequerida: item.conditionRequired.trim() || null,
+      descripcion: item.description.trim() || null,
+      codigoFormato: item.requiredFormatCode?.trim() || null,
+      planes: (item.programPlanIds ?? []).map(Number).filter((id) => Number.isInteger(id) && id > 0),
+      motivos: (item.reasonActionIds ?? []).map(Number).filter((id) => Number.isInteger(id) && id > 0),
+      activo: item.active,
+    };
+    try {
+      const response = current
+        ? await firstValueFrom(this.http.put<PoliticaDocenteApiResponse<TipoAsesoriaApi>>(`${ADVISING_TYPES_API_ENDPOINT}/${current.idTipoAsesoria}`, body))
+        : await firstValueFrom(this.http.post<PoliticaDocenteApiResponse<TipoAsesoriaApi>>(ADVISING_TYPES_API_ENDPOINT, body));
+      this.rememberAdvisingType(response.data);
+      this.advisingError.set('');
+      return true;
+    } catch (error) {
+      this.advisingError.set(this.apiError(error, 'No se pudo guardar el tipo de asesoría.'));
+      return false;
+    }
   }
+
+  /** Activa o anula (ACTIVO = 0) el tipo de asesoría en SATT.API. */
+  async setAdvisingTypeActive(id: string, active: boolean): Promise<boolean> {
+    const item = this.advisingTypes().find((type) => type.id === id);
+    if (!item || !this.advisingRows.has(id)) return false;
+    return this.saveAdvisingType({ ...item, active });
+  }
+
+  private rememberAdvisingType(row: TipoAsesoriaApi): void {
+    const id = String(row.idTipoAsesoria);
+    this.advisingRows.set(id, row);
+    const item = this.toAdvisingType(row);
+    this.advisingTypes.update((list) => list.some((type) => type.id === id) ? list.map((type) => type.id === id ? item : type) : [...list, item]);
+  }
+
+  private toAdvisingType(row: TipoAsesoriaApi): AdvisingTypeConfig {
+    const itemCode = row.codigoItemPago !== null && /^\d+$/.test(row.codigoItemPago) ? Number(row.codigoItemPago) : undefined;
+    return {
+      id: String(row.idTipoAsesoria),
+      name: row.nombre,
+      durationMonths: row.vigenciaMeses ?? 0,
+      conditionRequired: row.condicionRequerida ?? '',
+      singleUseOnly: row.unicaVez,
+      requiresPayment: row.generaPago,
+      requiredFormatCode: row.codigoFormato ?? undefined,
+      description: row.descripcion ?? '',
+      active: row.activo,
+      itemCode,
+      programPlanIds: (row.planes ?? []).map(String),
+      reasonActionIds: (row.motivos ?? []).map(String),
+    };
+  }
+
+  /** CODIGO único (letras, números y `_`, máximo 20) desde el nombre: «Asesoría grupal» → `ASESORIA_GRUPAL`. */
+  private newAdvisingCode(name: string): string {
+    const base = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'ASESORIA';
+    const used = new Set([...this.advisingRows.values()].map((row) => row.codigo.toUpperCase()));
+    let code = base;
+    for (let suffix = 2; used.has(code); suffix++) code = `${base.slice(0, 20 - String(suffix).length - 1)}_${suffix}`;
+    return code;
+  }
+
 
   saveFormat(format: OfficialFormatConfig, originalCode?: string): boolean {
     const code = format.code.trim().toLocaleUpperCase();
@@ -353,10 +306,41 @@ export class SystemRulesConfigService {
     this.persist('satt-config-format-history', history);
   }
 
-  togglePolicy(policyId: string): void {
-    const list = this.policies().map((p) => (p.id === policyId ? { ...p, allowed: !p.allowed } : p));
-    this.policies.set(list);
-    this.persist('satt-config-policies', list);
+  /** Cambia Permitido/Prohibido en SATT.API; si la API falla, muestra el error y recarga las políticas. */
+  async togglePolicy(policyId: string): Promise<void> {
+    const row = this.policyRows.get(policyId);
+    if (!row) return;
+    const allowed = !row.permitido;
+    this.policies.update((list) => list.map((item) => (item.id === policyId ? { ...item, allowed } : item)));
+    try {
+      const response = await firstValueFrom(this.http.put<PoliticaDocenteApiResponse<PoliticaDocenteApi>>(`${POLICIES_API_ENDPOINT}/${row.idPolitica}`, {
+        codigo: row.codigo,
+        titulo: row.titulo,
+        descripcion: row.descripcion,
+        permitido: allowed,
+        orden: row.orden,
+        activo: row.activo,
+      }));
+      this.policyRows.set(policyId, response.data);
+      this.policiesError.set('');
+    } catch (error) {
+      this.policiesError.set(this.apiError(error, 'No se pudo cambiar la política docente.'));
+      await this.loadPolicies();
+    }
+  }
+
+  private toPolicy(row: PoliticaDocenteApi): TeacherPolicyConfig {
+    return { id: String(row.idPolitica), ruleTitle: row.titulo, allowed: row.permitido, ruleDescription: row.descripcion ?? '' };
+  }
+
+  private apiError(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error as Partial<PoliticaDocenteApiResponse<unknown>> | null;
+      const details = Array.isArray(body?.errors) ? body.errors.filter(Boolean).join(' ') : '';
+      if (body?.message) return details ? `${body.message} ${details}` : body.message;
+      if (error.status === 0) return `${fallback} Verifica que SATT.API esté en ejecución.`;
+    }
+    return fallback;
   }
 
   private restore<T>(key: string, defaults: T): T {

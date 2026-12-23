@@ -22,53 +22,13 @@
           </label>
           <span class="count-tag">{{ recordCount() }} registros</span>
         </div>
-
-        <!-- Tabla Grados Académicos -->
-        @if (mode() === 'degrees') {
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Grado / Programa</th>
-                  <th>Nivel</th>
-                  <th>¿Sustenta?</th>
-                  <th>Idiomas Requeridos</th>
-                  <th>Modalidades Permitidas</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of filteredDegrees(); track item.id) {
-                  <tr>
-                    <td><strong>{{ item.name }}</strong></td>
-                    <td><span class="level-chip">{{ item.level }}</span></td>
-                    <td>
-                      <span class="badge" [class.badge--success]="item.requiresDefense" [class.badge--info]="!item.requiresDefense">
-                        {{ item.requiresDefense ? 'Sí sustenta' : 'No sustenta' }}
-                      </span>
-                    </td>
-                    <td>{{ item.requiredForeignLanguages }} idioma(s)</td>
-                    <td>
-                      <div class="tag-group">
-                        @for (m of item.allowedModalities; track m) {
-                          <span class="sub-tag">{{ m }}</span>
-                        }
-                      </div>
-                    </td>
-                    <td>
-                      <span class="badge" [class.badge--success]="item.active" [class.badge--off]="!item.active">
-                        {{ item.active ? 'Activo' : 'Inactivo' }}
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-
         <!-- Tabla Tipos de Asesoría -->
         @if (mode() === 'advising') {
+          @if (advisingLoading()) {
+            <p class="api-status" role="status">Cargando los tipos de asesoría desde SATT.API…</p>
+          } @else if (advisingError() && !advisingFormOpen()) {
+            <p class="api-status api-status--error" role="alert">{{ advisingError() }}</p>
+          }
           <div class="advising-actions"><button type="button" class="btn-primary" (click)="openAdvising()">Crear</button></div>
           <div class="table-wrap">
             <table>
@@ -132,87 +92,21 @@
                 <label>Vigencia (meses)<input type="number" min="1" [value]="advisingDraft().durationMonths" (input)="setAdvisingField('durationMonths',$event)" /></label>
                 <label class="wide">Descripción<textarea [value]="advisingDraft().description" (input)="setAdvisingField('description',$event)"></textarea></label>
               </div>
-              <footer><button type="button" (click)="advisingFormOpen.set(false)">Cancelar</button><button class="btn-primary" type="submit">Guardar</button></footer>
+              @if (advisingError()) {
+                <p class="api-status api-status--error" role="alert">{{ advisingError() }}</p>
+              }
+              <footer><button type="button" (click)="advisingFormOpen.set(false)">Cancelar</button><button class="btn-primary" type="submit" [disabled]="advisingSaving()">{{ advisingSaving() ? 'Guardando…' : 'Guardar' }}</button></footer>
             </form>
-          </div>
-        }
-
-        <!-- Tabla Plazos y SLAs -->
-        @if (mode() === 'slas') {
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Etapa / Trámite</th>
-                  <th>Acción Evaluada</th>
-                  <th>Plazo Máximo</th>
-                  <th>Regla de Bloqueo</th>
-                  <th>Autorizador de Desbloqueo</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of filteredSlas(); track item.id) {
-                  <tr>
-                    <td><strong>{{ item.stageName }}</strong></td>
-                    <td>
-                      <span>{{ item.actionName }}</span>
-                      <small class="sub-info">{{ item.description }}</small>
-                    </td>
-                    <td>
-                      <span class="sla-chip">{{ item.limitDays }} días {{ item.daysType }}</span>
-                    </td>
-                    <td>
-                      <span class="badge" [class.badge--danger]="item.autoBlockOnExpire" [class.badge--info]="!item.autoBlockOnExpire">
-                        {{ item.autoBlockOnExpire ? 'Bloqueo automático' : 'Notificación' }}
-                      </span>
-                    </td>
-                    <td>
-                      <strong class="authorizer-name">{{ item.unlockAuthorizer }}</strong>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-
-        <!-- Tabla Formatos Oficiales GYT / INV -->
-        @if (mode() === 'formats') {
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Nombre del Formato Institucional</th>
-                  <th>Etapa</th>
-                  <th>Rol Emisor / Responsable</th>
-                  <th>Obligatoriedad</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of filteredFormats(); track item.code) {
-                  <tr>
-                    <td><strong class="format-code">{{ item.code }}</strong></td>
-                    <td>
-                      <strong>{{ item.name }}</strong>
-                      <small class="sub-info">{{ item.description }}</small>
-                    </td>
-                    <td><span class="level-chip">{{ item.process }}</span></td>
-                    <td>{{ item.issuerRole }}</td>
-                    <td>
-                      <span class="badge" [class.badge--danger]="item.mandatory" [class.badge--off]="!item.mandatory">
-                        {{ item.mandatory ? 'Obligatorio' : 'Opcional / Condicional' }}
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
           </div>
         }
 
         <!-- Tabla Políticas e Incompatibilidades Docentes -->
         @if (mode() === 'policies') {
+          @if (policiesLoading()) {
+            <p class="api-status" role="status">Cargando las políticas desde SATT.API…</p>
+          } @else if (policiesError()) {
+            <p class="api-status api-status--error" role="alert">{{ policiesError() }}</p>
+          }
           <div class="table-wrap">
             <table>
               <thead>

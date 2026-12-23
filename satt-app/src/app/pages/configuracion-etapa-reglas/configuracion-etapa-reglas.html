@@ -1,0 +1,80 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Configuración institucional</p>
+      <h1>Requisitos y reglas de la etapa</h1>
+      <p class="description">Define en un solo lugar las carreras, locales, programas/planes/motivos/acciones y perfiles de la etapa, y configura cada requisito que se le aplica.</p>
+    </div>
+    <a class="button button-secondary" routerLink="/configuracion/etapas">Volver a etapas</a>
+  </header>
+
+  @if (error()) { <div class="feedback feedback-error" role="alert">{{ error() }}</div> }
+  @if (notice()) { <div class="feedback feedback-success" role="status">{{ notice() }}</div> }
+
+  <form class="panel" (submit)="save($event)">
+    <label class="field stage-field">
+      <span>Etapa</span>
+      <select [value]="stageId()" (change)="onStageChange($event)">
+        <option value="">Seleccionar</option>
+        @for (stage of stageOptions(); track stage.id) { <option [value]="stage.id" [selected]="stage.id === stageId()">{{ stage.label }}</option> }
+      </select>
+    </label>
+
+    @if (stageId()) {
+      <div class="selectors">
+        <app-multi-select title="Carreras / facultades" [options]="careerOptions()" [selected]="careerIds()" (selectedChange)="careerIds.set($event)" />
+        <app-multi-select title="Locales / filiales" [options]="branchOptions()" [selected]="branchIds()" (selectedChange)="branchIds.set($event)" />
+        <app-multi-select title="Programa / plan / motivo / acción" [options]="programPlanOptions()" [selected]="programPlanIds()" (selectedChange)="programPlanIds.set($event)" />
+        <app-multi-select title="Perfiles / roles" [options]="profileOptions()" [selected]="profileIds()" (selectedChange)="profileIds.set($event)" />
+      </div>
+
+      <app-multi-select title="Requisitos de la etapa" [options]="requirementOptions()" [selected]="selectedRequirementIds()" (selectedChange)="setRequirementSelection($event)" />
+
+      <section class="requirement-configs" aria-label="Configuración de cada requisito">
+        <h2>Configuración por requisito</h2>
+        @for (config of pagedRequirementConfigs(); track config.requirementId) {
+          <article class="requirement-card">
+            <h3>{{ requirementTitle(config.requirementId) }}</h3>
+            <div class="requirement-grid">
+              <label class="check"><input type="checkbox" [checked]="config.mandatory" (change)="setMandatory(config.requirementId, $event)" /> Obligatorio</label>
+              <label class="field"><span>SLA</span><input type="number" min="1" step="1" [value]="config.slaDays" (input)="setSla(config.requirementId, $event)" /></label>
+              <label class="field"><span>Unidad</span>
+                <select [value]="config.slaUnit" (change)="setSlaUnit(config.requirementId, $event)">
+                  @for (unit of slaUnits; track unit.value) { <option [value]="unit.value" [selected]="unit.value === config.slaUnit">{{ unit.label }}</option> }
+                </select>
+              </label>
+              <label class="field"><span>Responsable</span>
+                <select [value]="config.responsibleProfileId" (change)="setResponsible(config.requirementId, $event)">
+                  <option value="">Según el requisito</option>
+                  @for (profile of activeProfiles(); track profile.id) { <option [value]="profile.id" [selected]="'' + profile.id === config.responsibleProfileId">{{ profile.name }}</option> }
+                </select>
+              </label>
+            </div>
+            <fieldset class="notification-selector">
+              <legend>Notificaciones asociadas</legend>
+              @for (notification of notificationTemplates(); track notification.id) {
+                <label class="check"><input type="checkbox" [checked]="isSelectedNotification(config, notification.id)" (change)="toggleNotification(config, notification.id, $event)" /> {{ notification.name }}</label>
+              }
+            </fieldset>
+          </article>
+        } @empty {
+          <p class="empty">Selecciona requisitos para configurarlos.</p>
+        }
+        @if (requirementConfigs().length > requirementPageSize) {
+          <footer class="pager">
+            <button type="button" class="button button-secondary" [disabled]="requirementPage() <= 1" (click)="changeRequirementPage(-1)">Anterior</button>
+            <span>Página {{ requirementPage() }} de {{ requirementPageCount() }} · {{ requirementConfigs().length }} requisitos</span>
+            <button type="button" class="button button-secondary" [disabled]="requirementPage() >= requirementPageCount()" (click)="changeRequirementPage(1)">Siguiente</button>
+          </footer>
+        }
+      </section>
+
+      <footer class="form-actions">
+        <a class="button button-secondary" routerLink="/configuracion/etapas">{{ buttonLabel('Cancelar', 'Cancelar') }}</a>
+        <button class="button button-primary" type="submit" data-access-action="editar" [disabled]="saving()">{{ buttonLabel('Guardar', 'Guardar configuración') }}</button>
+      </footer>
+    } @else {
+      <p class="empty">Selecciona una etapa para comenzar.</p>
+    }
+  </form>
+</section>

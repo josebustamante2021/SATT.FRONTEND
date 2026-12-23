@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { SessionService } from '../../auth/session.service';
 import type { NavItem, NavSection } from '../../layout/app-sidebar';
 import {
@@ -11,8 +11,7 @@ import {
   type CreateProfilePayload,
   type SaveUserPayload,
 } from '../../services/access-control.service';
-import { AcademicStructureService } from '../../services/academic-structure.service';
-import { ResearchCatalogService } from '../../services/research-catalog.service';
+import { DesignationsService, type TeacherDirectoryEntry } from '../../services/designation.service';
 import { defaultProfileMenus } from '../../shared/profile-navigation';
 
 type AdminTab = 'profiles' | 'menus' | 'users';
@@ -27,6 +26,10 @@ interface MenuOption {
   parentLabel?: string;
   level: number;
 }
+type PersonField = 'firstNames' | 'lastNames' | 'email';
+/** Registro del directorio simulado de docentes; el DNI no se muestra, solo vincula designaciones. */
+interface DirectoryPerson { dni: string; firstNames: string; lastNames: string; email: string; }
+
 interface DirectoryCandidate {
   id: string;
   name: string;
@@ -42,9 +45,8 @@ interface DirectoryCandidate {
 })
 export class ConfiguracionUsuariosPerfilesPage {
   readonly access = inject(AccessControlService);
-  readonly academic = inject(AcademicStructureService);
-  readonly catalog = inject(ResearchCatalogService);
   readonly session = inject(SessionService);
+  private readonly designations = inject(DesignationsService);
 
   readonly tab = signal<AdminTab>('profiles');
   readonly profileSearch = signal('');
@@ -58,9 +60,12 @@ export class ConfiguracionUsuariosPerfilesPage {
   readonly profileDraft = signal<CreateProfilePayload>(this.emptyProfileDraft());
   readonly menuProfileStateFilter = signal('all');
   readonly programSearch = signal('');
-  readonly copiedUserId = signal('');
+  readonly copyProfileId = signal('');
   readonly collapsedSections = signal<string[]>([]);
   readonly menuOptionSearch = signal('');
+  readonly menuPageSizes = [5, 10, 20, 50];
+  readonly menuPage = signal(1);
+  readonly menuPageSize = signal(10);
   readonly selectedMenuProfile = signal(
     String(
       this.access.getProfileById('administrativo')?.id ??
@@ -74,6 +79,10 @@ export class ConfiguracionUsuariosPerfilesPage {
   readonly editingUserId = signal<string | null>(null);
   readonly userError = signal('');
   readonly directorySearch = signal('');
+  readonly firstNames = signal('');
+  readonly lastNames = signal('');
+  readonly personField = signal<PersonField | null>(null);
+  readonly personResults = signal<DirectoryPerson[]>([]);
   readonly userDraft = signal<SaveUserPayload>({
     name: '',
     email: '',
@@ -137,7 +146,15 @@ export class ConfiguracionUsuariosPerfilesPage {
           a.groupTitle.localeCompare(b.groupTitle) || a.level - b.level || a.item.label.localeCompare(b.item.label),
       );
   });
-  readonly showMenuOptions = computed(() => !!this.menuOptionSearch().trim());
+  readonly showMenuOptions = computed(() => !!this.selectedMenuProfile());
+  readonly menuTotalPages = computed(() => Math.max(1, Math.ceil(this.availableMenuOptions().length / this.menuPageSize())));
+  readonly menuSafePage = computed(() => Math.min(this.menuPage(), this.menuTotalPages()));
+  readonly pagedMenuOptions = computed(() => {
+    const start = (this.menuSafePage() - 1) * this.menuPageSize();
+    return this.availableMenuOptions().slice(start, start + this.menuPageSize());
+  });
+  readonly menuPageStart = computed(() => this.availableMenuOptions().length ? (this.menuSafePage() - 1) * this.menuPageSize() + 1 : 0);
+  readonly menuPageEnd = computed(() => Math.min(this.menuSafePage() * this.menuPageSize(), this.availableMenuOptions().length));
   readonly filteredProgramOptions = computed(() => { const q = this.programSearch().trim().toLocaleLowerCase(); return this.programOptions().filter((program) => program.name.toLocaleLowerCase().includes(q)); });
   readonly filteredUsers = computed(() => {
     const query = this.userSearch().trim().toLocaleLowerCase();
@@ -170,6 +187,8 @@ export class ConfiguracionUsuariosPerfilesPage {
 
   constructor() {
     this.loadMenuForSelectedProfile();
+    // Al terminar de cargar perfiles, menús y acciones desde SATT.API se refresca el menú del perfil elegido.
+    effect(() => { if (!this.access.accessLoading()) this.loadMenuForSelectedProfile(); });
   }
 
   setTab(tab: AdminTab): void {
@@ -252,8 +271,13 @@ export class ConfiguracionUsuariosPerfilesPage {
   }
   setProfileState(profile: AccessProfile): void { if (!this.access.isMasterProfile(profile.id)) this.access.setProfileState(profile.id, { active: !profile.active }); }
 
+  setMenuSearch(event: Event): void { this.menuOptionSearch.set(this.inputValue(event)); this.menuPage.set(1); }
+  setMenuPageSize(event: Event): void { this.menuPageSize.set(Number(this.inputValue(event)) || 10); this.menuPage.set(1); }
+  previousMenuPage(): void { this.menuPage.set(Math.max(1, this.menuSafePage() - 1)); }
+  nextMenuPage(): void { this.menuPage.set(Math.min(this.menuTotalPages(), this.menuSafePage() + 1)); }
   selectMenuProfile(event: Event): void {
     this.selectedMenuProfile.set(this.inputValue(event));
+    this.menuPage.set(1);
     this.loadMenuForSelectedProfile();
   }
   selectedMenuIsMaster(): boolean {
@@ -303,7 +327,7 @@ export class ConfiguracionUsuariosPerfilesPage {
     for (const key of keys) { const found = this.findMenuItem(draft, key); if (!enable && found) { for (const section of draft) if (this.removeMenuIdentity(section.items, key)) break; } else if (enable && !found) { const option = this.availableMenuOptions().find((item) => item.key === key); if (option) { let section = draft.find((item) => item.title === sectionTitle); if (!section) { section = { title: sectionTitle, items: [] }; draft.push(section); } this.ensureMenuOption(section.items, option); } } }
     this.menuDraft.set(draft);
   }
-  sectionOptions(): string[] { return [...new Set(this.availableMenuOptions().map((option) => option.groupTitle))]; }
+  sectionOptions(): string[] { return [...new Set(this.pagedMenuOptions().map((option) => option.groupTitle))]; }
   sectionAssigned(sectionTitle: string): boolean { const options = this.availableMenuOptions().filter((option) => option.groupTitle === sectionTitle); return options.length > 0 && options.every((option) => this.isMenuAssigned(option)); }
   saveProfileMenu(): void {
     if (this.selectedMenuCanEdit())
@@ -313,21 +337,30 @@ export class ConfiguracionUsuariosPerfilesPage {
       });
   }
 
-  copyUserPermissions(userId: string): void {
-    const source = this.access.users().find((user) => user.id === userId);
-    if (!source) return;
-    const existing = this.access.users().find((user) => user.email.toLocaleLowerCase() === this.userDraft().email.trim().toLocaleLowerCase());
-    if (existing) { this.editUser(existing); return; }
-    this.userDraft.update((draft) => ({ ...draft, profileId: source.profileId, programIds: [...source.programIds], campusIds: [...source.campusIds] }));
+  /** Abre el alta con el perfil elegido y copia carreras/locales de un usuario con ese perfil. */
+  copyPermission(): void {
+    const profileId = this.copyProfileId();
+    if (!profileId) return;
+    const holders = this.access.users().filter((user) => user.profileId === profileId);
+    const source = holders.find((user) => user.active) ?? holders[0];
+    this.openUserForm();
+    this.userDraft.update((draft) => ({
+      ...draft,
+      profileId,
+      programIds: source ? [...source.programIds] : [],
+      campusIds: source ? [...source.campusIds] : [],
+    }));
   }
   openUserForm(): void {
     this.editingUserId.set(null);
     this.userError.set('');
     this.directorySearch.set('');
+    this.resetPersonSearch();
     const first = this.access.activeProfiles()[0];
     this.userDraft.set({
       name: '',
       email: '',
+      dni: '',
       profileId: String(first?.id ?? ''),
       programIds: [],
       campusIds: [],
@@ -340,6 +373,7 @@ export class ConfiguracionUsuariosPerfilesPage {
     this.userDraft.set({
       name: user.name,
       email: user.email,
+      dni: user.dni ?? '',
       profileId: user.profileId,
       programIds: [...user.programIds],
       campusIds: [...user.campusIds],
@@ -354,11 +388,36 @@ export class ConfiguracionUsuariosPerfilesPage {
     this.userError.set('');
     this.editingUserId.set(null);
   }
-  setUserField(field: 'name' | 'email', event: Event): void {
+  /** Simulador de búsqueda: sugiere docentes del directorio y autocompleta Nombres, Apellidos y Correo. */
+  searchPerson(field: PersonField, event: Event): void {
     const value = this.inputValue(event);
-    const query = value.trim().toLocaleLowerCase();
-    const match = !this.editingUserId() && query ? this.userCandidates().find((candidate) => (field === 'name' ? candidate.name : candidate.email).toLocaleLowerCase().includes(query)) : undefined;
-    this.userDraft.update((draft) => ({ ...draft, [field]: value, ...(match ? { [field === 'name' ? 'email' : 'name']: field === 'name' ? match.email : match.name } : {}) }));
+    if (field === 'firstNames') this.firstNames.set(value);
+    else if (field === 'lastNames') this.lastNames.set(value);
+    this.userDraft.update((draft) => ({
+      ...draft,
+      ...(field === 'email' ? { email: value } : { name: `${this.firstNames()} ${this.lastNames()}`.trim() }),
+    }));
+    this.personField.set(field);
+    const term = field === 'email' ? value.split('@')[0].replace(/[._-]+/g, ' ') : value;
+    if (term.trim().length < 2) { this.personResults.set([]); return; }
+    this.designations.searchTeachers(term).subscribe((entries) => {
+      const registered = new Set(this.access.users().map((user) => user.email.toLocaleLowerCase()));
+      this.personResults.set(entries.map((entry) => this.toDirectoryPerson(entry)).filter((person) => !registered.has(person.email)).slice(0, 6));
+    });
+  }
+  selectPerson(person: DirectoryPerson): void {
+    this.firstNames.set(person.firstNames);
+    this.lastNames.set(person.lastNames);
+    this.userDraft.update((draft) => ({ ...draft, name: `${person.firstNames} ${person.lastNames}`.trim(), email: person.email, dni: person.dni }));
+    this.resetPersonSearch();
+  }
+  closePersonList(): void { this.personField.set(null); }
+  private resetPersonSearch(): void { this.personField.set(null); this.personResults.set([]); this.firstNames.set(''); this.lastNames.set(''); }
+  private toDirectoryPerson(entry: TeacherDirectoryEntry): DirectoryPerson {
+    const [lastNames, firstNames] = entry.fullName.includes(',') ? entry.fullName.split(',').map((part) => part.trim()) : ['', entry.fullName.trim()];
+    const plain = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/[^a-z]/g, '');
+    const local = `${plain(firstNames.split(' ')[0] ?? '')}.${plain(lastNames.split(' ')[0] ?? '')}`.replace(/^\.|\.$/g, '');
+    return { dni: entry.dni, firstNames, lastNames, email: `${local}@upsjb.edu.pe` };
   }
   selectUserProfile(event: Event): void {
     const profileId = this.inputValue(event);
@@ -408,33 +467,28 @@ export class ConfiguracionUsuariosPerfilesPage {
   selectedUserProfile(): AccessProfile | undefined {
     return this.access.getProfileById(this.userDraft().profileId);
   }
+  /** Carreras/programas de SATT.API (`/api/Programa`). */
   programOptions() {
-    const allCareers = this.academic.careers();
+    const allCareers = this.access.programCatalog();
     const selected = new Set(this.userDraft().programIds);
-    const available = allCareers.filter((career) => career.active && career.facultyActive);
+    const available = allCareers.filter((career) => career.active);
     const savedInactive = allCareers
-      .filter((career) => selected.has(career.id) && (!career.active || !career.facultyActive))
+      .filter((career) => selected.has(career.id) && !career.active)
       .map((career) => ({ ...career, name: `${career.name} · Inactiva` }));
     const known = new Set(allCareers.map((career) => career.id));
     const savedLegacy = [...selected]
       .filter((id) => !known.has(id))
-      .map((id) => ({
-        id,
-        name: `Registro anterior (${id})`,
-        facultyId: 'legacy',
-        facultyName: 'Asignación existente',
-        facultyActive: false,
-        active: false,
-      }));
+      .map((id) => ({ id, name: `Registro anterior (${id})`, facultyName: 'Asignación existente', active: false }));
     return [...available, ...savedInactive, ...savedLegacy];
   }
+  /** Locales/campus de SATT.API (`/api/SedeCampus`). */
   campusOptions() {
     const selected = new Set(this.userDraft().campusIds);
-    const all = this.catalog.campuses();
-    const active = all.filter((item) => item.active !== false && this.catalog.branchIsActive(item))
-      .map((item) => ({ id: item.id, label: `${item.branch ?? item.name} · ${item.name}` }));
-    const selectedInactive = all.filter((item) => selected.has(item.id) && (item.active === false || !this.catalog.branchIsActive(item)))
-      .map((item) => ({ id: item.id, label: `${item.branch ?? item.name} · ${item.name} · Inactivo` }));
+    const all = this.access.campusCatalog();
+    const label = (item: { name: string; branch: string }) => item.branch ? `${item.branch} · ${item.name}` : item.name;
+    const active = all.filter((item) => item.active).map((item) => ({ id: item.id, label: label(item) }));
+    const selectedInactive = all.filter((item) => selected.has(item.id) && !item.active)
+      .map((item) => ({ id: item.id, label: `${label(item)} · Inactivo` }));
     const known = new Set(all.map((item) => item.id));
     const legacy = [...selected].filter((id) => !known.has(id)).map((id) => ({ id, label: `Registro anterior (${id})` }));
     return [...active, ...selectedInactive, ...legacy];
@@ -457,7 +511,7 @@ export class ConfiguracionUsuariosPerfilesPage {
     if (duplicate) { this.editUser(duplicate); this.userError.set('El correo ya existe; se abri� el usuario para editar sus permisos.'); return; }
     if (!this.access.saveUser(this.userDraft(), this.editingUserId() ?? undefined)) {
       this.userError.set(
-        'No se pudo guardar. Verifica el correo duplicado y las asignaciones requeridas.',
+        'No se pudo guardar. Verifica el correo duplicado, que el docente no esté vinculado a otro usuario y las asignaciones requeridas.',
       );
       return;
     }
@@ -483,11 +537,6 @@ export class ConfiguracionUsuariosPerfilesPage {
         .join(', ') || 'No aplica'
     );
   }
-  private userCandidates(): DirectoryCandidate[] {
-    const current = this.session.activeSession();
-    return [...this.access.users().map((user) => ({ id: user.id, name: user.name, email: user.email })), ...(current ? [{ id: `session:${current.email}`, name: current.displayName, email: current.email }] : [])];
-  }
-
   private loadMenuForSelectedProfile(): void {
     const id = this.selectedMenuProfile();
     this.menuDraft.set(this.access.menuFor(id, defaultProfileMenus[id] ?? []));

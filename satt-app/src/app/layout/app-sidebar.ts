@@ -10,6 +10,7 @@ export interface NavItem {
   queryParams?: Record<string, string>;
   badge?: string;
   active?: boolean;
+  visible?: boolean;
   isMain?: boolean;
   children?: NavItem[];
 }
