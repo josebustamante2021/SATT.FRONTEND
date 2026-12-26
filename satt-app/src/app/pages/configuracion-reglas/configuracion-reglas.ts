@@ -106,6 +106,23 @@ export class ConfiguracionReglasPage {
     this.advisingFormOpen.set(true);
   }
   setAdvisingField(field: keyof AdvisingTypeConfig, event: Event): void { const target = event.target as HTMLInputElement | HTMLTextAreaElement; this.advisingDraft.update((draft) => ({ ...draft, [field]: field === 'durationMonths' || field === 'itemCode' ? Number(target.value) : target.value })); }
+  setAdvisingCheck(field: 'singleUseOnly' | 'requiresPayment', event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.advisingDraft.update((draft) => ({ ...draft, [field]: checked }));
+  }
+  setAdvisingFormat(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.advisingDraft.update((draft) => ({ ...draft, requiredFormatCode: value || undefined }));
+  }
+  /** Formatos oficiales activos del catálogo, más el ya asociado al tipo aunque esté inactivo o no exista. */
+  readonly formatOptions = computed(() => {
+    const current = this.advisingDraft().requiredFormatCode;
+    const options = this.rulesService.formats()
+      .filter((format) => format.active || format.code === current)
+      .map((format) => ({ code: format.code, label: `${format.code} · ${format.name}` }));
+    if (current && !options.some((option) => option.code === current)) options.push({ code: current, label: current });
+    return options;
+  });
   setAdvisingSearch(field: 'programPlanSearch' | 'reasonActionSearch', event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this[field].set(value);

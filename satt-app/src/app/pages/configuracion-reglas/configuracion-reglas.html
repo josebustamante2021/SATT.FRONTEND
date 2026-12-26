@@ -40,6 +40,7 @@
                   <th>Motivo acción</th>
                   <th>Frecuencia</th>
                   <th>Código de ítem</th>
+                  <th>Pago y formato</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -60,6 +61,12 @@
                     </td>
                     <td>
                       <span class="format-code">{{ item.itemCode ?? '—' }}</span>
+                    </td>
+                    <td>
+                      <span class="badge" [class.badge--warning]="item.requiresPayment" [class.badge--info]="!item.requiresPayment">
+                        {{ item.requiresPayment ? 'Genera pago' : 'Sin pago' }}
+                      </span>
+                      <small class="sub-info">{{ item.requiredFormatCode ? 'Formato ' + item.requiredFormatCode : 'Sin formato requerido' }}</small>
                     </td>
                     <td><button type="button" (click)="openAdvising(item)">Modificar</button><button type="button" (click)="annulAdvising(item.id)">Anular</button></td>
                   </tr>
@@ -90,6 +97,17 @@
                 </label>
                 <label>Condición académica<input required [value]="advisingDraft().conditionRequired" (input)="setAdvisingField('conditionRequired',$event)" /></label>
                 <label>Vigencia (meses)<input type="number" min="1" [value]="advisingDraft().durationMonths" (input)="setAdvisingField('durationMonths',$event)" /></label>
+                <label>Formato requerido
+                  <select (change)="setAdvisingFormat($event)">
+                    <option value="" [selected]="!advisingDraft().requiredFormatCode">Seleccionar</option>
+                    @for (format of formatOptions(); track format.code) { <option [value]="format.code" [selected]="format.code === advisingDraft().requiredFormatCode">{{ format.label }}</option> }
+                  </select>
+                  <small class="field-hint">Opcional. Sin seleccionar, el tipo no exige formato.</small>
+                </label>
+                <div class="advising-checks">
+                  <label class="advising-check"><input type="checkbox" [checked]="advisingDraft().singleUseOnly" (change)="setAdvisingCheck('singleUseOnly',$event)" /> Por única vez (no renovable)</label>
+                  <label class="advising-check"><input type="checkbox" [checked]="advisingDraft().requiresPayment" (change)="setAdvisingCheck('requiresPayment',$event)" /> Genera pago</label>
+                </div>
                 <label class="wide">Descripción<textarea [value]="advisingDraft().description" (input)="setAdvisingField('description',$event)"></textarea></label>
               </div>
               @if (advisingError()) {
