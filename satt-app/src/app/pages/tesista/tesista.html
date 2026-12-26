@@ -403,7 +403,7 @@
                       <select [value]="proposal.modality" (change)="updateModality(proposal, $event)">
                         <option value="">Seleccionar modalidad</option>
                         @for (modality of titleModalities; track modality) {
-                          <option [value]="modality">{{ modality }}</option>
+                          <option [value]="modality" [selected]="modality === proposal.modality">{{ modality }}</option>
                         }
                       </select>
                     </label>
@@ -422,10 +422,10 @@
                     <div class="field-row proposal-fields research-selection">
                       <label>
                         Línea de investigación
-                        <select [value]="researchLineId" (change)="updateResearchLine(proposal, $event)">
+                        <select (change)="updateResearchLine(proposal, $event)">
                           <option value="">Seleccionar línea</option>
                           @for (line of researchLines; track line.id) { 
-                            <option [value]="line.id">{{ line.name }}</option> 
+                            <option [value]="line.id" [selected]="line.id === proposal.researchLine">{{ line.name }}</option> 
                           }
                         </select>
                       </label>
@@ -455,6 +455,45 @@
                       <label>Apellidos y nombres del coautor<input type="text" [value]="proposal.coauthorName" (input)="updateCoauthorName(proposal, $event)" /></label>
                     </div>
                   }
+
+                  <!-- DATOS DE INSCRIPCIÓN QUE EXIGE SATT.API -->
+                  <div class="field-row proposal-fields inscription-fields">
+                    <label>
+                      Objetivo de Desarrollo Sostenible (ODS)
+                      <select [class.invalid]="!!fieldError(proposal, 'odsId')" [attr.aria-invalid]="!!fieldError(proposal, 'odsId')" (change)="updateInscription(proposal, 'odsId', $event)">
+                        <option value="" [selected]="!proposal.odsId">Seleccionar</option>
+                        @for (ods of odsOptions(); track ods.id) {
+                          <option [value]="ods.id" [selected]="ods.id === proposal.odsId">{{ ods.name }}</option>
+                        }
+                      </select>
+                      @if (fieldError(proposal, 'odsId')) { <span class="field-error">{{ fieldError(proposal, 'odsId') }}</span> }
+                    </label>
+                    <label>
+                      Fuente de financiamiento
+                      <select [class.invalid]="!!fieldError(proposal, 'fundingSourceId')" [attr.aria-invalid]="!!fieldError(proposal, 'fundingSourceId')" (change)="updateInscription(proposal, 'fundingSourceId', $event)">
+                        <option value="" [selected]="!proposal.fundingSourceId">Seleccionar</option>
+                        @for (source of fundingOptions(); track source.id) {
+                          <option [value]="source.id" [selected]="source.id === proposal.fundingSourceId">{{ source.description }}</option>
+                        }
+                      </select>
+                      @if (fieldError(proposal, 'fundingSourceId')) { <span class="field-error">{{ fieldError(proposal, 'fundingSourceId') }}</span> }
+                    </label>
+                    <label>
+                      Inicio del periodo de ejecución
+                      <input type="date" [value]="proposal.executionStart || ''" [class.invalid]="!!fieldError(proposal, 'executionStart')" [attr.aria-invalid]="!!fieldError(proposal, 'executionStart')" (change)="updateInscription(proposal, 'executionStart', $event)" />
+                      @if (fieldError(proposal, 'executionStart')) { <span class="field-error">{{ fieldError(proposal, 'executionStart') }}</span> }
+                    </label>
+                    <label>
+                      Fin del periodo de ejecución
+                      <input type="date" [value]="proposal.executionEnd || ''" [min]="proposal.executionStart || ''" [class.invalid]="!!fieldError(proposal, 'executionEnd')" [attr.aria-invalid]="!!fieldError(proposal, 'executionEnd')" (change)="updateInscription(proposal, 'executionEnd', $event)" />
+                      @if (fieldError(proposal, 'executionEnd')) { <span class="field-error">{{ fieldError(proposal, 'executionEnd') }}</span> }
+                    </label>
+                    <label>
+                      Presupuesto (S/)
+                      <input type="text" inputmode="decimal" placeholder="Ej. 1500.00" [value]="proposal.budget || ''" [class.invalid]="!!fieldError(proposal, 'budget')" [attr.aria-invalid]="!!fieldError(proposal, 'budget')" (input)="updateInscription(proposal, 'budget', $event)" />
+                      @if (fieldError(proposal, 'budget')) { <span class="field-error">{{ fieldError(proposal, 'budget') }}</span> }
+                    </label>
+                  </div>
                 }
 
                 <!-- PASO 1: VISTA DE REVISIÓN -->
@@ -794,12 +833,15 @@
                   }
 
                   @if (proposal.currentStage === 0) {
+                    @if (registerError) {
+                      <p class="register-error" role="alert">{{ registerError }}</p>
+                    }
                     <button
                       class="primary-button btn-register"
                       type="button"
-                      [disabled]="!canRegisterProposal(proposal)"
+                      [disabled]="!canRegisterProposal(proposal) || registering"
                       (click)="registerProposal(proposal)">
-                      Registrar propuesta
+                      {{ registering ? 'Registrando…' : 'Registrar propuesta' }}
                     </button>
                   } @else if (proposal.currentStage < proposal.stages.length - 1) {
                     <button

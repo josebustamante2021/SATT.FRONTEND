@@ -1,6 +1,7 @@
 
     <main class="inbox-page">
       <header class="inbox-intro"><div><span class="eyebrow">GESTIÓN ACADÉMICA</span><h1>Bandeja de solicitudes</h1><p>Revisa las propuestas recibidas, sus requisitos y el avance de cada tesista.</p></div><span class="inbox-total">{{ filteredRequests().length }} solicitudes</span></header>
+      @if (loadError()) { <div class="inbox-notice inbox-notice--error" role="alert"><span>{{ loadError() }}</span><button type="button" data-access-action="none" (click)="reload()">Reintentar</button></div> }
       @if (notice()) { <div class="inbox-notice" role="status"><span>{{ notice() }}</span><button type="button" data-access-action="none" aria-label="Cerrar aviso" (click)="dismissNotice()">×</button></div> }
       <section class="inbox-filters"><label class="search-field"><span aria-hidden="true">⌕</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="Buscar por tesista, propuesta o modalidad" aria-label="Buscar solicitudes" /></label><label><span>Etapa</span><select [value]="stageFilter()" (change)="setStageFilter($event)"><option value="todas">Todas las etapas</option>@for (stage of stageOptions(); track stage.key) { <option [value]="stage.key">{{ stage.name }}</option> }</select></label><label><span>Estado</span><select [value]="statusFilter()" (change)="setStatusFilter($event)"><option value="todas">Todos</option><option value="observado">Con observaciones</option>@if (canAssign()) { <option value="sin-revisor">Pendiente de asignación</option> }<option value="revision">En revisión</option><option value="pendiente">Pendiente</option><option value="completado">Completado</option></select></label></section>
       <section class="request-list">
@@ -35,11 +36,11 @@
                   <span class="request-actions__buttons">
                     @if (canAssignReviewerTo(request) && buttonAvailable('Asignar revisor')) { <button type="button" class="assign-button" data-access-action="asignar-revisor" (click)="openAssign(request)">{{ buttonLabel('Asignar revisor') }}</button> }
                     @if (canReview(request) && buttonAvailable('Revisar')) { <button type="button" class="review-button" data-access-action="none" (click)="openReview(request)">{{ buttonLabel('Revisar') }}</button> }
-                  </span>@if (buttonAvailable('Aprobar etapa')) { <button type="button" class="approve-button" data-access-action="editar" [disabled]="!canApprove(request) || request.completed" (click)="approveCurrentStage(request)">{{ request.completed ? 'Proceso completado' : buttonLabel('Aprobar etapa', 'Aprobar etapa y continuar') }}</button> }</footer>
+                  </span>@if (buttonAvailable('Aprobar etapa')) { <button type="button" class="approve-button" data-access-action="editar" [disabled]="!canApprove(request) || request.completed || saving()" (click)="approveCurrentStage(request)">{{ request.completed ? 'Proceso completado' : saving() ? 'Guardando…' : buttonLabel('Aprobar etapa', 'Aprobar etapa y continuar') }}</button> }</footer>
               </div>
             }
           </article>
-        } @empty { <div class="empty-inbox"><span aria-hidden="true">▤</span><strong>{{ requests().length ? 'No hay solicitudes con estos filtros' : 'Aún no hay solicitudes registradas' }}</strong><p>{{ requests().length ? 'Prueba con otros criterios de búsqueda.' : 'Las propuestas enviadas por los tesistas aparecerán aquí.' }}</p></div> }
+        } @empty { <div class="empty-inbox"><span aria-hidden="true">▤</span><strong>{{ loading() ? 'Cargando expedientes desde SATT.API…' : requests().length ? 'No hay solicitudes con estos filtros' : 'Aún no hay solicitudes registradas' }}</strong><p>{{ requests().length ? 'Prueba con otros criterios de búsqueda.' : 'Las propuestas enviadas por los tesistas aparecerán aquí.' }}</p></div> }
       </section>
       <footer class="inbox-pager">
         <span>Mostrando {{ rangeStart() }}–{{ rangeEnd() }} de {{ filteredRequests().length }} solicitudes</span>
@@ -87,11 +88,11 @@
           </label>
           <label class="inbox-modal__field"><span>Grado del revisor</span><input type="text" [value]="reviewerDegree()" (input)="setReviewerDegree($event)" /></label>
           <label class="inbox-modal__field"><span>Nombre del revisor</span><input type="text" [value]="reviewerName()" (input)="setReviewerName($event)" /></label>
-          <label class="inbox-modal__field"><span>Observaciones</span><textarea rows="4" [value]="observationForm()" (input)="setObservation($event)"></textarea></label>
+          <label class="inbox-modal__field"><span>Observaciones</span><textarea rows="4" maxlength="500" [value]="observationForm()" (input)="setObservation($event)"></textarea></label>
           @if (reviewError()) { <p class="inbox-modal__error" role="alert">{{ reviewError() }}</p> }
           <footer>
             <button type="button" class="inbox-modal__secondary" data-access-action="none" (click)="closeReview()">{{ buttonLabel('Cancelar') }}</button>
-            <button type="button" class="inbox-modal__primary" data-access-action="none" (click)="submitReview()">Registrar evaluación</button>
+            <button type="button" class="inbox-modal__primary" data-access-action="none" [disabled]="reviewing()" (click)="submitReview()">{{ reviewing() ? 'Registrando…' : 'Registrar evaluación' }}</button>
           </footer>
         </section>
       }

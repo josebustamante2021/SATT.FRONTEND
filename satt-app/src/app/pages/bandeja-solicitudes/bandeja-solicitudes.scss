@@ -22,6 +22,8 @@
 
 .inbox-notice { display:flex; justify-content:space-between; align-items:center; gap:.8rem; padding:.65rem .85rem; margin-bottom:.75rem; border:1px solid #cfe3ec; border-radius:.65rem; background:#f3f9fc; color:#0f5679; font-size:.72rem; }
 .inbox-notice button { border:0; background:transparent; color:inherit; font-size:1.1rem; cursor:pointer; }
+.inbox-notice--error { border-color:#ffc9d5; background:#fff3f6; color:#ad2440; }
+.inbox-notice--error button { font-size:.72rem; font-weight:750; text-decoration:underline; }
 .request-actions__buttons { display:flex; flex-wrap:wrap; gap:.5rem; }
 .assign-button, .review-button { min-height:2.4rem; padding:.55rem .8rem; border-radius:.58rem; font:inherit; font-size:.68rem; font-weight:750; cursor:pointer; }
 .assign-button { border:1px solid #0f5679; background:#fff; color:#0f5679; }

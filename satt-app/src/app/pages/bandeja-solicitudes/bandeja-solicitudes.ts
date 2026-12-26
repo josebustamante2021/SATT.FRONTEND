@@ -46,6 +46,12 @@ export class BandejaSolicitudesPage {
   readonly statusFilter = signal('todas');
   readonly expandedId = signal<string | null>(null);
   readonly notice = signal('');
+  /** Carga de expedientes desde SATT.API (`ProposalReviewService`). */
+  readonly loading = this.reviewService.loading;
+  readonly loadError = this.reviewService.loadError;
+  /** Se está guardando la etapa de un expediente en SATT.API. */
+  readonly saving = signal(false);
+  readonly reviewing = signal(false);
 
   // Asignación de revisor (coordinador).
   readonly assignTarget = signal<ResearchRequest | null>(null);
@@ -132,6 +138,7 @@ export class BandejaSolicitudesPage {
   readonly rangeEnd = computed(() => Math.min(this.currentPage() * this.pageSize(), this.filteredRequests().length));
 
   constructor() {
+    void this.reviewService.load();
     this.buttonsService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (rows) => this.buttons.set(rows),
       error: () => this.buttons.set([]),
@@ -235,37 +242,29 @@ export class BandejaSolicitudesPage {
   changePage(amount: number): void { this.page.set(Math.min(this.pageCount(), Math.max(1, this.currentPage() + amount))); }
   toggleDetails(id: string): void { this.expandedId.set(this.expandedId() === id ? null : id); }
 
-  approveCurrentStage(request: ResearchRequest): void {
-    if (!this.canApprove(request)) return;
+  /** Avanza por las etapas de `/configuracion/etapas` y guarda la etapa en SATT.API; aprobar la última completa el proceso. */
+  async approveCurrentStage(request: ResearchRequest): Promise<void> {
+    if (!this.canApprove(request) || this.saving()) return;
     const flow = this.flowStages(request);
     const current = this.currentFlowStage(request);
-    if (current) {
-      // Avanza por las etapas configuradas en /configuracion/etapas; aprobar la última completa el proceso.
-      const index = flow.indexOf(current);
-      const advanced: ResearchRequest = { ...request, updated: new Date().toLocaleString('es-PE') };
-      if (index < flow.length - 1) {
-        advanced.workflowStageId = flow[index + 1].id;
-        advanced.status = `En ${flow[index + 1].name.toLocaleLowerCase()}`;
-      } else {
-        advanced.completed = true;
-        advanced.status = 'Proceso completado';
-      }
-      this.reviewService.updateProposal(advanced);
+    if (!current) {
+      this.notice.set(`La modalidad «${request.modality}» no tiene etapas activas en /configuracion/etapas.`);
       return;
     }
-    const stage = request.stages[request.currentStage];
-    if (!stage) return;
-    const stages = request.stages.map((item, index) => index === request.currentStage ? { ...item, approved: true } : item);
-    const next: ResearchRequest = { ...request, stages, updated: new Date().toLocaleString('es-PE') };
-    if (request.currentStage < request.stages.length - 1) {
-      next.currentStage = request.currentStage + 1;
-      next.status = `En ${request.stages[next.currentStage].title.toLocaleLowerCase()}`;
-    } else {
-      next.completed = true;
-      next.status = 'Proceso completado';
+    const index = flow.indexOf(current);
+    const next = flow[index + 1];
+    this.saving.set(true);
+    try {
+      await this.reviewService.setStage(request, next ? { stageId: next.id, completed: false } : { stageId: current.id, completed: true });
+      this.notice.set(next ? `El expediente ${request.id} pasó a la etapa ${next.name}.` : `El expediente ${request.id} completó su proceso.`);
+    } catch (error) {
+      this.notice.set(error instanceof Error ? error.message : 'No se pudo guardar la etapa del expediente.');
+    } finally {
+      this.saving.set(false);
     }
-    this.reviewService.updateProposal(next);
   }
+
+  reload(): void { void this.reviewService.load(); }
 
   // ── Asignar revisor ───────────────────────────────────────────────────────────
   openAssign(request: ResearchRequest): void {
@@ -296,20 +295,17 @@ export class BandejaSolicitudesPage {
       expedienteLabel: `${request.id} · ${this.ownerName(request)}`,
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ designation: assigned, notification }) => {
-        this.assigning.set(false);
-        const updated: ResearchRequest = {
-          ...request,
-          reviewerAssigned: assigned.fullName,
-          reviewerStageId: this.currentFlowStage(request)?.id,
-          status: 'Revisor asignado',
-          tone: 'info',
-          updated: new Date().toLocaleString('es-PE'),
-        };
-        this.reviewService.updateProposal(updated);
-        this.assignTarget.set(null);
-        this.notice.set(`Revisor asignado: ${assigned.fullName}. ` + (notification
+        const message = `Revisor asignado: ${assigned.fullName}. ` + (notification
           ? 'Se notificó al tesista (alerta y correo simulado).'
-          : 'La notificación al tesista no se emitió porque las notificaciones están desactivadas.'));
+          : 'La notificación al tesista no se emitió porque las notificaciones están desactivadas.');
+        // La etapa en la que se asignó al revisor se guarda en el expediente (ID_ETAPA_REVISOR).
+        this.reviewService.setStage(request, { reviewerStageId: this.currentFlowStage(request)?.id ?? null })
+          .then(() => this.notice.set(message))
+          .catch((error: unknown) => this.notice.set(`${message} No se pudo guardar la etapa del revisor: ${error instanceof Error ? error.message : 'error de SATT.API'}.`))
+          .finally(() => {
+            this.assigning.set(false);
+            this.assignTarget.set(null);
+          });
       },
       error: (error: unknown) => {
         this.assigning.set(false);
@@ -335,13 +331,25 @@ export class BandejaSolicitudesPage {
   setObservation(event: Event): void { this.observationForm.set((event.target as HTMLTextAreaElement).value); }
   setReviewerDegree(event: Event): void { this.reviewerDegree.set((event.target as HTMLInputElement).value); }
   setReviewerName(event: Event): void { this.reviewerName.set((event.target as HTMLInputElement).value); }
-  submitReview(): void {
+  /** Guarda el veredicto en SATT.API (`REVISION`) con la designación del docente que revisa. */
+  async submitReview(): Promise<void> {
     const request = this.reviewTarget();
-    if (!request) return;
+    if (!request || this.reviewing()) return;
     if (!this.verdictForm()) { this.reviewError.set('Selecciona un veredicto.'); return; }
-    const result = this.reviewService.submitReviewEvaluation({ ...request }, this.verdictForm(), this.observationForm(), this.reviewerDegree(), this.reviewerName());
-    this.reviewTarget.set(null);
-    this.notice.set(result.message);
+    if (this.observationForm().trim().length > 500) { this.reviewError.set('Las observaciones admiten como máximo 500 caracteres.'); return; }
+    const session = this.session.activeSession();
+    const dni = session ? this.access.users().find((user) => user.active && user.email.toLocaleLowerCase() === session.email.toLocaleLowerCase())?.dni : undefined;
+    this.reviewError.set('');
+    this.reviewing.set(true);
+    try {
+      const result = await this.reviewService.submitReviewEvaluation({ ...request }, this.verdictForm(), this.observationForm(), this.reviewerDegree(), this.reviewerName(), dni);
+      this.reviewTarget.set(null);
+      this.notice.set(result.message);
+    } catch (error) {
+      this.reviewError.set(error instanceof Error ? error.message : 'No se pudo registrar la evaluación.');
+    } finally {
+      this.reviewing.set(false);
+    }
   }
   dismissNotice(): void { this.notice.set(''); }
 }

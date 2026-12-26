@@ -1,7 +1,12 @@
-import {Component,inject,signal,computed,OnInit,} from '@angular/core';
+import {ChangeDetectorRef,Component,inject,signal,computed,OnInit,} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { SessionService } from '../../auth/session.service';
+import { FundingSourcesService } from '../../services/fuente-financiamiento.service';
+import { OdsService } from '../../services/ods.service';
+import { ProposalReviewService } from '../../services/proposal-review.service';
+import { ProposalWorkflowService } from '../../services/proposal-workflow.service';
+import { ResearchLineService } from '../../services/research-line.service';
 
 type TesistaSection = 'Inicio' | 'Mi progreso' | 'Propuestas';
 
@@ -78,7 +83,16 @@ interface Proposal {
   updated: string;
 
   stages: ProposalStage[];
+
+  /** Datos de inscripción que SATT.API exige al registrar el expediente (ID_ODS, ID_FUENTE, fechas y presupuesto). */
+  odsId?: string;
+  fundingSourceId?: string;
+  executionStart?: string;
+  executionEnd?: string;
+  budget?: string;
 }
+
+type InscriptionField = 'odsId' | 'fundingSourceId' | 'executionStart' | 'executionEnd' | 'budget';
 
 interface ResearchCampus {
   id: string;
@@ -116,6 +130,20 @@ export class TesistaPage implements OnInit {
   readonly sessionService = inject(SessionService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly reviewService = inject(ProposalReviewService);
+  private readonly workflow = inject(ProposalWorkflowService);
+  private readonly researchLineService = inject(ResearchLineService);
+  private readonly odsService = inject(OdsService);
+  private readonly fundingService = inject(FundingSourcesService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+
+  /** ODS y fuentes de financiamiento activos de SATT.API para la inscripción. */
+  readonly odsOptions = this.odsService.activeOds;
+  readonly fundingOptions = this.fundingService.activeFundingSources;
+  /** Registro en curso en SATT.API, error del último intento y si ya se intentó (muestra los errores por campo). */
+  registering = false;
+  registerError: string | null = null;
+  registerAttempted = false;
 
   proposalPendingDeletion: Proposal | null = null;
 
@@ -212,11 +240,10 @@ export class TesistaPage implements OnInit {
     },
   ];
 
-  readonly titleModalities = [
-    'Tesis',
-    'Trabajo de investigación',
-    'Trabajo de suficiencia profesional',
-  ];
+  /** Modalidades activas de SATT.API (`/api/ModalidadTitulacion`). */
+  get titleModalities(): string[] {
+    return this.workflow.modalities().filter((item) => item.active).map((item) => item.name);
+  }
 
   /**
    * ============================================================
@@ -284,68 +311,12 @@ export class TesistaPage implements OnInit {
     },
   ];
 
-  readonly researchLines: ResearchLine[] = [
-    {
-      id: 'salud-publica',
-      name: 'Salud pública',
-      facultyId: 'medicina',
-      categories: [
-        'Promoción de la salud',
-        'Prevención de enfermedades',
-        'Gestión sanitaria',
-      ],
-    },
-    {
-      id: 'investigacion-clinica',
-      name: 'Investigación clínica',
-      facultyId: 'medicina',
-      categories: [
-        'Enfermedades crónicas',
-        'Salud materna',
-        'Salud infantil',
-      ],
-    },
-    {
-      id: 'cuidado-enfermero',
-      name: 'Cuidado y gestión de enfermería',
-      facultyId: 'enfermeria',
-      categories: [
-        'Cuidado integral',
-        'Gestión del cuidado',
-        'Salud comunitaria',
-      ],
-    },
-    {
-      id: 'innovacion-educativa',
-      name: 'Innovación educativa',
-      facultyId: 'educacion',
-      categories: [
-        'Tecnología educativa',
-        'Didáctica',
-        'Evaluación educativa',
-      ],
-    },
-    {
-      id: 'tecnologia',
-      name: 'Tecnología e innovación',
-      facultyId: 'ingenieria',
-      categories: [
-        'Software',
-        'Inteligencia artificial',
-        'Transformación digital',
-      ],
-    },
-    {
-      id: 'gestion-organizacional',
-      name: 'Gestión organizacional',
-      facultyId: 'administracion',
-      categories: [
-        'Gestión empresarial',
-        'Marketing',
-        'Gestión estratégica',
-      ],
-    },
-  ];
+  /** Líneas de investigación activas de SATT.API (`/api/LineaInvestigacion`). */
+  get researchLines(): ResearchLine[] {
+    return this.researchLineService.lines()
+      .filter((line) => line.active)
+      .map((line) => ({ id: line.id, name: line.name, facultyId: line.facultyId, categories: line.categorizations }));
+  }
 
   /**
    * ============================================================
@@ -367,6 +338,9 @@ export class TesistaPage implements OnInit {
 
   ngOnInit(): void {
     this.restoreProposals();
+    this.odsService.list().subscribe({ error: () => undefined });
+    this.fundingService.list().subscribe({ error: () => undefined });
+    void this.syncFromApi();
     this.readSectionFromUrl();
 
     this.route.queryParamMap.subscribe((params) => {
@@ -888,6 +862,11 @@ export class TesistaPage implements OnInit {
     proposal.researchLine =
       this.getSelectValue(event);
 
+    // Sede, área y facultad salen de la línea elegida en SATT.API.
+    const line = this.researchLineService.lines().find((item) => item.id === proposal.researchLine);
+    proposal.researchCampus = line?.campusName ?? '';
+    proposal.researchArea = line?.areaName ?? '';
+    proposal.researchFaculty = line?.facultyName ?? '';
     proposal.researchCategory = '';
 
     this.touchProposal(proposal);
@@ -964,8 +943,8 @@ export class TesistaPage implements OnInit {
   ): string {
     return (
       this.activeResearchCampuses.find(
-        (campus) => campus.id === id
-      )?.name ?? 'Pendiente'
+        (item) => item.id === id
+      )?.name || id || 'Pendiente'
     );
   }
 
@@ -974,8 +953,8 @@ export class TesistaPage implements OnInit {
   ): string {
     return (
       this.researchAreas.find(
-        (area) => area.id === id
-      )?.name ?? 'Pendiente'
+        (item) => item.id === id
+      )?.name || id || 'Pendiente'
     );
   }
 
@@ -984,8 +963,8 @@ export class TesistaPage implements OnInit {
   ): string {
     return (
       this.researchFaculties.find(
-        (faculty) => faculty.id === id
-      )?.name ?? 'Pendiente'
+        (item) => item.id === id
+      )?.name || id || 'Pendiente'
     );
   }
 
@@ -994,8 +973,8 @@ export class TesistaPage implements OnInit {
   ): string {
     return (
       this.researchLines.find(
-        (line) => line.id === id
-      )?.name ?? 'Pendiente'
+        (item) => item.id === id
+      )?.name || id || 'Pendiente'
     );
   }
 
@@ -1467,19 +1446,80 @@ export class TesistaPage implements OnInit {
     );
   }
 
-  registerProposal(
+  /** Errores por campo de los datos de inscripción que exige SATT.API. */
+  inscriptionErrors(proposal: Proposal): Partial<Record<InscriptionField, string>> {
+    const errors: Partial<Record<InscriptionField, string>> = {};
+    if (!proposal.odsId) errors.odsId = 'Selecciona el ODS.';
+    if (!proposal.fundingSourceId) errors.fundingSourceId = 'Selecciona la fuente de financiamiento.';
+    if (!proposal.executionStart) errors.executionStart = 'Indica la fecha de inicio de ejecución.';
+    if (!proposal.executionEnd) errors.executionEnd = 'Indica la fecha de fin de ejecución.';
+    else if (proposal.executionStart && proposal.executionEnd < proposal.executionStart) {
+      errors.executionEnd = 'La fecha de fin no puede ser anterior a la de inicio.';
+    }
+    const budget = (proposal.budget ?? '').trim();
+    if (!budget) errors.budget = 'Indica el presupuesto.';
+    else if (!/^\d{1,10}(\.\d{1,2})?$/.test(budget)) {
+      errors.budget = 'El presupuesto debe ser un monto en soles mayor o igual a 0, con hasta 2 decimales.';
+    }
+    return errors;
+  }
+
+  fieldError(proposal: Proposal, field: InscriptionField): string {
+    return this.registerAttempted ? this.inscriptionErrors(proposal)[field] ?? '' : '';
+  }
+
+  updateInscription(proposal: Proposal, field: InscriptionField, event: Event): void {
+    proposal[field] = this.getInputValue(event);
+    this.registerError = null;
+    this.touchProposal(proposal);
+  }
+
+  /** Registra la propuesta como expediente en SATT.API; el borrador pasa a usar el código del expediente. */
+  async registerProposal(
     proposal: Proposal
-  ): void {
-    if (!this.canRegisterProposal(proposal)) {
+  ): Promise<void> {
+    if (!this.canRegisterProposal(proposal) || this.registering) {
+      return;
+    }
+    this.registerAttempted = true;
+    this.registerError = null;
+    if (Object.keys(this.inscriptionErrors(proposal)).length) {
       return;
     }
 
-    proposal.registered = true;
-    proposal.status = 'Registrado';
-    proposal.tone = 'info';
-    proposal.currentStage = 1;
-
-    this.touchProposal(proposal);
+    this.registering = true;
+    try {
+      const created = await this.reviewService.registerProposal(
+        {
+          title: proposal.title,
+          modality: proposal.modality,
+          researchLine: proposal.researchLine,
+          isGroup: proposal.isGroup,
+          academicStatus: proposal.academicStatus,
+          academicLevel: proposal.academicLevel,
+        },
+        {
+          odsId: proposal.odsId!,
+          fundingSourceId: proposal.fundingSourceId!,
+          executionStart: proposal.executionStart!,
+          executionEnd: proposal.executionEnd!,
+          budget: Number(proposal.budget),
+        }
+      );
+      proposal.id = created.id;
+      proposal.registered = true;
+      proposal.status = 'Registrado';
+      proposal.tone = 'info';
+      proposal.currentStage = 1;
+      this.registerAttempted = false;
+      this.observationSentMessage = `Propuesta registrada como expediente ${created.id}.`;
+      this.touchProposal(proposal);
+    } catch (error) {
+      this.registerError = error instanceof Error ? error.message : 'No se pudo registrar la propuesta en SATT.API.';
+    } finally {
+      this.registering = false;
+      this.changeDetector.markForCheck();
+    }
   }
 
   /**
@@ -1505,50 +1545,66 @@ export class TesistaPage implements OnInit {
    */
 
   private restoreProposals(): void {
-    try {
-      const saved =
-        sessionStorage.getItem(
-          'satt-proposals'
-        );
-
-      if (!saved) {
-        this.proposals = [];
-        return;
-      }
-
-      const parsed =
-        JSON.parse(saved);
-
-      if (!Array.isArray(parsed)) {
-        this.proposals = [];
-        return;
-      }
-
-      this.proposals =
-        parsed
-          .filter(
-            (proposal) =>
-              proposal &&
-              typeof proposal.id === 'string'
-          )
-          .map(
-            (proposal) =>
-              this.normalizeProposal(proposal)
-          );
-    } catch {
-      this.proposals = [];
-    }
+    // La copia local la administra ProposalReviewService (borradores y documentos de las propuestas).
+    this.proposals = this.reviewService.readStoredProposals()
+      .filter((proposal): proposal is Partial<Proposal> =>
+        !!proposal && typeof (proposal as Partial<Proposal>).id === 'string')
+      .map((proposal) => this.normalizeProposal(proposal));
   }
 
   private saveProposals(): void {
-    try {
-      sessionStorage.setItem(
-        'satt-proposals',
-        JSON.stringify(this.proposals)
-      );
-    } catch {
-      // Evita romper la aplicación si sessionStorage no está disponible.
+    this.reviewService.saveStoredProposals(this.proposals);
+  }
+
+  /**
+   * Trae de SATT.API el estado de las propuestas registradas (veredicto, revisor, etapa y fin del proceso) y agrega
+   * los expedientes del tesista que no estén en esta copia local.
+   */
+  private async syncFromApi(): Promise<void> {
+    await this.reviewService.load();
+    const email = this.sessionService.activeSession()?.email?.toLocaleLowerCase() ?? '';
+    for (const proposal of this.proposals) {
+      const remote = proposal.registered ? this.reviewService.getProposalById(proposal.id) : undefined;
+      if (!remote) continue;
+      proposal.reviewVerdict = remote.reviewVerdict;
+      proposal.reviewObservation = remote.reviewObservation;
+      proposal.reviewerAssigned = remote.reviewerAssigned;
+      proposal.status = remote.status;
+      proposal.tone = remote.tone;
+      proposal.completed = remote.completed;
+      proposal.currentStage = Math.min(Math.max(proposal.currentStage, remote.currentStage), proposal.stages.length - 1);
     }
+    const missing = this.reviewService.getProposals().filter((remote) =>
+      !!email && remote.ownerEmail?.toLocaleLowerCase() === email && !this.proposals.some((item) => item.id === remote.id));
+    for (const remote of missing) {
+      this.proposals.push(this.normalizeProposal({
+        id: remote.id,
+        title: remote.title,
+        modality: remote.modality,
+        status: remote.status,
+        tone: remote.tone,
+        registered: true,
+        completed: remote.completed,
+        currentStage: Math.max(1, remote.currentStage),
+        reviewVerdict: remote.reviewVerdict,
+        reviewObservation: remote.reviewObservation,
+        reviewerAssigned: remote.reviewerAssigned,
+        researchCampus: remote.researchCampus,
+        researchArea: remote.researchArea,
+        researchFaculty: remote.researchFaculty,
+        researchLine: remote.researchLine,
+        isGroup: remote.isGroup,
+        academicStatus: remote.academicStatus || undefined,
+        updated: remote.updated,
+      }));
+    }
+    this.proposals = [...this.proposals];
+    if (this.selectedProposal) {
+      const selectedId = this.selectedProposal.id;
+      this.selectedProposal = this.proposals.find((item) => item.id === selectedId) ?? this.selectedProposal;
+    }
+    this.saveProposals();
+    this.changeDetector.markForCheck();
   }
 
   private touchProposal( proposal: Proposal): void {

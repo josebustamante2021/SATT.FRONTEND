@@ -64,3 +64,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline: 3px solid rgba(255, 10, 65, .22);
   outline-offset: 2px;
 }
+
+/* Mensajes de formulario de la pantalla del tesista (registro en SATT.API). */
+.inscription-fields .invalid { border-color: #ff0a41 !important; }
+.field-error { color: #ad2440; font-size: .78rem; font-weight: 600; }
+.register-error { flex-basis: 100%; margin: 0 0 .5rem; padding: .75rem 1rem; border: 1px solid #ffc9d5; border-radius: 8px; background: #fff3f6; color: #ad2440; font-size: .85rem; }
