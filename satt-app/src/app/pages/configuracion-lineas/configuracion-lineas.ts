@@ -39,6 +39,8 @@ export class ConfiguracionLineasPage {
   readonly pageSize = 8;
   page = 1;
   searchTerm = '';
+  /** Filtro de estado de la tabla de líneas (opción global «Todos»). */
+  lineStatus: 'all' | 'active' | 'inactive' = 'all';
   modalOpen = false;
   isEditing = false;
   saveError = '';
@@ -73,7 +75,8 @@ export class ConfiguracionLineasPage {
 
   /** Líneas activas de SATT.API («Eliminar» las inactiva). */
   get lineRows(): LineRow[] {
-    return this.research.lines().filter((line) => line.active);
+    const status = this.lineStatus;
+    return this.research.lines().filter((line) => status === 'all' || line.active === (status === 'active'));
   }
   get filteredLineRows(): LineRow[] {
     const query = this.searchTerm.trim().toLocaleLowerCase();
@@ -195,8 +198,22 @@ export class ConfiguracionLineasPage {
   }
 
   async deleteLine(row: LineRow): Promise<void> {
-    if (!globalThis.confirm(`¿Eliminar la línea “${row.name}”? Quedará inactiva y dejará de mostrarse.`)) return;
-    this.actionError.set(await this.research.deactivateLine(row.id)); this.page = 1;
+    if (this.saving()) return;
+    if (!globalThis.confirm(`¿Eliminar la línea “${row.name}”? Quedará inactiva y se podrá activar de nuevo.`)) return;
+    this.saving.set(true);
+    this.actionError.set(await this.research.deactivateLine(row.id));
+    this.saving.set(false);
+  }
+  async activateLine(row: LineRow): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.actionError.set(await this.research.activateLine(row.id));
+    this.saving.set(false);
+  }
+  setLineStatus(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.lineStatus = value === 'active' || value === 'inactive' ? value : 'all';
+    this.page = 1;
   }
   deleteCampus(row: CampusRow): void {
     if (!globalThis.confirm(`¿Eliminar “${row.campus}” y todo su catálogo asociado?`)) return;

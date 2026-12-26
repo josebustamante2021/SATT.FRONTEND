@@ -3,6 +3,7 @@
       @if (mode() === 'lines') {
         <div class="list-toolbar">
           <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" [value]="searchTerm" (input)="setSearch($event)" placeholder="Buscar sede, área, facultad, línea o categorización" aria-label="Buscar líneas de investigación" /></label>
+          <label class="status-filter"><span>Estado</span><select (change)="setLineStatus($event)" aria-label="Filtrar líneas por estado"><option value="all" [selected]="lineStatus === 'all'">Todos</option><option value="active" [selected]="lineStatus === 'active'">Activas</option><option value="inactive" [selected]="lineStatus === 'inactive'">Inactivas</option></select></label>
           <button type="button" class="add-button" (click)="openCreate()"><span aria-hidden="true">＋</span> Agregar línea</button>
         </div>
         @if (research.loading()) { <p class="api-status" role="status">Cargando datos de SATT.API…</p> }
@@ -10,7 +11,7 @@
         @if (actionError()) { <p class="api-status api-status--error" role="alert">{{ actionError() }}</p> }
         <section class="table-card" aria-label="Listado de líneas de investigación">
           <div class="table-scroll"><table>
-            <thead><tr><th>Sede / Filial</th><th>Área</th><th>Facultad</th><th>Línea de investigación</th><th>Categorización</th><th class="actions-heading">Acciones</th></tr></thead>
+            <thead><tr><th>Sede / Filial</th><th>Área</th><th>Facultad</th><th>Línea de investigación</th><th>Categorización</th><th>Estado</th><th class="actions-heading">Acciones</th></tr></thead>
             <tbody>
               @for (row of pagedLineRows; track row.id) {
                 <tr>
@@ -18,10 +19,11 @@
                   <td>{{ row.areaName || '—' }}</td><td>{{ row.facultyName }}</td>
                   <td><span class="line-name">{{ row.name }}</span></td>
                   <td><div class="category-list">@for (category of row.categorizations; track category) { <span>{{ category }}</span> } @empty { <span class="uncategorized">Sin categorizar</span> }</div></td>
-                  <td><div class="row-actions"><button type="button" class="edit-button" (click)="openEditLine(row)">Editar</button><button type="button" class="delete-button" (click)="deleteLine(row)">Eliminar</button></div></td>
+                  <td><span class="campus-state" [class.campus-state--inactive]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td>
+                  <td><div class="row-actions"><button type="button" class="edit-button" [disabled]="saving()" (click)="openEditLine(row)">Editar</button>@if (row.active) {<button type="button" class="delete-button" [disabled]="saving()" (click)="deleteLine(row)">Eliminar</button>} @else {<button type="button" class="edit-button" [disabled]="saving()" (click)="activateLine(row)">Activar</button>}</div></td>
                 </tr>
               } @empty {
-                <tr><td colspan="6"><div class="empty-state"><span>⌕</span><strong>{{ searchTerm ? 'No hay resultados para esta búsqueda' : 'No hay líneas registradas' }}</strong><p>{{ searchTerm ? 'Prueba con otro término.' : 'Agrega una línea para completar el catálogo institucional.' }}</p></div></td></tr>
+                <tr><td colspan="7"><div class="empty-state"><span>⌕</span><strong>{{ searchTerm || lineStatus !== 'all' ? 'No hay resultados para esta búsqueda' : 'No hay líneas registradas' }}</strong><p>{{ searchTerm ? 'Prueba con otro término.' : 'Agrega una línea para completar el catálogo institucional.' }}</p></div></td></tr>
               }
             </tbody>
           </table></div>

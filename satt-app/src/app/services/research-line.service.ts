@@ -157,6 +157,27 @@ export class ResearchLineService {
     }
   }
 
+  /** Reactiva una línea inactiva con PUT (conserva sus datos y categorizaciones). */
+  async activateLine(id: string): Promise<string> {
+    const line = this.lines().find((item) => item.id === id);
+    if (!line) return 'No se encontró la línea de investigación.';
+    const body = {
+      idFacultad: Number(line.facultyId),
+      idArea: line.areaId ? Number(line.areaId) : null,
+      idCampus: line.campusId ? Number(line.campusId) : null,
+      nombre: line.name,
+      categorias: line.categorizations,
+      activo: true,
+    };
+    try {
+      await firstValueFrom(this.http.put<ApiResponse<LineaInvestigacionApi>>(`${API}/LineaInvestigacion/${id}`, body));
+      await this.load();
+      return '';
+    } catch (error) {
+      return this.apiError(error, 'No se pudo activar la línea de investigación.');
+    }
+  }
+
   /** Inactiva la línea (DELETE lógico). */
   async deactivateLine(id: string): Promise<string> {
     return this.remove(`${API}/LineaInvestigacion/${id}`, 'No se pudo eliminar la línea de investigación.');
