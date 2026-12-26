@@ -102,7 +102,8 @@
                     <option value="" [selected]="!advisingDraft().requiredFormatCode">Seleccionar</option>
                     @for (format of formatOptions(); track format.code) { <option [value]="format.code" [selected]="format.code === advisingDraft().requiredFormatCode">{{ format.label }}</option> }
                   </select>
-                  <small class="field-hint">Opcional. Sin seleccionar, el tipo no exige formato.</small>
+                  <small class="field-hint">Opcional. Sin seleccionar, el tipo no exige formato. Lista de tipos de documento de SATT.API.</small>
+                  @if (formatsError()) { <small class="field-error" role="alert">{{ formatsError() }}</small> }
                 </label>
                 <div class="advising-checks">
                   <label class="advising-check"><input type="checkbox" [checked]="advisingDraft().singleUseOnly" (change)="setAdvisingCheck('singleUseOnly',$event)" /> Por única vez (no renovable)</label>

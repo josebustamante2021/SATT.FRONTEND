@@ -88,6 +88,7 @@ export class ConfiguracionReglasPage {
   readonly advisingLoading = this.rulesService.advisingLoading;
   readonly advisingError = this.rulesService.advisingError;
   readonly advisingSaving = signal(false);
+  readonly formatsError = this.rulesService.formatsError;
   readonly policiesLoading = this.rulesService.policiesLoading;
   readonly policiesError = this.rulesService.policiesError;
 

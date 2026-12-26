@@ -35,13 +35,6 @@ export interface OfficialFormatConfig {
   active: boolean;
 }
 
-export interface OfficialFormatHistoryEntry {
-  code: string;
-  action: 'Creado' | 'Editado' | 'Anulado';
-  date: string;
-  detail: string;
-}
-
 /** Política docente de SATT.API (`/api/PoliticaDocente`, tabla `POLITICA_DOCENTE`); el id es `ID_POLITICA` como texto. */
 export interface TeacherPolicyConfig {
   id: string;
@@ -69,28 +62,17 @@ interface TipoAsesoriaApi {
 
 const ADVISING_TYPES_API_ENDPOINT = 'http://localhost:5292/api/TipoAsesoria';
 
-const initialFormats: OfficialFormatConfig[] = [
-  { code: 'GYT-FR-73', name: 'Designación de docente revisor', process: 'Revisión', mandatory: true, issuerRole: 'Escuela Profesional', description: 'Generado al designar revisor técnico.', active: true },
-  { code: 'GYT-FR-74', name: 'Informe de docente revisor (Carta de Procedencia)', process: 'Revisión', mandatory: true, issuerRole: 'Docente Revisor', description: 'Emitido cuando la propuesta es aprobada/procedente.', active: true },
-  { code: 'GYT-FR-77', name: 'Compromiso de trabajo en conjunto (Coautoría grupal)', process: 'Inscripción', mandatory: true, issuerRole: 'Tesista', description: 'Obligatorio cuando la propuesta es grupal (máx 2).', active: true },
-  { code: 'GYT-FR-70', name: 'Declaración jurada de ceder autoría', process: 'Asesoría', mandatory: false, issuerRole: 'Tesista', description: 'Bloquea las actividades del autor solicitante.', active: true },
-  { code: 'GYT-FR-55', name: 'Solicitud de asesoría individual', process: 'Asesoría', mandatory: true, issuerRole: 'Tesista', description: 'Requisito para asesoría individual de 12 meses.', active: true },
-  { code: 'GYT-FR-31', name: 'Designación de docente asesor', process: 'Asesoría', mandatory: true, issuerRole: 'Escuela Profesional', description: 'Acompañado de la Resolución Directoral.', active: true },
-  { code: 'GYT-FR-78', name: 'Nuevo servicio de asesoría', process: 'Asesoría', mandatory: false, issuerRole: 'Escuela Profesional', description: 'Emitido al cambiar asesor a solicitud del tesista.', active: true },
-  { code: 'GYT-FR-67', name: 'Cambio de docente asesor institucional', process: 'Asesoría', mandatory: false, issuerRole: 'Escuela Profesional', description: 'Emitido al cambiar asesor por decisión de Escuela.', active: true },
-  { code: 'GYT-FR-64', name: 'Informe de verificación de software antiplagio', process: 'Asesoría', mandatory: true, issuerRole: 'Docente Asesor', description: 'Generado tras validar similitud e IA Turnitin.', active: true },
-  { code: 'GYT-FR-56', name: 'Resumen de asesoría', process: 'Asesoría', mandatory: true, issuerRole: 'Docente Asesor', description: 'Pre-requisito para el informe final de tesis.', active: true },
-  { code: 'GYT-FR-16', name: 'Presentación final y aprobación de tesis', process: 'Asesoría', mandatory: true, issuerRole: 'Docente Asesor', description: 'Informe final de culminación favorable de tesis.', active: true },
-  { code: 'GYT-FR-65', name: 'No requerimiento de permiso institucional', process: 'CIEI', mandatory: false, issuerRole: 'Tesista', description: 'Declaración cuando no aplica autorización externa.', active: true },
-  { code: 'GYT-FR-32', name: 'Designación de asesor de suficiencia profesional', process: 'Asesoría', mandatory: true, issuerRole: 'Educación Continua', description: 'Designación para taller o modalidad de suficiencia.', active: true },
-  { code: 'GYT-FR-21', name: 'Culminación y aprobación de suficiencia', process: 'Asesoría', mandatory: true, issuerRole: 'Docente Asesor', description: 'Informe final de trabajo de suficiencia profesional.', active: true },
-  { code: 'INV-FR-17', name: 'Autorización para publicación en el repositorio', process: 'Sustentación', mandatory: true, issuerRole: 'Tesista', description: 'Formulario y constancia para biblioteca institucional.', active: true },
-  { code: 'GYT-FR-48', name: 'Designación de ternas de jurados', process: 'Sustentación', mandatory: true, issuerRole: 'Escuela Profesional', description: 'Resolución o formato de designación de 3 jurados.', active: true },
-  { code: 'GYT-FR-44', name: 'Acta de reunión previa de jurados', process: 'Sustentación', mandatory: true, issuerRole: 'Terna de Jurados', description: 'Dictamen de reunión previa (Aprobado, Observado o Desaprobado).', active: true },
-  { code: 'GYT-FR-46', name: 'Subsanación de observaciones de jurados', process: 'Sustentación', mandatory: false, issuerRole: 'Terna de Jurados', description: 'Conformidad de levantamiento de observaciones de jurado.', active: true },
-  { code: 'GYT-FR-13', name: 'Acta de sustentación', process: 'Sustentación', mandatory: true, issuerRole: 'Terna de Jurados', description: 'Acta oficial del acto de defensa y veredicto final.', active: true },
-  { code: 'GYT-FR-35', name: 'Solicitud de cambio de tema / título', process: 'Complementario', mandatory: false, issuerRole: 'Tesista', description: 'Conduce a ampliación o enmienda ante CIEI.', active: true },
-];
+/** Tipo de documento de SATT.API (`/api/TipoDocumento`, tabla TIPO_DOCUMENTO): catálogo de formatos oficiales. */
+interface TipoDocumentoApi {
+  idTipoDoc: number;
+  codigo: string;
+  nombre: string;
+  origen: 'ADJUNTO' | 'GENERADO' | 'AMBOS' | string;
+  activo: boolean;
+}
+
+const DOCUMENT_TYPES_API_ENDPOINT = 'http://localhost:5292/api/TipoDocumento';
+const DOCUMENT_ORIGINS: Record<string, string> = { ADJUNTO: 'Adjunto', GENERADO: 'Generado por el sistema', AMBOS: 'Adjunto o generado' };
 
 /** Política docente tal como la expone SATT.API. */
 interface PoliticaDocenteApi {
@@ -119,8 +101,9 @@ export class SystemRulesConfigService {
   readonly advisingLoading = signal(false);
   readonly advisingError = signal('');
   private readonly advisingRows = new Map<string, TipoAsesoriaApi>();
-  readonly formats = signal<OfficialFormatConfig[]>(this.restore('satt-config-formats', initialFormats));
-  readonly formatHistory = signal<OfficialFormatHistoryEntry[]>(this.restore('satt-config-format-history', []));
+  /** Formatos oficiales: tipos de documento de SATT.API (solo lectura; se administran en la base). */
+  readonly formats = signal<OfficialFormatConfig[]>([]);
+  readonly formatsError = signal('');
   private readonly http = inject(HttpClient);
   /** Políticas activas de SATT.API; arranca vacío y se llena al llegar la respuesta. */
   readonly policies = signal<TeacherPolicyConfig[]>([]);
@@ -132,11 +115,34 @@ export class SystemRulesConfigService {
     try {
       localStorage.removeItem('satt-config-policies');
       localStorage.removeItem('satt-config-advising-types');
+      localStorage.removeItem('satt-config-formats');
+      localStorage.removeItem('satt-config-format-history');
     } catch {
       // Sin acceso al almacenamiento local no hay copia antigua que limpiar.
     }
     void this.loadPolicies();
     void this.loadAdvisingTypes();
+    void this.loadFormats();
+  }
+
+  /** Recarga el catálogo de formatos oficiales desde `/api/TipoDocumento` (activos e inactivos). */
+  async loadFormats(): Promise<void> {
+    try {
+      const response = await firstValueFrom(this.http.get<PoliticaDocenteApiResponse<TipoDocumentoApi[]>>(DOCUMENT_TYPES_API_ENDPOINT));
+      this.formats.set((response.data ?? []).map((row) => ({
+        code: row.codigo,
+        name: row.nombre,
+        process: '',
+        mandatory: false,
+        issuerRole: '',
+        description: DOCUMENT_ORIGINS[row.origen] ?? row.origen,
+        autoEmission: row.origen === 'GENERADO' || row.origen === 'AMBOS',
+        active: row.activo,
+      })).sort((a, b) => a.code.localeCompare(b.code, 'es', { numeric: true })));
+      this.formatsError.set('');
+    } catch (error) {
+      this.formatsError.set(this.apiError(error, 'No se pudo cargar el catálogo de formatos oficiales.'));
+    }
   }
 
   /** Recarga las políticas desde SATT.API (solo las activas). */
@@ -257,55 +263,6 @@ export class SystemRulesConfigService {
   }
 
 
-  saveFormat(format: OfficialFormatConfig, originalCode?: string): boolean {
-    const code = format.code.trim().toLocaleUpperCase();
-    const name = format.name.trim();
-    const duplicate = this.formats().some((item) => item.code.toLocaleUpperCase() === code && item.code !== originalCode);
-    if (!code || !name || duplicate) return false;
-
-    const existing = originalCode ? this.formats().find((item) => item.code === originalCode) : undefined;
-    const record = { ...format, code, name };
-    const list = existing
-      ? this.formats().map((item) => item.code === originalCode ? record : item)
-      : [...this.formats(), record];
-    this.formats.set(list);
-    this.persist('satt-config-formats', list);
-    if (existing && originalCode !== code) {
-      const history = this.formatHistory().map((entry) => entry.code === originalCode ? { ...entry, code } : entry);
-      this.formatHistory.set(history);
-      this.persist('satt-config-format-history', history);
-    }
-    this.addFormatHistory(code, existing ? 'Editado' : 'Creado', existing ? `Formato actualizado: ${name}` : `Formato creado: ${name}`);
-    return true;
-  }
-
-  renameFacultyReferences(previousName: string, nextName: string): void {
-    const previous = previousName.trim().toLocaleLowerCase();
-    const next = nextName.trim();
-    if (!previous || !next) return;
-    const formats = this.formats().map((format) => format.faculty?.trim().toLocaleLowerCase() === previous ? { ...format, faculty: next } : format);
-    if (formats.some((format, index) => format !== this.formats()[index])) {
-      this.formats.set(formats);
-      this.persist('satt-config-formats', formats);
-    }
-  }
-
-  annulFormat(code: string): void {
-    const item = this.formats().find((format) => format.code === code);
-    if (!item || !item.active) return;
-    const list = this.formats().map((format) => format.code === code ? { ...format, active: false } : format);
-    this.formats.set(list);
-    this.persist('satt-config-formats', list);
-    this.addFormatHistory(code, 'Anulado', `Formato anulado: ${item.name}`);
-  }
-
-  private addFormatHistory(code: string, action: OfficialFormatHistoryEntry['action'], detail: string): void {
-    const entry: OfficialFormatHistoryEntry = { code, action, detail, date: new Date().toISOString() };
-    const history = [...this.formatHistory(), entry];
-    this.formatHistory.set(history);
-    this.persist('satt-config-format-history', history);
-  }
-
   /** Cambia Permitido/Prohibido en SATT.API; si la API falla, muestra el error y recarga las políticas. */
   async togglePolicy(policyId: string): Promise<void> {
     const row = this.policyRows.get(policyId);
@@ -343,21 +300,5 @@ export class SystemRulesConfigService {
     return fallback;
   }
 
-  private restore<T>(key: string, defaults: T): T {
-    try {
-      const stored = localStorage.getItem(key);
-      if (stored) return JSON.parse(stored) as T;
-    } catch {
-      // fallback
-    }
-    return defaults;
-  }
 
-  private persist(key: string, value: unknown): void {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // fallback
-    }
-  }
 }
