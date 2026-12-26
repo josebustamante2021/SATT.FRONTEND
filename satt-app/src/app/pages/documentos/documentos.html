@@ -1,8 +1,155 @@
+<main class="page">
+  <header class="heading">
+    <div>
+      <span class="eyebrow">GESTIÓN DOCUMENTAL</span>
+      <h1>Documentos y firmas</h1>
+      <p>Documentos de los expedientes de titulación y sus versiones registradas en SATT.API (solo consulta).</p>
+    </div>
+    <button type="button" class="secondary" [disabled]="loading()" (click)="load()">Actualizar</button>
+  </header>
 
-    <app-module-page
-      title="Documentos y firmas"
-      subtitle="Gestión documental, validación de requisitos y firma digital de los expedientes de titulación."
-      [cards]="metrics"
-      [rows]="rows"
-    ></app-module-page>
-  
+  <section class="metrics" aria-label="Resumen de documentos">
+    @for (metric of metrics(); track metric.label) {
+      <article class="metric" [class]="'metric ' + metric.tone">
+        <span>{{ metric.label }}</span>
+        <strong>{{ loading() || loadError() ? '—' : metric.value }}</strong>
+      </article>
+    }
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input
+        type="search"
+        placeholder="Buscar por expediente o tipo de documento..."
+        aria-label="Buscar documentos"
+        [value]="query()"
+        (input)="onSearch(value($event))"
+      />
+      <label class="filter">
+        Estado
+        <select (change)="setStatus(value($event))">
+          <option value="all" [selected]="statusFilter() === 'all'">Todos</option>
+          @for (option of statusOptions; track option.code) {
+            <option [value]="option.code" [selected]="statusFilter() === option.code">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="filter">
+        Tipo
+        <select (change)="setType(value($event))">
+          <option value="all" [selected]="typeFilter() === 'all'">Todos</option>
+          @for (type of typeOptions(); track type) {
+            <option [value]="type" [selected]="typeFilter() === type">{{ type }}</option>
+          }
+        </select>
+      </label>
+      <span class="total">Total: {{ filteredRows().length }} documentos</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">N°</th>
+            <th>Expediente</th>
+            <th>Tipo de documento</th>
+            <th>Estado de validación</th>
+            <th>Versiones</th>
+            <th>Última carga</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td colspan="7" class="empty">Cargando documentos desde SATT.API...</td></tr>
+          } @else if (loadError()) {
+            <tr><td colspan="7" class="empty error" role="alert">{{ loadError() }}</td></tr>
+          } @else {
+            @for (row of paginatedRows(); track row.id; let i = $index) {
+              <tr>
+                <td class="num">{{ pageStart() + i }}</td>
+                <td class="code">{{ row.expediente }}</td>
+                <td><strong>{{ row.type }}</strong></td>
+                <td>
+                  <span class="badge" [class]="'badge ' + row.tone">{{ row.statusLabel }}</span>
+                  @if (!row.active) { <span class="badge off">Inactivo</span> }
+                </td>
+                <td>{{ row.versions.length }}</td>
+                <td>{{ row.lastUpload ? (row.lastUpload | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td class="actions">
+                  <button
+                    type="button"
+                    class="soft"
+                    [attr.aria-expanded]="expandedId() === row.id"
+                    [attr.aria-controls]="'versions-' + row.id"
+                    (click)="toggleVersions(row.id)"
+                  >
+                    {{ expandedId() === row.id ? 'Ocultar versiones' : 'Ver versiones' }}
+                  </button>
+                </td>
+              </tr>
+              @if (expandedId() === row.id) {
+                <tr class="detail-row" [id]="'versions-' + row.id">
+                  <td colspan="7">
+                    @if (row.versions.length) {
+                      <table class="versions">
+                        <thead>
+                          <tr>
+                            <th>Versión</th>
+                            <th>Archivo</th>
+                            <th>Cargado por</th>
+                            <th>Fecha de carga</th>
+                            <th>Hash SHA-256</th>
+                            <th>Estado</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (version of row.versions; track version.idVersion) {
+                            <tr>
+                              <td class="code">v{{ version.nroVersion }}</td>
+                              <td [title]="version.rutaArchivo || ''">{{ fileName(version.rutaArchivo) }}</td>
+                              <td>{{ version.nombreUsuario || '—' }}</td>
+                              <td>{{ version.fechaCarga ? (version.fechaCarga | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                              <td class="hash" [title]="version.hashSha256 || ''">{{ shortHash(version.hashSha256) }}</td>
+                              <td>
+                                <span class="badge" [class.off]="!version.activo">{{ version.activo ? 'Activa' : 'Inactiva' }}</span>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    } @else {
+                      <p class="no-versions">Este documento todavía no tiene versiones cargadas.</p>
+                    }
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="7" class="empty">No hay documentos para los filtros seleccionados.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (!loading() && !loadError() && filteredRows().length > 0) {
+      <div class="pagination">
+        <span>Mostrando {{ pageStart() }} - {{ pageEnd() }} de {{ filteredRows().length }} registros</span>
+        <div class="pagination-actions">
+          <label class="page-size">
+            Por página
+            <select (change)="setPageSize(value($event))">
+              @for (size of pageSizes; track size) {
+                <option [value]="size" [selected]="size === pageSize()">{{ size }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" class="secondary" [disabled]="safePage() === 1" (click)="previousPage()">Anterior</button>
+          <span>Página {{ safePage() }} de {{ totalPages() }}</span>
+          <button type="button" class="secondary" [disabled]="safePage() >= totalPages()" (click)="nextPage()">Siguiente</button>
+        </div>
+      </div>
+    }
+  </section>
+</main>
