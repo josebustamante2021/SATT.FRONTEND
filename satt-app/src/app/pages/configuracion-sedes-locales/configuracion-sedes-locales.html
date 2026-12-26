@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">CONFIGURACIÓN INSTITUCIONAL</span>
       <h1>Sedes y locales</h1>
-      <p>Consulta las sedes y campus registrados en SATT.API.</p>
+      <p>Administra las sedes y campus registrados en SATT.API.</p>
     </div>
   </header>
 
@@ -16,7 +16,12 @@
         (input)="onSearch(value($event))"
       />
       <span class="total">Total: {{ filteredLocals().length }} sedes</span>
+      <button type="button" class="primary" [disabled]="loading() || !!loadError()" (click)="openCreate()">Nueva sede</button>
     </div>
+
+    @if (actionError()) {
+      <p class="message" role="alert">{{ actionError() }}</p>
+    }
 
     <div class="table-wrap">
       <table>
@@ -27,13 +32,14 @@
             <th>Sede / campus</th>
             <th>Filial</th>
             <th>Estado</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
           @if (loading()) {
-            <tr><td colspan="5" class="empty">Cargando sedes desde SATT.API...</td></tr>
+            <tr><td colspan="6" class="empty">Cargando sedes desde SATT.API...</td></tr>
           } @else if (loadError()) {
-            <tr><td colspan="5" class="empty error">{{ loadError() }}</td></tr>
+            <tr><td colspan="6" class="empty error">{{ loadError() }}</td></tr>
           } @else {
             @for (local of paginatedLocals(); track local.idCampus; let i = $index) {
               <tr>
@@ -46,9 +52,17 @@
                     {{ local.activo ? 'Activo' : 'Inactivo' }}
                   </span>
                 </td>
+                <td class="actions">
+                  <button type="button" class="soft" [disabled]="saving()" (click)="openEdit(local)">Editar</button>
+                  @if (local.activo) {
+                    <button type="button" class="danger" [disabled]="saving()" (click)="deactivate(local)">Inactivar</button>
+                  } @else {
+                    <button type="button" class="secondary" [disabled]="saving()" (click)="activate(local)">Activar</button>
+                  }
+                </td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="empty">No hay sedes para la búsqueda realizada.</td></tr>
+              <tr><td colspan="6" class="empty">No hay sedes para la búsqueda realizada.</td></tr>
             }
           }
         </tbody>
@@ -74,4 +88,85 @@
       </div>
     }
   </section>
+
+  @if (dialogOpen()) {
+    <div class="backdrop" (click)="closeDialog()">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="sede-dialog-title" (click)="$event.stopPropagation()">
+        <header>
+          <div>
+            <span class="eyebrow">SEDES Y LOCALES</span>
+            <h2 id="sede-dialog-title">{{ editingId() === null ? 'Nueva sede' : 'Editar sede' }}</h2>
+          </div>
+          <button type="button" class="close" aria-label="Cerrar" (click)="closeDialog()">×</button>
+        </header>
+
+        <form novalidate (submit)="$event.preventDefault(); save()">
+          <label>
+            Código campus *
+            <input
+              [value]="form().codigoCampus"
+              (input)="setField('codigoCampus', $event)"
+              maxlength="20"
+              placeholder="Ej. CP006"
+              [class.invalid]="!!fieldErrors().codigoCampus"
+              [attr.aria-invalid]="!!fieldErrors().codigoCampus"
+              autofocus
+            />
+            @if (fieldErrors().codigoCampus) { <span class="field-error">{{ fieldErrors().codigoCampus }}</span> }
+          </label>
+          <label>
+            Sede / campus *
+            <input
+              [value]="form().nombre"
+              (input)="setField('nombre', $event)"
+              maxlength="200"
+              placeholder="Nombre de la sede o campus"
+              [class.invalid]="!!fieldErrors().nombre"
+              [attr.aria-invalid]="!!fieldErrors().nombre"
+            />
+            @if (fieldErrors().nombre) { <span class="field-error">{{ fieldErrors().nombre }}</span> }
+          </label>
+          <label>
+            Código filial
+            <input
+              [value]="form().codigoFilial"
+              (input)="setField('codigoFilial', $event)"
+              maxlength="10"
+              placeholder="Ej. CHI"
+              [class.invalid]="!!fieldErrors().codigoFilial"
+              [attr.aria-invalid]="!!fieldErrors().codigoFilial"
+            />
+            @if (fieldErrors().codigoFilial) { <span class="field-error">{{ fieldErrors().codigoFilial }}</span> }
+          </label>
+          <label>
+            Filial
+            <input
+              [value]="form().filial"
+              (input)="setField('filial', $event)"
+              maxlength="200"
+              placeholder="Ej. Filial Chincha"
+              [class.invalid]="!!fieldErrors().filial"
+              [attr.aria-invalid]="!!fieldErrors().filial"
+            />
+            @if (fieldErrors().filial) { <span class="field-error">{{ fieldErrors().filial }}</span> }
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="form().activo" (change)="setActive($event)" />
+            Activo
+          </label>
+
+          @if (formError()) {
+            <p class="error" role="alert">{{ formError() }}</p>
+          }
+
+          <footer>
+            <button type="button" class="secondary" [disabled]="saving()" (click)="closeDialog()">Cancelar</button>
+            <button type="submit" class="primary" [disabled]="saving()">
+              {{ saving() ? 'Guardando…' : editingId() === null ? 'Agregar' : 'Guardar cambios' }}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
 </main>

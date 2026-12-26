@@ -333,6 +333,28 @@ tbody tr {
   }
 }
 
+.dialog form input.invalid {
+  border-color: #ff0a41;
+
+  &:focus {
+    box-shadow: 0 0 0 3px #ff0a4118;
+  }
+}
+
+.field-error {
+  color: #ad2440;
+  font-size: .68rem;
+  font-weight: 600;
+}
+
+.primary:disabled,
+.secondary:disabled,
+.soft:disabled,
+.danger:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 .check {
   display: flex !important;
   align-items: center;

@@ -1,6 +1,6 @@
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { EnvironmentProviders, InjectionToken, Injectable, computed, inject, makeEnvironmentProviders, signal } from '@angular/core';
-import { Observable, defer, of, tap } from 'rxjs';
+import { Observable, catchError, defer, map, of, switchMap, tap, throwError } from 'rxjs';
 
 /** Modelo de ODS (Objetivos de Desarrollo Sostenible) sin campos de auditoría ni de seguridad. */
 export interface OdsDto {
@@ -182,16 +182,110 @@ export class MockOdsRepository implements OdsRepository {
   }
 }
 
+/** Registro de `/api/Ods` (OdsResponseDto); NUMERO es único entre 1 y 17. */
+interface OdsApiDto {
+  idOds: number;
+  numero: number;
+  nombre: string;
+  activo: boolean;
+}
+
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+  errors?: string[];
+}
+
 @Injectable()
 export class HttpOdsRepository implements OdsRepository {
   private readonly http = inject(HttpClient);
   private readonly endpoint = inject(ODS_API_ENDPOINT);
 
-  list(): Observable<OdsDto[]> { return this.http.get<OdsDto[]>(this.endpoint); }
-  create(payload: CreateOdsDto): Observable<OdsDto> { return this.http.post<OdsDto>(this.endpoint, payload); }
-  update(id: string, payload: UpdateOdsDto): Observable<OdsDto> { return this.http.put<OdsDto>(this.urlFor(id), payload); }
-  setActive(id: string, active: boolean): Observable<OdsDto> { return this.http.patch<OdsDto>(this.urlFor(id), { active }); }
-  delete(id: string): Observable<void> { return this.http.delete<void>(this.urlFor(id)); }
+  list(): Observable<OdsDto[]> {
+    return this.unwrap(this.http.get<ApiResponse<OdsApiDto[]>>(this.endpoint), 'No se pudo cargar el catálogo de ODS.').pipe(
+      map((rows) => {
+        // El catálogo vive en SATT.API: se descarta la copia local anterior.
+        try { localStorage.removeItem(ODS_STORAGE_KEY); } catch { /* Sin almacenamiento local disponible. */ }
+        return [...rows].sort((a, b) => a.numero - b.numero).map((row) => this.toOds(row));
+      }),
+    );
+  }
+
+  /** La pantalla no captura el número: se asigna el primer número libre del 1 al 17. */
+  create(payload: CreateOdsDto): Observable<OdsDto> {
+    return this.unwrap(this.http.get<ApiResponse<OdsApiDto[]>>(this.endpoint), 'No se pudo cargar el catálogo de ODS.').pipe(
+      switchMap((rows) => {
+        const used = new Set(rows.map((row) => row.numero));
+        const numero = Array.from({ length: 17 }, (_, index) => index + 1).find((value) => !used.has(value));
+        if (this.isDuplicate(rows, payload.name)) return throwError(() => new Error('Ya existe un ODS con ese nombre.'));
+        if (numero === undefined) {
+          return throwError(() => new Error('Ya están registrados los 17 ODS. Modifica o reactiva uno existente.'));
+        }
+        return this.unwrap(
+          this.http.post<ApiResponse<OdsApiDto>>(this.endpoint, { numero, nombre: payload.name.trim(), activo: true }),
+          'No se pudo crear el ODS.',
+        );
+      }),
+      map((row) => this.toOds(row)),
+    );
+  }
+
+  update(id: string, payload: UpdateOdsDto): Observable<OdsDto> {
+    return this.save(id, (row) => ({ numero: row.numero, nombre: payload.name.trim(), activo: payload.active }), payload.name);
+  }
+
+  setActive(id: string, active: boolean): Observable<OdsDto> {
+    return this.save(id, (row) => ({ numero: row.numero, nombre: row.nombre, activo: active }));
+  }
+
+  /** SATT.API no borra: DELETE deja el ODS inactivo. */
+  delete(id: string): Observable<void> {
+    return this.unwrap(this.http.delete<ApiResponse<boolean>>(this.urlFor(id)), 'No se pudo eliminar el ODS.').pipe(map(() => undefined));
+  }
+
+  /** Lee el registro actual para conservar el número al guardar. */
+  private save(id: string, body: (row: OdsApiDto) => Omit<OdsApiDto, 'idOds'>, name?: string): Observable<OdsDto> {
+    return this.unwrap(this.http.get<ApiResponse<OdsApiDto[]>>(this.endpoint), 'No se pudo cargar el catálogo de ODS.').pipe(
+      switchMap((rows) => {
+        const row = rows.find((item) => String(item.idOds) === id);
+        if (!row) return throwError(() => new Error('No se encontró el ODS solicitado.'));
+        if (name !== undefined && this.isDuplicate(rows, name, row.idOds)) return throwError(() => new Error('Ya existe un ODS con ese nombre.'));
+        return this.unwrap(this.http.put<ApiResponse<OdsApiDto>>(this.urlFor(id), body(row)), 'No se pudo actualizar el ODS.');
+      }),
+      map((row) => this.toOds(row)),
+    );
+  }
+
+  private isDuplicate(rows: OdsApiDto[], name: string, ignoreId?: number): boolean {
+    const key = name.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+    return rows.some((row) => row.idOds !== ignoreId && row.nombre.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === key);
+  }
+
+  private toOds(row: OdsApiDto): OdsDto {
+    return { id: String(row.idOds), name: row.nombre, active: row.activo };
+  }
+
+  /** Extrae `data` y convierte las respuestas de error de la API en Error con su mensaje. */
+  private unwrap<T>(request: Observable<ApiResponse<T>>, fallback: string): Observable<T> {
+    return request.pipe(
+      map((response) => {
+        if (!response.success || response.data === null) throw new Error(response.message || fallback);
+        return response.data;
+      }),
+      catchError((error: unknown) => throwError(() => new Error(this.errorMessage(error, fallback)))),
+    );
+  }
+
+  private errorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) return 'No se pudo conectar con SATT.API. Verifica que el backend esté activo en http://localhost:5292.';
+      const body = error.error as Partial<ApiResponse<unknown>> | null;
+      const detail = [body?.message, ...(body?.errors ?? [])].filter((value): value is string => !!value).join(' ');
+      return detail || fallback;
+    }
+    return error instanceof Error ? error.message : fallback;
+  }
 
   private urlFor(id: string): string {
     return `${this.endpoint.replace(/\/$/, '')}/${encodeURIComponent(id)}`;

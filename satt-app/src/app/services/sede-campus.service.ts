@@ -11,6 +11,15 @@ export interface SedeCampusDto {
   activo: boolean;
 }
 
+/** Cuerpo de POST/PUT `/api/SedeCampus` (SedeCampusSaveDto). */
+export interface SedeCampusSaveDto {
+  codigoCampus: string | null;
+  nombre: string;
+  codigoFilial: string | null;
+  filial: string | null;
+  activo: boolean;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message: string;
@@ -32,5 +41,25 @@ export class SedeCampusService {
         return response.data;
       }),
     );
+  }
+
+  create(dto: SedeCampusSaveDto): Observable<SedeCampusDto> {
+    return this.http.post<ApiResponse<SedeCampusDto>>(this.endpoint, dto).pipe(map((response) => this.data(response)));
+  }
+
+  update(id: number, dto: SedeCampusSaveDto): Observable<SedeCampusDto> {
+    return this.http.put<ApiResponse<SedeCampusDto>>(`${this.endpoint}/${id}`, dto).pipe(map((response) => this.data(response)));
+  }
+
+  /** Eliminación lógica en la API (ACTIVO = 0). */
+  deactivate(id: number): Observable<boolean> {
+    return this.http.delete<ApiResponse<boolean>>(`${this.endpoint}/${id}`).pipe(map((response) => this.data(response)));
+  }
+
+  private data<T>(response: ApiResponse<T>): T {
+    if (!response.success || response.data === null) {
+      throw new Error(response.message || 'No se pudo guardar la sede.');
+    }
+    return response.data;
   }
 }

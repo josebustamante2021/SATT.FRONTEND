@@ -108,7 +108,7 @@ export const routes: Routes = [
 
       {
         path: 'configuracion/sedes-filiales',
-        redirectTo: 'configuracion/areas-investigacion',
+        redirectTo: 'configuracion/sedes-locales',
         pathMatch: 'full',
       },
 

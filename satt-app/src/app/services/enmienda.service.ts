@@ -1,6 +1,6 @@
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { EnvironmentProviders, InjectionToken, Injectable, computed, inject, makeEnvironmentProviders, signal } from '@angular/core';
-import { Observable, defer, of, tap } from 'rxjs';
+import { Observable, catchError, defer, map, of, switchMap, tap, throwError } from 'rxjs';
 
 /** Modelo de ENMIENDA sin campos de auditoría ni de seguridad. */
 export interface AmendmentDto {
@@ -179,16 +179,86 @@ export class MockAmendmentsRepository implements AmendmentsRepository {
   }
 }
 
+/** Registro de `/api/TipoEnmienda` (TipoEnmiendaResponseDto); CODIGO es el que usa ENMIENDA.TIPO. */
+interface TipoEnmiendaApiDto {
+  idTipoEnmienda: number;
+  codigo: string;
+  nombre: string;
+  activo: boolean;
+}
+
+interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+  errors?: string[];
+}
+
 @Injectable()
 export class HttpAmendmentsRepository implements AmendmentsRepository {
   private readonly http = inject(HttpClient);
   private readonly endpoint = inject(AMENDMENTS_API_ENDPOINT);
 
-  list(): Observable<AmendmentDto[]> { return this.http.get<AmendmentDto[]>(this.endpoint); }
-  create(payload: CreateAmendmentDto): Observable<AmendmentDto> { return this.http.post<AmendmentDto>(this.endpoint, payload); }
-  update(id: string, payload: UpdateAmendmentDto): Observable<AmendmentDto> { return this.http.put<AmendmentDto>(this.urlFor(id), payload); }
-  setActive(id: string, active: boolean): Observable<AmendmentDto> { return this.http.patch<AmendmentDto>(this.urlFor(id), { active }); }
-  delete(id: string): Observable<void> { return this.http.delete<void>(this.urlFor(id)); }
+  list(): Observable<AmendmentDto[]> {
+    return this.unwrap(this.http.get<ApiResponse<TipoEnmiendaApiDto[]>>(this.endpoint), 'No se pudo cargar el catálogo de tipos de enmienda.').pipe(
+      map((rows) => {
+        // El catálogo vive en SATT.API: se descarta la copia local anterior.
+        try { localStorage.removeItem(AMENDMENTS_STORAGE_KEY); } catch { /* Sin almacenamiento local disponible. */ }
+        return rows.map((row) => this.toAmendment(row));
+      }),
+    );
+  }
+
+  /** La API genera el código desde el nombre y rechaza nombres repetidos. */
+  create(payload: CreateAmendmentDto): Observable<AmendmentDto> {
+    return this.unwrap(
+      this.http.post<ApiResponse<TipoEnmiendaApiDto>>(this.endpoint, { nombre: payload.type.trim(), activo: true }),
+      'No se pudo crear el tipo de enmienda.',
+    ).pipe(map((row) => this.toAmendment(row)));
+  }
+
+  /** La API conserva el código. */
+  update(id: string, payload: UpdateAmendmentDto): Observable<AmendmentDto> {
+    return this.unwrap(
+      this.http.put<ApiResponse<TipoEnmiendaApiDto>>(this.urlFor(id), { nombre: payload.type.trim(), activo: payload.active }),
+      'No se pudo actualizar el tipo de enmienda.',
+    ).pipe(map((row) => this.toAmendment(row)));
+  }
+
+  setActive(id: string, active: boolean): Observable<AmendmentDto> {
+    return this.unwrap(this.http.get<ApiResponse<TipoEnmiendaApiDto>>(this.urlFor(id)), 'No se encontró el tipo de enmienda solicitado.')
+      .pipe(switchMap((row) => this.update(id, { type: row.nombre, active })));
+  }
+
+  /** SATT.API no borra: DELETE deja el tipo inactivo. */
+  delete(id: string): Observable<void> {
+    return this.unwrap(this.http.delete<ApiResponse<boolean>>(this.urlFor(id)), 'No se pudo eliminar el tipo de enmienda.').pipe(map(() => undefined));
+  }
+
+  private toAmendment(row: TipoEnmiendaApiDto): AmendmentDto {
+    return { id: String(row.idTipoEnmienda), type: row.nombre, active: row.activo };
+  }
+
+  /** Extrae `data` y convierte las respuestas de error de la API en Error con su mensaje. */
+  private unwrap<T>(request: Observable<ApiResponse<T>>, fallback: string): Observable<T> {
+    return request.pipe(
+      map((response) => {
+        if (!response.success || response.data === null) throw new Error(response.message || fallback);
+        return response.data;
+      }),
+      catchError((error: unknown) => throwError(() => new Error(this.errorMessage(error, fallback)))),
+    );
+  }
+
+  private errorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) return 'No se pudo conectar con SATT.API. Verifica que el backend esté activo en http://localhost:5292.';
+      const body = error.error as Partial<ApiResponse<unknown>> | null;
+      const detail = [body?.message, ...(body?.errors ?? [])].filter((value): value is string => !!value).join(' ');
+      return detail || fallback;
+    }
+    return error instanceof Error ? error.message : fallback;
+  }
 
   private urlFor(id: string): string {
     return `${this.endpoint.replace(/\/$/, '')}/${encodeURIComponent(id)}`;

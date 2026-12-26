@@ -70,7 +70,7 @@
                       {{ buttonLabel(item.active ? 'Inactivar' : 'Activar') }}
                     </button>
                   }
-                  @if (buttonAvailable('Eliminar')) {
+                  @if (item.active && buttonAvailable('Eliminar')) {
                     <button class="text-button text-button-danger" type="button" data-access-action="eliminar" (click)="requestDelete(item)">
                       {{ buttonLabel('Eliminar') }}
                     </button>
@@ -185,7 +185,7 @@
       </h2>
       <p class="confirmation-copy">
         @if (pending.kind === 'delete') {
-          ¿Está seguro de que desea eliminar la fuente de financiamiento <strong>{{ pending.item.description }}</strong>? Se eliminará permanentemente del catálogo.
+          ¿Está seguro de que desea eliminar la fuente de financiamiento <strong>{{ pending.item.description }}</strong>? Se retirará del catálogo: SATT.API no borra fuentes de financiamiento, la conserva en estado Inactivo.
         } @else if (pending.item.active) {
           ¿Está seguro de que desea inactivar la fuente de financiamiento <strong>{{ pending.item.description }}</strong>? Dejará de estar disponible para nuevas asignaciones.
         } @else {

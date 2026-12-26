@@ -1,350 +1,123 @@
-
-<div class="page-container">
-
-  <!-- ENCABEZADO DEL MÓDULO -->
+<main class="page">
   <header class="page-header">
-    <div class="header-titles">
-      <h1>Motor de Configuración de Flujos (SATT)</h1>
-      <p>
-        Administración de etapas, permisos, documentos y tiempos de atención.
+    <div>
+      <p class="eyebrow">Configuración institucional</p>
+      <h1>Flujos de propuesta</h1>
+      <p class="description">
+        Consulta el flujo de cada modalidad: sus etapas en orden y, por etapa, los perfiles, requisitos, SLA y responsables.
+        Se edita en Etapas y en Requisitos y reglas por etapa.
       </p>
     </div>
-
-    <button
-      type="button"
-      class="btn btn-save"
-      (click)="saveWorkflow()">
-      <span aria-hidden="true">💾</span>
-      Guardar configuración
-    </button>
+    <a class="button button-secondary" routerLink="/configuracion/etapas">Editar etapas</a>
   </header>
 
-  <!-- MENSAJES DE ESTADO -->
-  @if (validationError()) {
-    <div class="alert alert-danger" role="alert">
-      <strong>Error:</strong>
-      {{ validationError() }}
-    </div>
+  @if (catalogError()) {
+    <p class="feedback feedback-error" role="alert">{{ catalogError() }}</p>
+  }
+  @if (configsError()) {
+    <p class="feedback feedback-error" role="alert">{{ configsError() }}</p>
   }
 
-  @if (successMessage()) {
-    <div class="alert alert-success" role="status">
-      {{ successMessage() }}
-    </div>
-  }
-
-  <!-- INFORMACIÓN GENERAL DEL FLUJO -->
-  <section class="workflow-metadata-card">
-    <div class="section-heading">
-      <div>
-        <h2>Información general</h2>
-        <p>Datos principales de la configuración del flujo.</p>
-      </div>
-
-      <span
-        class="status-badge"
-        [class.status-active]="workflow().active"
-        [class.status-inactive]="!workflow().active">
-        {{ workflow().active ? 'Activo' : 'Inactivo' }}
-      </span>
-    </div>
-
-    <div class="metadata-grid">
-
-      <div class="field">
-        <label for="flowName">Nombre del flujo</label>
-        <input
-          id="flowName"
-          type="text"
-          placeholder="Ingrese el nombre del flujo"
-          [ngModel]="workflow().flowName"
-          (ngModelChange)="workflow.update(w => ({
-            ...w,
-            flowName: $event
-          }))">
-      </div>
-
-      <div class="field">
-        <label for="flowDesc">Descripción</label>
-        <input
-          id="flowDesc"
-          type="text"
-          placeholder="Ingrese una descripción"
-          [ngModel]="workflow().description"
-          (ngModelChange)="workflow.update(w => ({
-            ...w,
-            description: $event
-          }))">
-      </div>
-
-      <div class="field-checkbox">
-        <label for="flowActive">
-          <input
-            id="flowActive"
-            type="checkbox"
-            [ngModel]="workflow().active"
-            (ngModelChange)="workflow.update(w => ({
-              ...w,
-              active: $event
-            }))">
-          <span>Flujo activo</span>
-        </label>
-        <small>
-          Indica si este flujo se encuentra habilitado.
-        </small>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- RESUMEN DE ETAPAS -->
-  <section class="workflow-summary">
-    <div class="summary-card">
-      <span class="summary-icon" aria-hidden="true">▤</span>
-      <div>
-        <span class="summary-label">Total de etapas</span>
-        <strong>{{ workflow().stages.length }}</strong>
-      </div>
-    </div>
-
-    <div class="summary-card">
-      <span class="summary-icon" aria-hidden="true">✓</span>
-      <div>
-        <span class="summary-label">Estado del flujo</span>
-        <strong>
-          {{ workflow().active ? 'Habilitado' : 'Deshabilitado' }}
-        </strong>
-      </div>
-    </div>
-  </section>
-
-  <!-- EDITOR PRINCIPAL -->
-  <section class="workflow-editor-section">
-
-    <div class="section-heading editor-section-heading">
-      <div>
-        <h2>Diseño del flujo</h2>
-        <p>
-          Selecciona una etapa para consultar y editar sus parámetros.
-        </p>
-      </div>
-    </div>
-
-    <div class="workflow-editor-grid">
-
-      <!-- LISTA DE ETAPAS -->
-      <aside class="col-list stage-list">
-
-        <div class="list-header">
-          <div>
-            <h3>Etapas del flujo</h3>
-            <span class="list-counter">
-              {{ workflow().stages.length }} etapa(s)
-            </span>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-add"
-            (click)="addStage()">
-            <span aria-hidden="true">+</span>
-            Agregar
-          </button>
-        </div>
-
-        <div class="stages">
-
-          @for (
-            stage of workflow().stages;
-            track stage.id;
-            let idx = $index
-          ) {
-            <article
-              class="stage-card"
-              [class.selected]="stage.id === selectedStageId()"
-              [attr.aria-current]="
-                stage.id === selectedStageId() ? 'true' : null
-              ">
-
-              <button
-                type="button"
-                class="stage-select"
-                (click)="selectStage(stage.id)"
-                [attr.aria-label]="'Editar etapa ' + stage.name">
-
-                <span class="stage-order">{{ idx + 1 }}</span>
-
-                <span class="stage-info">
-                  <strong>{{ stage.name }}</strong>
-                  <span class="stage-meta">
-                    SLA: {{ stage.slaDays }} día(s)
-                  </span>
-                  <span class="stage-role">
-                    {{ stage.approverRole }}
-                  </span>
-                </span>
-
-              </button>
-
-              <button
-                type="button"
-                class="btn-icon danger"
-                title="Eliminar etapa"
-                [attr.aria-label]="'Eliminar etapa ' + stage.name"
-                (click)="removeStage(stage.id)">
-                ✕
-              </button>
-
-            </article>
-          } @empty {
-            <div class="empty-state">
-              <span class="empty-icon" aria-hidden="true">▤</span>
-              <h4>No hay etapas configuradas</h4>
-              <p>
-                Agrega una etapa para comenzar a diseñar el flujo.
-              </p>
-            </div>
-          }
-
-        </div>
-      </aside>
-
-      <!-- PANEL DE EDICIÓN -->
-      <section class="col-editor editor-panel">
-
-        @if (activeStage(); as stage) {
-
-          <div class="editor-title">
-            <div>
-              <span class="eyebrow">CONFIGURACIÓN DE ETAPA</span>
-              <h3>{{ stage.name }}</h3>
-              <p>Modifica los parámetros de esta etapa.</p>
-            </div>
-
-            <span class="code-badge">
-              {{ stage.id }}
-            </span>
-          </div>
-
-          <div class="editor-form">
-
-            <div class="form-row">
-
-              <div class="form-group flex-1">
-                <label for="stageName">
-                  Nombre de la etapa
-                </label>
-
-                <input
-                  id="stageName"
-                  type="text"
-                  placeholder="Nombre de la etapa"
-                  [(ngModel)]="stage.name"
-                  (ngModelChange)="onStageChange()">
-              </div>
-
-              <div class="form-group w-30">
-                <label for="slaDays">
-                  Días SLA
-                </label>
-
-                <input
-                  id="slaDays"
-                  type="number"
-                  min="1"
-                  step="1"
-                  [(ngModel)]="stage.slaDays"
-                  (ngModelChange)="onStageChange()">
-                <small>
-                  Tiempo máximo de atención.
-                </small>
-              </div>
-
-            </div>
-
-            <div class="form-group">
-              <label for="approverRole">
-                Perfil aprobador
-              </label>
-
-              <select
-                id="approverRole"
-                [(ngModel)]="stage.approverRole"
-                (ngModelChange)="onStageChange()">
-
-                <option value="ASESOR">ASESOR</option>
-                <option value="REVISOR">REVISOR</option>
-                <option value="JURADO">JURADO</option>
-                <option value="DIRECTOR">DIRECTOR DE ESCUELA</option>
-                <option value="ADMIN">ADMINISTRADOR SATT</option>
-
-              </select>
-
-              <small>
-                Define el perfil responsable de aprobar esta etapa.
-              </small>
-            </div>
-
-            <div class="stage-detail-card">
-              <h4>Resumen de la etapa</h4>
-
-              <div class="detail-row">
-                <span>Orden en el flujo</span>
-                <strong>
-                  {{
-                    workflow().stages.findIndex(
-                      s => s.id === stage?.id
-                    ) + 1
-                  }}
-                </strong>
-              </div>
-
-              <div class="detail-row">
-                <span>Tiempo SLA</span>
-                <strong>{{ stage.slaDays }} día(s)</strong>
-              </div>
-
-              <div class="detail-row">
-                <span>Perfil responsable</span>
-                <strong>{{ stage.approverRole }}</strong>
-              </div>
-            </div>
-
-          </div>
-
-        } @else {
-
-          <div class="placeholder-panel">
-            <span class="placeholder-icon" aria-hidden="true">⚙</span>
-            <h3>Selecciona una etapa</h3>
-            <p>
-              Elige una etapa de la lista para editar su nombre,
-              tiempo de atención y perfil aprobador.
-            </p>
-
-            @if (workflow().stages.length === 0) {
-              <button
-                type="button"
-                class="btn btn-add"
-                (click)="addStage()">
-                + Crear primera etapa
-              </button>
-            }
-          </div>
-
+  <section class="panel">
+    <label class="field modality-field">
+      Modalidad
+      <select [disabled]="catalogLoading() && !modalities().length" (change)="selectModality($event)">
+        <option value="" [selected]="!selectedModalityId()">Seleccionar</option>
+        @for (modality of modalities(); track modality.id) {
+          <option [value]="modality.id" [selected]="modality.id === selectedModalityId()">
+            {{ modality.name }}{{ modality.active ? '' : ' (inactiva)' }}
+          </option>
         }
+      </select>
+    </label>
 
-      </section>
+    @if (catalogLoading() && !modalities().length) {
+      <p class="empty">Cargando modalidades desde SATT.API…</p>
+    } @else if (!selectedModality()) {
+      <p class="empty">Selecciona una modalidad para ver su flujo.</p>
+    } @else {
+      <div class="summary" aria-label="Resumen del flujo">
+        <span class="chip">{{ summary().stages }} etapas ({{ summary().activeStages }} activas)</span>
+        <span class="chip">{{ summary().configured }} configuradas</span>
+        <span class="chip">{{ summary().requirements }} requisitos</span>
+        @if (!selectedModality()!.active) {
+          <span class="chip chip-off">Modalidad inactiva</span>
+        }
+      </div>
 
-    </div>
+      @if (configsLoading()) {
+        <p class="empty">Cargando la configuración de las etapas…</p>
+      }
+
+      <ol class="flow">
+        @for (stage of stages(); track stage.id) {
+          <li class="stage" [class.stage-off]="!stage.active">
+            <header class="stage-header">
+              <span class="stage-order" aria-hidden="true">{{ stage.order }}</span>
+              <div class="stage-title">
+                <h2>{{ stage.name }}</h2>
+                <div class="stage-badges">
+                  <span class="badge" [class.badge-off]="!stage.active">{{ stage.active ? 'Activa' : 'Inactiva' }}</span>
+                  @switch (stage.configState) {
+                    @case ('none') { <span class="badge badge-warn">Sin configurar</span> }
+                    @case ('inactive') { <span class="badge badge-off">Configuración inactiva</span> }
+                  }
+                </div>
+              </div>
+              <a class="button button-secondary" routerLink="/configuracion/etapas-reglas" [queryParams]="{ stage: stage.id }">
+                Requisitos y reglas
+              </a>
+            </header>
+
+            @if (stage.configState === 'active') {
+              <div class="stage-body">
+                <div class="profiles">
+                  <span class="label">Perfiles</span>
+                  @for (profile of stage.profiles; track profile) {
+                    <span class="chip">{{ profile }}</span>
+                  } @empty {
+                    <span class="muted">Sin perfiles asignados</span>
+                  }
+                </div>
+
+                @if (stage.requirements.length) {
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th class="num">N°</th>
+                          <th>Requisito</th>
+                          <th>Obligatorio</th>
+                          <th>SLA</th>
+                          <th>Responsable</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (requirement of stage.requirements; track requirement.id; let i = $index) {
+                          <tr>
+                            <td class="num">{{ i + 1 }}</td>
+                            <td>
+                              @if (requirement.itemNumber !== null) { <span class="item">Ítem {{ requirement.itemNumber }}</span> }
+                              {{ requirement.name }}
+                            </td>
+                            <td>{{ requirement.mandatory ? 'Sí' : 'No' }}</td>
+                            <td>{{ requirement.sla }}</td>
+                            <td>{{ requirement.responsible }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="muted">Sin requisitos configurados.</p>
+                }
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="empty">Esta modalidad no tiene etapas. Créalas en Etapas.</li>
+        }
+      </ol>
+    }
   </section>
-
-  <!-- NOTA INFORMATIVA -->
-  <div class="workflow-info-note">
-    <span aria-hidden="true">ⓘ</span>
-    <p>
-      Recuerda guardar los cambios para conservar la configuración del flujo.
-    </p>
-  </div>
-
-</div>
+</main>

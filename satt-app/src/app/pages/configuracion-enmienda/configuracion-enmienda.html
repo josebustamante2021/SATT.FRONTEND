@@ -70,7 +70,7 @@
                       {{ buttonLabel(item.active ? 'Inactivar' : 'Activar') }}
                     </button>
                   }
-                  @if (buttonAvailable('Eliminar')) {
+                  @if (item.active && buttonAvailable('Eliminar')) {
                     <button class="text-button text-button-danger" type="button" data-access-action="eliminar" (click)="requestDelete(item)">
                       {{ buttonLabel('Eliminar') }}
                     </button>
@@ -185,7 +185,7 @@
       </h2>
       <p class="confirmation-copy">
         @if (pending.kind === 'delete') {
-          ¿Está seguro de que desea eliminar la enmienda <strong>{{ pending.item.type }}</strong>? Se eliminará permanentemente del catálogo.
+          ¿Está seguro de que desea eliminar la enmienda <strong>{{ pending.item.type }}</strong>? Se retirará del catálogo: SATT.API no borra tipos de enmienda, lo conserva en estado Inactivo y las enmiendas ya registradas lo mantienen.
         } @else if (pending.item.active) {
           ¿Está seguro de que desea inactivar la enmienda <strong>{{ pending.item.type }}</strong>? Dejará de estar disponible para nuevas asignaciones.
         } @else {
