@@ -48,6 +48,7 @@ export class ConfiguracionRequisitosPage {
   readonly unlockOpen = signal(false);
   readonly formOpen = signal(false);
   readonly details = signal<RequirementCatalogItem | null>(null);
+  readonly pendingInactivation = signal<RequirementCatalogItem | null>(null);
   readonly editingId = signal<string | null>(null);
   readonly error = signal('');
   readonly errors = signal<FormErrors>({});
@@ -333,10 +334,20 @@ export class ConfiguracionRequisitosPage {
   }
 
   async annul(item: RequirementCatalogItem): Promise<void> {
-    if (!globalThis.confirm(`¿Anular el requisito ${item.itemNumber} - ${item.name}?`)) return;
+    this.pendingInactivation.set(item);
+  }
+
+  cancelInactivation(): void { this.pendingInactivation.set(null); }
+
+  async confirmInactivation(): Promise<void> {
+    const item = this.pendingInactivation();
+    if (!item || this.saving()) return;
+    this.pendingInactivation.set(null);
+    this.saving.set(true);
     if (await this.requirements.setActive(item.id, false)) {
       this.notifyRequirement({ ...item, active: false }, 'requirement-status', 'Anulado');
     }
+    this.saving.set(false);
   }
 
   // --- Presentación ---

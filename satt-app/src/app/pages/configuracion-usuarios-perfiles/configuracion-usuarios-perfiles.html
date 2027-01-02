@@ -33,52 +33,93 @@
       </header>
 
       @if (profileFormOpen()) {
-        <div class="modal-backdrop" (click)="cancelProfileCreate()"><form class="form-modal profile-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="submitProfile($event)">
-          <header><div><span class="eyebrow">GESTIÓN DE ACCESOS</span><h2>{{ editingProfileId() ? 'Modificar perfil' : 'Nuevo perfil' }}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="cancelProfileCreate()">×</button></header>
-          <div class="form-grid">
-            <label
-              >Identificador<input
-                [value]="profileDraft().id"
-                (input)="setProfileField('id', $event)"
-                required
-                maxlength="60"
-                placeholder="Ej. gestion-academica"
-                [readonly]="!!editingProfileId()"
-            /></label>
-            <label
-              >Nombre<input
-                [value]="profileDraft().name"
-                (input)="setProfileField('name', $event)"
-                required
-                maxlength="100"
-            /></label>
-            <label class="wide"
-              >Descripción<textarea
-                [value]="profileDraft().description"
-                (input)="setProfileField('description', $event)"
-                rows="2"
-              ></textarea>
-            </label>
-            <label
-              >Identificador AD / grupo<input
-                [value]="profileDraft().identifierAd"
-                (input)="setProfileField('identifierAd', $event)"
-                required
-            /></label>
-            <label class="check"
-              ><input
-                type="checkbox"
-                [checked]="profileDraft().excludeProgramAndLocal"
-                (change)="setProfileCheckbox('excludeProgramAndLocal', $event)"
-              />
-              Excluir programa y local al asignar el perfil</label
-            >
-          </div>
-          @if (profileError()) {
-            <p class="error" role="alert">{{ profileError() }}</p>
-          }
-          <footer><button type="button" class="secondary" (click)="cancelProfileCreate()">Cancelar</button><button type="submit" class="primary">{{ editingProfileId() ? 'Guardar cambios' : 'Crear perfil' }}</button></footer>
-        </form></div>
+        <div class="modal-backdrop" (click)="cancelProfileCreate()">
+          <form
+            class="form-modal profile-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-modal-title"
+            (click)="$event.stopPropagation()"
+            (submit)="submitProfile($event)"
+          >
+            <header>
+              <div>
+                <span class="eyebrow">GESTIÓN DE ACCESOS</span>
+                <h2 id="profile-modal-title">
+                  {{ editingProfileId() ? 'Modificar perfil' : 'Nuevo perfil' }}
+                </h2>
+              </div>
+              <button
+                class="close"
+                type="button"
+                aria-label="Cerrar"
+                (click)="cancelProfileCreate()"
+              >
+                ×
+              </button>
+            </header>
+            <div class="form-grid">
+              <label>
+                Identificador
+                <input
+                  [value]="profileDraft().id"
+                  (input)="setProfileField('id', $event)"
+                  required
+                  maxlength="60"
+                  placeholder="Ej. gestion-academica"
+                  [readonly]="!!editingProfileId()"
+                />
+              </label>
+              <label>
+                Nombre
+                <input
+                  [value]="profileDraft().name"
+                  (input)="setProfileField('name', $event)"
+                  required
+                  maxlength="100"
+                />
+              </label>
+              <label class="wide">
+                Descripción
+                <textarea
+                  [value]="profileDraft().description"
+                  (input)="setProfileField('description', $event)"
+                  rows="2"
+                ></textarea>
+              </label>
+              <label>
+                Identificador AD / grupo
+                <input
+                  [value]="profileDraft().identifierAd"
+                  (input)="setProfileField('identifierAd', $event)"
+                  required
+                />
+              </label>
+              <label class="check profile-exclusion wide">
+                <input
+                  type="checkbox"
+                  [checked]="profileDraft().excludeProgramAndLocal"
+                  (change)="setProfileCheckbox('excludeProgramAndLocal', $event)"
+                />
+                <span>
+                  <strong>Excluir programa y local</strong>
+                  <small>El perfil no requerirá asignar estos datos al usuario.</small>
+                </span>
+              </label>
+            </div>
+            @if (profileError()) {
+              <p class="error profile-error" role="alert">{{ profileError() }}</p>
+            }
+            <footer>
+              <button type="button" class="secondary" (click)="cancelProfileCreate()">
+                Cancelar
+              </button>
+              <button type="submit" class="primary">
+                {{ editingProfileId() ? 'Guardar cambios' : 'Crear perfil' }}
+              </button>
+            </footer>
+          </form>
+        </div>
       }
 
       <div class="filters">
@@ -335,4 +376,47 @@
       </section>
     </div>
   }
-</main>
+
+@if (pendingProfileInactivation(); as profile) {
+  <div class="modal-backdrop profile-confirm-backdrop" (click)="cancelProfileInactivation()">
+    <section
+      class="profile-confirm-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-inactivation-title"
+      aria-describedby="profile-inactivation-description"
+      (click)="$event.stopPropagation()">
+      <span class="eyebrow">GESTIÓN DE ACCESOS</span>
+      <h2 id="profile-inactivation-title">¿Inactivar perfil?</h2>
+      <p id="profile-inactivation-description">
+        Se inactivará el perfil <strong>{{ profile.name }}</strong>. El registro se conservará y podrás activarlo nuevamente.
+      </p>
+      <footer>
+        <button type="button" class="secondary" (click)="cancelProfileInactivation()">Cancelar</button>
+        <button type="button" class="profile-confirm-danger" (click)="confirmProfileInactivation()">Inactivar</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (pendingUserInactivation(); as user) {
+  <div class="modal-backdrop profile-confirm-backdrop" (click)="cancelUserInactivation()">
+    <section
+      class="profile-confirm-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="user-inactivation-title"
+      aria-describedby="user-inactivation-description"
+      (click)="$event.stopPropagation()">
+      <span class="eyebrow">GESTIÓN DE ACCESOS</span>
+      <h2 id="user-inactivation-title">¿Inactivar usuario?</h2>
+      <p id="user-inactivation-description">
+        Se inactivará al usuario <strong>{{ user.name }}</strong>. El registro se conservará y podrás activarlo nuevamente.
+      </p>
+      <footer>
+        <button type="button" class="secondary" (click)="cancelUserInactivation()">Cancelar</button>
+        <button type="button" class="profile-confirm-danger" (click)="confirmUserInactivation()">Inactivar</button>
+      </footer>
+    </section>
+  </div>
+}</main>

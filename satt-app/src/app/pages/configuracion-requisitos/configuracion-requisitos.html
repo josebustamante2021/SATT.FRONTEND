@@ -5,15 +5,15 @@
       <h1>Requisitos</h1>
       <p>Configura requisitos, cumplimiento, SLA, desbloqueo, botones y notificaciones por etapa.</p>
     </div>
+    @if (buttonAvailable(['Crear'])) {
+      <button type="button" class="button button-primary" data-access-action="crear" (click)="openCreate()">{{ buttonLabel(['Crear'], 'Crear') }} requisito</button>
+    }
   </header>
 
   <section class="catalog-card">
     <div class="toolbar">
       <label class="search-box"><span>Buscar</span><input type="search" [value]="search()" (input)="setSearch($event)" placeholder="Requisito, etapa o responsable" /></label>
       <span class="count-tag">{{ filteredItems().length }} requisitos</span>
-      @if (buttonAvailable(['Crear'])) {
-        <button type="button" class="btn btn-primary" data-access-action="crear" (click)="openCreate()">{{ buttonLabel(['Crear'], 'Crear') }} requisito</button>
-      }
     </div>
 
     @if (apiLoading()) {
@@ -42,9 +42,11 @@
               </td>
               <td><span class="status" [class.status--inactive]="!item.active">{{ item.active ? 'Activo' : 'Anulado' }}</span></td>
               <td class="actions">
-                @if (buttonAvailable(['Editar', 'Modificar'])) { <button type="button" class="act" data-access-action="editar" (click)="openEdit(item)" [disabled]="!item.active">{{ buttonLabel(['Editar', 'Modificar'], 'Editar') }}</button> }
-                @if (buttonAvailable(['Inactivar', 'Anular'])) { <button type="button" class="act act--danger" data-access-action="inactivar" (click)="annul(item)" [disabled]="!item.active">{{ buttonLabel(['Anular', 'Inactivar'], 'Anular') }}</button> }
-                @if (buttonAvailable(['Consultar'])) { <button type="button" class="act" data-access-action="consultar" (click)="details.set(item)">Ver detalles</button> }
+                <div class="row-actions">
+                  @if (buttonAvailable(['Editar', 'Modificar'])) { <button type="button" class="text-button" data-access-action="editar" (click)="openEdit(item)" [disabled]="!item.active">{{ buttonLabel(['Editar', 'Modificar'], 'Editar') }}</button> }
+                  @if (buttonAvailable(['Inactivar', 'Anular'])) { <button type="button" class="text-button" data-access-action="inactivar" (click)="annul(item)" [disabled]="!item.active">{{ buttonLabel(['Inactivar', 'Anular'], 'Inactivar') }}</button> }
+                  @if (buttonAvailable(['Consultar'])) { <button type="button" class="text-button" data-access-action="consultar" (click)="details.set(item)">Ver detalles</button> }
+                </div>
               </td>
             </tr>
           } @empty {
@@ -261,8 +263,8 @@
 
           @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
           <footer class="form-actions">
-            <button type="button" class="btn btn-secondary" (click)="closeForm()">{{ buttonLabel(['Cancelar'], 'Cancelar') }}</button>
-            <button type="submit" class="btn btn-primary" [disabled]="saving()" [attr.data-access-action]="editingId() ? 'editar' : 'crear'">{{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Crear requisito' }}</button>
+            <button type="button" class="button button-secondary" (click)="closeForm()">{{ buttonLabel(['Cancelar'], 'Cancelar') }}</button>
+            <button type="submit" class="button button-primary" [disabled]="saving()" [attr.data-access-action]="editingId() ? 'editar' : 'crear'">{{ saving() ? 'Guardando…' : editingId() ? 'Guardar cambios' : 'Crear requisito' }}</button>
           </footer>
         </form>
       </section>
@@ -294,7 +296,22 @@
           <p><strong>Botones:</strong> {{ buttonNames(item.buttonIds).join(', ') || 'Sin asociar' }}</p>
           <p><strong>Notificaciones:</strong> {{ notificationNames(item.notificationIds) }}</p>
         </div>
-        <footer class="form-actions"><button type="button" class="btn btn-secondary" (click)="details.set(null)">Cerrar</button></footer>
+        <footer class="form-actions"><button type="button" class="button button-secondary" (click)="details.set(null)">Cerrar</button></footer>
+      </section>
+    </div>
+  }
+
+  @if (pendingInactivation(); as item) {
+    <div class="backdrop" (click)="cancelInactivation()">
+      <section class="dialog inactivation-confirm" role="alertdialog" aria-modal="true" aria-labelledby="requirement-inactivation-title" (click)="$event.stopPropagation()">
+        <header class="dialog-header">
+          <div><span class="eyebrow">Confirmación</span><h2 id="requirement-inactivation-title">¿Inactivar este requisito?</h2></div>
+        </header>
+        <p>Se inactivará el requisito <strong>{{ item.itemNumber }} · {{ item.name }}</strong>.</p>
+        <footer class="form-actions">
+          <button type="button" class="button button-secondary" (click)="cancelInactivation()">Cancelar</button>
+          <button type="button" class="button button-primary" [disabled]="saving()" (click)="confirmInactivation()">{{ saving() ? 'Procesando…' : 'Inactivar' }}</button>
+        </footer>
       </section>
     </div>
   }

@@ -1124,6 +1124,8 @@ export class AccessControlService {
     const retiredPaths = new Set([
       '/configuracion/grados-programas',
       '/configuracion/plazos-sla',
+      '/configuracion/flujos-propuesta',
+      '/configuracion/etapas',
       '/tesistas', '/docentes', '/escuela', '/grados', '/graduacion', '/expediente', '/ciei', '/actas', '/defensa',
     ]);
     const knownActions = new Set(MENU_ACTIONS.map((action) => action.id));

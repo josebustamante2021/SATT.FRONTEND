@@ -69,6 +69,15 @@
   color: var(--blue-dark);
   &:hover:not(:disabled) { background: var(--blue-soft); }
 }
+.button { display: inline-flex; min-height: 2.55rem; align-items: center; justify-content: center; padding: .55rem .9rem; border: 1px solid transparent; border-radius: .55rem; cursor: pointer; font: inherit; font-size: .875rem; font-weight: 650; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+.button:focus-visible, .text-button:focus-visible { outline: 3px solid rgb(37 99 235 / 28%); outline-offset: 2px; }
+.button:disabled { cursor: not-allowed; opacity: .55; }
+.button-primary { background: #ff0a41; color: #fff; }
+.button-primary:hover:not(:disabled) { background: #e5083a; }
+.button-secondary { border-color: #cbd5e1; background: #fff; color: #334155; }
+.button-secondary:hover:not(:disabled) { border-color: #93c5fd; background: #eff6ff; }
+.text-button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2rem; padding: .4rem .7rem; border: 1px solid transparent; border-radius: .45rem; background: #eaf5f8; color: #0e5f82; cursor: pointer; font: inherit; font-size: .78rem; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.text-button:hover { border-color: #0e5f82; background: #0e5f82; color: #fff; }
 
 /* Avisos */
 .notice {

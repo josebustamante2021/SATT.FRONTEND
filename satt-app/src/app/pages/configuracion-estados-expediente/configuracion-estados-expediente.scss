@@ -225,28 +225,45 @@ tbody tr:last-child td {
 
 .row-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: 0.45rem;
 }
 
 .text-button {
-  padding: 0.25rem 0;
-  border: 0;
-  background: transparent;
-  color: #2457a6;
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #cce5ed;
+  border-radius: 0.45rem;
+  background: #eaf5f8;
+  color: #0e5f82;
   cursor: pointer;
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 650;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 160ms ease;
 }
 
 .text-button:hover {
-  text-decoration: underline;
+  border-color: #0e5f82;
+  background: #0e5f82;
+  color: #fff;
 }
 
 .text-button-danger {
+  border-color: #f3d0d7;
+  background: #fff0f2;
   color: #b42332;
 }
+
+.text-button-danger:hover { border-color: #b42332; background: #b42332; color: #fff; }
+.text-button:focus-visible { outline: 3px solid rgb(37 99 235 / 22%); outline-offset: 2px; }
+.text-button:disabled { opacity: .5; cursor: not-allowed; }
 
 .empty-cell {
   padding: 2.5rem 1rem;

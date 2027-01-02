@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { map } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 export interface ProgramPlanCatalogItem {
   id: string;
@@ -71,6 +71,34 @@ export class ProgramPlanCatalogService {
         this.loadError.set(this.getLoadError(error));
       },
     });
+  }
+
+  setActive(item: ProgramPlanCatalogItem, active: boolean): Observable<void> {
+    const url = `${this.endpoint}/${encodeURIComponent(item.id)}`;
+    if (!active) {
+      return this.http.delete<ApiResponse<boolean>>(url).pipe(
+        map((response) => {
+          if (!response.success || response.data !== true) {
+            throw new Error(response.message || 'No se pudo inactivar el registro.');
+          }
+        }),
+      );
+    }
+
+    const payload = {
+      codigoPlan: item.planCode,
+      descripcionPlan: item.planDescription,
+      codigoMotivo: item.reasonCode,
+      descripcionMotivo: item.reasonDescription,
+      activo: true,
+    };
+    return this.http.put<ApiResponse<ProgramaPlanMotivoAccionDto>>(url, payload).pipe(
+      map((response) => {
+        if (!response.success || !response.data) {
+          throw new Error(response.message || 'No se pudo activar el registro.');
+        }
+      }),
+    );
   }
 
   activeProgramPlans(): Array<{ id: string; code: string; description: string }> {

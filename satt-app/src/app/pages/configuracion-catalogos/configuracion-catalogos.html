@@ -6,8 +6,8 @@
       <p>Administra las modalidades de titulación y las etapas de cada una en una sola pantalla.</p>
     </div>
     <div class="heading-actions">
-      <button class="btn btn-secondary" type="button" data-access-action="crear" (click)="openCreateModality()">＋ Nueva modalidad</button>
-      <button class="btn btn-primary" type="button" data-access-action="crear" [disabled]="activeModalities().length === 0" (click)="openCreateStage()">＋ Nueva etapa</button>
+      <button class="button button-primary" type="button" data-access-action="crear" (click)="openCreateModality()">＋ Nueva modalidad</button>
+      <button class="button button-primary" type="button" data-access-action="crear" [disabled]="activeModalities().length === 0" (click)="openCreateStage()">＋ Nueva etapa</button>
     </div>
   </header>
 
@@ -79,10 +79,10 @@
               <td data-label="Etapas activas"><span class="count-chip">{{ activeStageCount(row.id) }} / {{ stagesOf(row.id).length }}</span></td>
               <td data-label="Estado"><span class="badge" [class.badge--off]="!row.active">{{ row.active ? 'Activo' : 'Inactivo' }}</span></td>
               <td class="actions" data-label="Acciones">
-                @if (buttonAvailable('Editar')) { <button class="act" type="button" data-access-action="editar" (click)="openEditModality(row)">{{ buttonLabel('Editar') }}</button> }
-                @if (row.active) { <button class="act" type="button" data-access-action="crear" (click)="openCreateStage(row)">＋ Etapa</button> }
+                @if (buttonAvailable('Editar')) { <button class="text-button" type="button" data-access-action="editar" (click)="openEditModality(row)">{{ buttonLabel('Editar') }}</button> }
+                @if (row.active) { <button class="text-button" type="button" data-access-action="crear" (click)="openCreateStage(row)">＋ Etapa</button> }
                 @if (buttonAvailable(row.active ? 'Inactivar' : 'Activar')) {
-                  <button class="act" [class.act--danger]="row.active" type="button" data-access-action="inactivar" (click)="toggleModality(row)">{{ buttonLabel(row.active ? 'Inactivar' : 'Activar') }}</button>
+                  <button class="text-button" type="button" data-access-action="inactivar" (click)="toggleModality(row)">{{ buttonLabel(row.active ? 'Inactivar' : 'Activar') }}</button>
                 }
               </td>
             </tr>
@@ -98,10 +98,10 @@
                           <span class="stage-name">{{ stage.name }}</span>
                           <span class="badge" [class.badge--off]="!stage.active">{{ stage.active ? 'Activo' : 'Inactivo' }}</span>
                           <span class="actions">
-                            @if (buttonAvailable('Editar')) { <button class="act" type="button" data-access-action="editar" (click)="openEditStage(stage)">{{ buttonLabel('Editar') }}</button> }
-                            @if (stage.active) { <a class="act act--link" data-access-action="editar" routerLink="/configuracion/etapas-reglas" [queryParams]="{ stage: stage.id }">Requisitos y reglas</a> }
+                            @if (buttonAvailable('Editar')) { <button class="text-button" type="button" data-access-action="editar" (click)="openEditStage(stage)">{{ buttonLabel('Editar') }}</button> }
+                            @if (stage.active) { <a class="text-button" data-access-action="editar" routerLink="/configuracion/etapas-reglas" [queryParams]="{ stage: stage.id }">Requisitos y reglas</a> }
                             @if (buttonAvailable(stage.active ? 'Inactivar' : 'Activar')) {
-                              <button class="act" [class.act--danger]="stage.active" type="button" data-access-action="inactivar" (click)="toggleStage(stage)">{{ buttonLabel(stage.active ? 'Inactivar' : 'Activar') }}</button>
+                              <button class="text-button" type="button" data-access-action="inactivar" (click)="toggleStage(stage)">{{ buttonLabel(stage.active ? 'Inactivar' : 'Activar') }}</button>
                             }
                           </span>
                         </li>
@@ -131,9 +131,9 @@
         </select>
       </label>
       <div class="pagination-controls">
-        <button class="btn btn-secondary" type="button" [disabled]="currentPage() <= 1" (click)="changePage(-1)">Anterior</button>
+        <button class="button button-secondary" type="button" [disabled]="currentPage() <= 1" (click)="changePage(-1)">Anterior</button>
         <span>Página {{ currentPage() }} de {{ totalPages() }}</span>
-        <button class="btn btn-secondary" type="button" [disabled]="currentPage() >= totalPages()" (click)="changePage(1)">Siguiente</button>
+        <button class="button button-secondary" type="button" [disabled]="currentPage() >= totalPages()" (click)="changePage(1)">Siguiente</button>
       </div>
     </footer>
   </section>
@@ -203,8 +203,8 @@
 
           @if (formError()) { <p class="form-error" role="alert">{{ formError() }}</p> }
           <footer class="dialog-actions">
-            <button class="btn btn-secondary" type="button" (click)="closeModal()">{{ buttonLabel('Cancelar') }}</button>
-            <button class="btn btn-primary" type="submit">{{ editId() ? buttonLabel('Guardar', 'Guardar cambios') : 'Crear' }}</button>
+            <button class="button button-secondary" type="button" (click)="closeModal()">{{ buttonLabel('Cancelar') }}</button>
+            <button class="button button-primary" type="submit">{{ editId() ? buttonLabel('Guardar', 'Guardar cambios') : 'Crear' }}</button>
           </footer>
         </form>
       </section>
@@ -224,8 +224,8 @@
           </span>
         </div>
         <footer class="dialog-actions">
-          <button class="btn btn-secondary" type="button" (click)="cancelInactivation()">{{ buttonLabel('Cancelar') }}</button>
-          <button class="btn btn-primary" type="button" (click)="confirmInactivation()">Sí, inactivar</button>
+          <button class="button button-secondary" type="button" (click)="cancelInactivation()">{{ buttonLabel('Cancelar') }}</button>
+          <button class="button button-primary" type="button" (click)="confirmInactivation()">Inactivar</button>
         </footer>
       </section>
     </div>

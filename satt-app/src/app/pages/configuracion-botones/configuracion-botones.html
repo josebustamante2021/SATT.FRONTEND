@@ -68,7 +68,7 @@
                     data-access-action="inactivar"
                     (click)="requestStatusChange(button)"
                   >
-                    {{ button.active ? 'Anular' : 'Activar' }}
+                    {{ button.active ? 'Inactivar' : 'Activar' }}
                   </button>
                   <button
                     class="text-button text-button-danger"
@@ -182,7 +182,7 @@
         @if (pending.kind === 'delete') {
           ¿Eliminar este botón?
         } @else if (pending.button.active) {
-          ¿Anular este botón?
+          ¿Inactivar este botón?
         } @else {
           ¿Activar este botón?
         }
@@ -190,7 +190,7 @@
       <p class="confirmation-copy">
         <strong>{{ pending.button.description }}</strong>
         @if (pending.kind === 'delete') {
-          se retirará del catálogo: SATT.API no borra botones, lo conserva en estado Inactivo.
+          se retirará de la grilla. El estado Activo se mantiene independiente.
         } @else if (pending.button.active) {
           cambiará al estado Inactivo.
         } @else {
@@ -210,7 +210,7 @@
           (click)="confirmPendingOperation()"
           [disabled]="saving()"
         >
-          {{ saving() ? 'Procesando…' : pending.kind === 'delete' ? 'Eliminar' : pending.button.active ? 'Anular' : 'Activar' }}
+          {{ saving() ? 'Procesando…' : pending.kind === 'delete' ? 'Eliminar' : pending.button.active ? 'Inactivar' : 'Activar' }}
         </button>
       </footer>
     </section>

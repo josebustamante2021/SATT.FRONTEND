@@ -180,7 +180,7 @@
         @if (pending.kind === 'delete') {
           ¿Eliminar este rol docente?
         } @else if (pending.role.active) {
-          ¿Anular este rol docente?
+          ¿Inactivar este rol docente?
         } @else {
           ¿Activar este rol docente?
         }
@@ -210,7 +210,7 @@
           (click)="confirmPendingOperation()"
           [disabled]="saving()"
         >
-          {{ saving() ? 'Procesando…' : pending.kind === 'delete' ? 'Eliminar' : pending.role.active ? 'Anular' : 'Activar' }}
+          {{ saving() ? 'Procesando…' : pending.kind === 'delete' ? 'Eliminar' : pending.role.active ? 'Inactivar' : 'Activar' }}
         </button>
       </footer>
     </section>

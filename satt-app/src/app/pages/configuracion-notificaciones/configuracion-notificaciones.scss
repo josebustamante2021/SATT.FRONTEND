@@ -774,3 +774,223 @@ td { font-size: .82rem; }
 @media (max-width: 760px) { .header-actions { width: 100%; } }
 
 .api-status { margin: 0; padding: .65rem .9rem; border: 1px solid #c7d7f5; border-radius: .7rem; background: #eef4ff; color: #1e3a8a; font-size: .85rem; font-weight: 600; }
+
+.channel-selector .channel-option {
+  display: flex;
+  min-width: min(100%, 12rem);
+  min-height: 3.2rem;
+  align-items: center;
+  gap: .65rem;
+  padding: .55rem .75rem;
+  border: 1px solid #dbe5ec;
+  border-radius: .6rem;
+  background: #fff;
+  color: #334b5b;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.channel-selector .channel-option:hover {
+  border-color: #a9cbd9;
+  background: #f3f9fb;
+}
+
+.channel-selector .channel-option input[type="checkbox"] {
+  width: .95rem;
+  min-width: .95rem;
+  height: .95rem;
+  min-height: .95rem;
+  flex: 0 0 .95rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: #ff0a41;
+}
+
+.channel-option span {
+  display: grid;
+  gap: .1rem;
+}
+
+.channel-option strong {
+  color: #29485d;
+  font-size: .76rem;
+  font-weight: 750;
+}
+
+.channel-option small {
+  color: #687b8c;
+  font-size: .65rem;
+  font-weight: 600;
+}
+
+.recipients-layout {
+  display: grid;
+  gap: .8rem;
+  margin-top: 1rem;
+}
+
+.recipient-group {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: .8rem;
+  border: 1px solid #dbe5ec;
+  border-radius: .7rem;
+  background: #f8fbfc;
+}
+
+.recipient-group legend {
+  padding: 0 .35rem;
+  color: #0e5f82;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+.recipient-group legend small {
+  display: block;
+  margin-top: .2rem;
+  color: #687b8c;
+  font-size: .66rem;
+  font-weight: 500;
+}
+
+.recipient-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .45rem;
+}
+
+.recipient-option {
+  display: flex !important;
+  min-width: 0;
+  min-height: 2.5rem;
+  align-items: flex-start;
+  gap: .55rem !important;
+  padding: .55rem .6rem;
+  border: 1px solid #e0e9ef;
+  border-radius: .55rem;
+  background: #fff;
+  color: #334b5b !important;
+  cursor: pointer;
+  font-size: .74rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.recipient-option:hover {
+  border-color: #a9cbd9;
+  background: #f3f9fb;
+}
+
+.recipient-option input[type="checkbox"] {
+  width: 1rem;
+  min-width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  flex: 0 0 1rem;
+  margin: .08rem 0 0;
+  padding: 0;
+  border: 0;
+  accent-color: #ff0a41;
+}
+
+.recipient-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recipient-additional {
+  display: grid;
+  gap: .4rem;
+  color: #334b5b;
+  font-size: .74rem;
+  font-weight: 700;
+}
+
+.recipient-additional textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: .65rem .75rem;
+  border: 1px solid #cfdee7;
+  border-radius: .55rem;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: .76rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.recipient-additional small {
+  color: #687b8c;
+  font-size: .66rem;
+  font-weight: 500;
+}
+
+.recipient-summary {
+  display: grid;
+  gap: .65rem;
+  padding: .8rem;
+  border: 1px solid #cfe1ea;
+  border-radius: .7rem;
+  background: #eef6fa;
+}
+
+.recipient-summary h3 {
+  margin: 0;
+  color: #0e5f82;
+  font-size: .82rem;
+}
+
+.recipient-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .6rem;
+  margin: 0;
+}
+
+.recipient-summary-grid > div {
+  min-width: 0;
+  padding: .55rem .65rem;
+  border: 1px solid #d8e8ef;
+  border-radius: .5rem;
+  background: #fff;
+}
+
+.recipient-summary-grid dt {
+  color: #526b7a;
+  font-size: .66rem;
+  font-weight: 800;
+}
+
+.recipient-summary-grid dd {
+  margin: .25rem 0 0;
+  color: #344c5c;
+  font-size: .7rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .recipient-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .recipient-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recipient-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .recipient-options {
+    grid-template-columns: 1fr;
+  }
+}

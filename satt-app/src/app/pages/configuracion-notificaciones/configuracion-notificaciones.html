@@ -101,7 +101,7 @@
                 <div class="row-actions">
                   <button class="text-button" type="button" data-access-action="editar" (click)="openEdit(item)">Editar</button>
                   <button class="text-button" type="button" data-access-action="consultar" (click)="openDetail(item)">Ver detalle</button>
-                  <button class="text-button text-button-cancel" type="button" data-access-action="inactivar" (click)="requestToggle(item)">{{ item.enabled ? 'Anular' : 'Reactivar' }}</button>
+                  <button class="text-button text-button-cancel" type="button" data-access-action="inactivar" (click)="requestToggle(item)">{{ item.enabled ? 'Inactivar' : 'Activar' }}</button>
                 </div>
               </td>
             </tr>
@@ -167,8 +167,14 @@
               <div class="form-grid">
                 <fieldset class="channel-selector full">
                   <legend>Canales</legend>
-                  <label class="check"><input type="checkbox" [checked]="item.emailEnabled" (change)="setChannel('EMAIL',$event)" />Correo (EMAIL)</label>
-                  <label class="check"><input type="checkbox" [checked]="item.appEnabled" (change)="setChannel('APP',$event)" />Aplicativo (APP)</label>
+                  <label class="check channel-option">
+                    <input type="checkbox" [checked]="item.emailEnabled" (change)="setChannel('EMAIL',$event)" />
+                    <span><strong>Correo</strong><small>EMAIL</small></span>
+                  </label>
+                  <label class="check channel-option">
+                    <input type="checkbox" [checked]="item.appEnabled" (change)="setChannel('APP',$event)" />
+                    <span><strong>Aplicativo</strong><small>APP</small></span>
+                  </label>
                 </fieldset>
                 <label class="full">Asunto del correo @if (item.emailEnabled) { <strong aria-hidden="true">*</strong> }<input type="text" [value]="item.subject" (input)="setText('subject',$event)" /></label>
                 <label class="full">Banner<input type="text" [value]="item.banner" (input)="setText('banner',$event)" /></label>
@@ -192,37 +198,70 @@
               </section>
             }
             @case ('recipients') {
-              <div class="form-grid">
-                <fieldset class="channel-selector full">
-                  <legend>Destinatarios dinámicos (según el expediente)</legend>
-                  @for (role of recipientOptions; track role.value) {
-                    <label class="check"><input type="checkbox" [checked]="item.recipientRoles.includes(role.value)" (change)="toggleRole(role.value, $event)" />{{ role.label }}</label>
-                  }
-                </fieldset>
-                <fieldset class="channel-selector full">
-                  <legend>Perfiles — destinatarios principales</legend>
-                  @for (profile of profileOptions(); track profile.id) {
-                    <label class="check"><input type="checkbox" [checked]="item.recipientProfiles.includes(profile.id)" (change)="toggleProfile('recipientProfiles', profile.id, $event)" />{{ profile.name }}{{ profile.active ? '' : ' (inactivo)' }}</label>
-                  }
-                </fieldset>
-                <fieldset class="channel-selector full">
-                  <legend>Perfiles — con copia (CC)</legend>
-                  @for (profile of profileOptions(); track profile.id) {
-                    <label class="check"><input type="checkbox" [checked]="item.ccProfiles.includes(profile.id)" (change)="toggleProfile('ccProfiles', profile.id, $event)" />{{ profile.name }}</label>
-                  }
-                </fieldset>
-                <fieldset class="channel-selector full">
-                  <legend>Perfiles — con copia oculta (BCC)</legend>
-                  @for (profile of profileOptions(); track profile.id) {
-                    <label class="check"><input type="checkbox" [checked]="item.bccProfiles.includes(profile.id)" (change)="toggleProfile('bccProfiles', profile.id, $event)" />{{ profile.name }}</label>
-                  }
-                </fieldset>
-                <label class="full">Correos o listas adicionales<textarea rows="3" [value]="item.additionalRecipients" (input)="setText('additionalRecipients',$event)" placeholder="correo@upsjb.edu.pe; lista@satt.edu.pe"></textarea><small>Separa varios destinatarios con coma, punto y coma o salto de línea.</small></label>
-                <div class="recipient-summary full">
-                  <strong>Principales:</strong> {{ recipients(item) }}<br />
-                  <strong>CC:</strong> @if (item.ccProfiles.length) { @for (id of item.ccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? '' : ', ' }} } } @else { —  }<br />
-                  <strong>BCC:</strong> @if (item.bccProfiles.length) { @for (id of item.bccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? '' : ', ' }} } } @else { — }
-                </div>
+                <div class="recipients-layout">
+                  <fieldset class="channel-selector recipient-group recipient-group-dynamic">
+                    <legend>Destinatarios dinámicos <small>Según los datos del expediente</small></legend>
+                    <div class="recipient-options recipient-options-dynamic">
+                      @for (role of recipientOptions; track role.value) {
+                        <label class="recipient-option">
+                          <input type="checkbox" [checked]="item.recipientRoles.includes(role.value)" (change)="toggleRole(role.value, $event)" />
+                          <span>{{ role.label }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                  <fieldset class="channel-selector recipient-group">
+                    <legend>Perfiles · destinatarios principales</legend>
+                    <div class="recipient-options">
+                      @for (profile of profileOptions(); track profile.id) {
+                        <label class="recipient-option">
+                          <input type="checkbox" [checked]="item.recipientProfiles.includes(profile.id)" (change)="toggleProfile('recipientProfiles', profile.id, $event)" />
+                          <span>{{ profile.name }}{{ profile.active ? '' : ' (inactivo)' }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                  <fieldset class="channel-selector recipient-group">
+                    <legend>Perfiles · con copia (CC)</legend>
+                    <div class="recipient-options">
+                      @for (profile of profileOptions(); track profile.id) {
+                        <label class="recipient-option">
+                          <input type="checkbox" [checked]="item.ccProfiles.includes(profile.id)" (change)="toggleProfile('ccProfiles', profile.id, $event)" />
+                          <span>{{ profile.name }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                  <fieldset class="channel-selector recipient-group">
+                    <legend>Perfiles · con copia oculta (BCC)</legend>
+                    <div class="recipient-options">
+                      @for (profile of profileOptions(); track profile.id) {
+                        <label class="recipient-option">
+                          <input type="checkbox" [checked]="item.bccProfiles.includes(profile.id)" (change)="toggleProfile('bccProfiles', profile.id, $event)" />
+                          <span>{{ profile.name }}</span>
+                        </label>
+                      }
+                    </div>
+                  </fieldset>
+                  <label class="recipient-additional">
+                    Correos o listas adicionales
+                    <textarea rows="3" [value]="item.additionalRecipients" (input)="setText('additionalRecipients',$event)" placeholder="correo@upsjb.edu.pe; lista@satt.edu.pe"></textarea>
+                    <small>Separa varios destinatarios con coma, punto y coma o salto de línea.</small>
+                  </label>
+                  <section class="recipient-summary" aria-label="Resumen de destinatarios">
+                    <h3>Resumen de destinatarios</h3>
+                    <dl class="recipient-summary-grid">
+                      <div><dt>Principales</dt><dd>{{ recipients(item) }}</dd></div>
+                      <div>
+                        <dt>Con copia (CC)</dt>
+                        <dd>@if (item.ccProfiles.length) { @for (id of item.ccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? ', ' : '' }} } } @else { — }</dd>
+                      </div>
+                      <div>
+                        <dt>Con copia oculta (BCC)</dt>
+                        <dd>@if (item.bccProfiles.length) { @for (id of item.bccProfiles; track id; let last = $last) { {{ profileName(id) }}{{ last ? ', ' : '' }} } } @else { — }</dd>
+                      </div>
+                    </dl>
+                  </section>
               </div>
             }
             @case ('permissions') {
@@ -353,7 +392,7 @@
   <div class="modal-backdrop" (click)="cancelToggle()">
     <section class="modal confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="toggle-title" (click)="$event.stopPropagation()">
       <p class="eyebrow">Confirmación</p>
-      <h2 id="toggle-title">{{ item.enabled ? '¿Anular esta notificación?' : '¿Reactivar esta notificación?' }}</h2>
+      <h2 id="toggle-title">{{ item.enabled ? '¿Inactivar esta notificación?' : '¿Activar esta notificación?' }}</h2>
       <p class="confirmation-copy">
         @if (item.enabled) {
           La configuración <strong>{{ item.name }}</strong> quedará inactiva y dejará de generarse. No se elimina: se conserva para auditoría.
@@ -363,7 +402,7 @@
       </p>
       <footer class="modal-actions">
         <button class="button button-secondary" type="button" (click)="cancelToggle()">Cancelar</button>
-        <button class="button button-primary" type="button" data-access-action="inactivar" (click)="confirmToggle()">{{ item.enabled ? 'Anular' : 'Reactivar' }}</button>
+        <button class="button button-primary" type="button" data-access-action="inactivar" (click)="confirmToggle()">{{ item.enabled ? 'Inactivar' : 'Activar' }}</button>
       </footer>
     </section>
   </div>

@@ -45,14 +45,12 @@ export const defaultProfileMenus: Record<string, NavSection[]> = {
     { label: 'Alertas globales', icon: 'bell', path: '/alertas', badge: '4' },
   ] }, { title: 'Configuración', items: [
     { label: 'Configuración', icon: 'settings', path: '/configuracion', children: [
-      { label: 'Flujos de propuestas por etapas', icon: 'home', path: '/configuracion/flujos-propuesta' },
       { label: 'Requisitos', icon: 'clipboard', path: '/configuracion/requisitos' },
       { label: 'Modalidades de titulación', icon: 'award', path: '/configuracion/modalidades-titulacion' },
       { label: 'Designación', icon: 'users', path: '/configuracion/designacion' },
       { label: 'Rol docente', icon: 'users', path: '/configuracion/rol-docente' },
       { label: 'Políticas e incompatibilidades', icon: 'settings', path: '/configuracion/reglas-negocio' },
       { label: 'Tipos de asesoría', icon: 'clipboard', path: '/configuracion/tipos-asesoria' },
-      { label: 'Etapas del flujo', icon: 'clipboard', path: '/configuracion/etapas' },
       { label: 'Estados de Expediente', icon: 'clipboard', path: '/configuracion/estados-expediente' },
       { label: 'Líneas de investigación (LIA)', icon: 'research', path: '/configuracion/lineas-investigacion' },
       { label: 'Áreas de investigación', icon: 'research', path: '/configuracion/areas-investigacion' },

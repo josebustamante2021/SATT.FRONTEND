@@ -105,7 +105,7 @@
                       Modificar
                     </button>
                     <button class="text-button" type="button" data-access-action="inactivar" (click)="requestStatusChange(status)">
-                      {{ status.active ? 'Desactivar' : 'Activar' }}
+                      {{ status.active ? 'Inactivar' : 'Activar' }}
                     </button>
                     <button class="text-button text-button-danger" type="button" data-access-action="inactivar" (click)="requestVoid(status)">
                       Anular
@@ -266,7 +266,7 @@
         @if (pending.kind === 'void') {
           ¿Anular este estado de expediente?
         } @else if (pending.status.active) {
-          ¿Desactivar este estado de expediente?
+          ¿Inactivar este estado de expediente?
         } @else {
           ¿Activar este estado de expediente?
         }
@@ -294,7 +294,7 @@
           (click)="confirmPendingOperation()"
           [disabled]="saving()"
         >
-          {{ saving() ? 'Procesando…' : pending.kind === 'void' ? 'Anular' : pending.status.active ? 'Desactivar' : 'Activar' }}
+          {{ saving() ? 'Procesando…' : pending.kind === 'void' ? 'Anular' : pending.status.active ? 'Inactivar' : 'Activar' }}
         </button>
       </footer>
     </section>

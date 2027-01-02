@@ -185,7 +185,7 @@
       </h2>
       <p class="confirmation-copy">
         @if (pending.kind === 'delete') {
-          ¿Está seguro de que desea eliminar la enmienda <strong>{{ pending.item.type }}</strong>? Se retirará del catálogo: SATT.API no borra tipos de enmienda, lo conserva en estado Inactivo y las enmiendas ya registradas lo mantienen.
+          ¿Está seguro de que desea eliminar la enmienda <strong>{{ pending.item.type }}</strong>? Se retirará de la grilla. El estado Activo se mantiene independiente y las enmiendas ya registradas lo conservan.
         } @else if (pending.item.active) {
           ¿Está seguro de que desea inactivar la enmienda <strong>{{ pending.item.type }}</strong>? Dejará de estar disponible para nuevas asignaciones.
         } @else {

@@ -18,7 +18,20 @@ tbody tr:hover { background: #f8fbfc; }
 .num { width: 3.5rem; color: #75858d; font-weight: 750; }
 .badge { display: inline-block; padding: .25rem .5rem; border-radius: 99px; background: #e6f5ed; color: #257348; font-size: .62rem; font-weight: 750; }
 .badge.off { background: #eef1f3; color: #748087; }
+.actions { white-space: nowrap; }
+.status-action { min-height: 2.1rem; padding: .4rem .7rem; border: 1px solid #cfe0e8; border-radius: .5rem; background: #eaf5f8; color: #0e5f82; font: inherit; font-size: .68rem; font-weight: 750; cursor: pointer; }
+.status-action.deactivate { border-color: #f2cbd3; background: #fff0f2; color: #ad2440; }
+.status-action:disabled { opacity: .55; cursor: wait; }
+.action-error { margin: .75rem 1rem 0 !important; color: #ad2440 !important; }
 .empty { padding: 1.5rem; text-align: center; color: #74848d; }
+
+.modal-backdrop { position: fixed; z-index: 1050; inset: 0; display: grid; place-items: center; padding: 1rem; background: #17334470; }
+.confirm-dialog { width: min(430px, 100%); padding: 1.25rem; border: 1px solid #e0e8ed; border-radius: .9rem; background: #fff; box-shadow: 0 24px 70px #1233; }
+.confirm-dialog h2 { margin: .45rem 0; color: #273c4b; font-size: 1.05rem; }
+.confirm-dialog p { margin: .5rem 0 1.2rem; color: #61737f; line-height: 1.5; }
+.confirm-dialog footer { display: flex; justify-content: flex-end; gap: .55rem; }
+.confirm-danger { min-height: 2.1rem; padding: .4rem .75rem; border: 0; border-radius: .5rem; background: #ff0a41; color: #fff; font: inherit; font-size: .68rem; font-weight: 750; cursor: pointer; }
+.confirm-danger:hover { background: #dc0838; }
 
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-top: 1px solid #e9eff2; background: #fbfcfd; color: #74848d; font-size: .7rem; }
 .pagination-actions { display: flex; align-items: center; gap: .75rem; }

@@ -29,6 +29,7 @@ export class AppComponent implements OnDestroy {
   private readonly accessControl = inject(AccessControlService);
 
   readonly sidebarCollapsed = signal(false);
+  private navigationDefaultsRegistered = false;
 
   readonly activeSession = this.sessionService.activeSession;
 
@@ -124,13 +125,11 @@ export class AppComponent implements OnDestroy {
             item('Mantenimiento para ODS', 'research', '/configuracion/ods'),
             item('Fuente de financiamiento', 'research', '/configuracion/fuentes-financiamiento'),
             item('Enmienda', 'research', '/configuracion/enmiendas'),
-            item('Flujos de propuesta', 'settings', '/configuracion/flujos-propuesta'),
             item('Requisitos', 'settings', '/configuracion/requisitos'),
             item('Modalidades de titulación', 'settings', '/configuracion/modalidades-titulacion'),
             item('Designación', 'users', '/configuracion/designacion'),
             item('Rol docente', 'users', '/configuracion/rol-docente'),
             item('Reglas de negocio', 'settings', '/configuracion/reglas-negocio'),
-            item('Etapas', 'settings', '/configuracion/etapas'),
             item('Estados de Expediente', 'clipboard', '/configuracion/estados-expediente'),
             item('Menús', 'settings', '/configuracion/menu'),
             item('Botones', 'settings', '/configuracion/botones'),
@@ -154,7 +153,11 @@ export class AppComponent implements OnDestroy {
   };
   // Comprueba que el identificador siga existiendo
   // en el catálogo de perfiles de la sesión.
-  this.accessControl.registerNavigationDefaults(menuPorPerfil);
+  if (!this.navigationDefaultsRegistered) {
+    this.navigationDefaultsRegistered = true;
+    queueMicrotask(() => this.accessControl.registerNavigationDefaults(menuPorPerfil));
+    return this.accessControl.isProfileUsable(profile) ? menuPorPerfil[profile] ?? [] : [];
+  }
   const perfilValido = this.accessControl.isProfileUsable(profile);
 
   if (!perfilValido) {

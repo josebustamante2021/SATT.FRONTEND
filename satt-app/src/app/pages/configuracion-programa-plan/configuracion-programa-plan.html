@@ -11,6 +11,7 @@
       [value]="query()" (input)="onSearch(value($event))" />
     <span class="total">Total: {{ filteredItems().length }} registros</span>
   </div>
+  @if (actionError()) { <p class="action-error" role="alert">{{ actionError() }}</p> }
   <div class="table-wrap">
     <table>
       <thead>
@@ -21,13 +22,14 @@
           <th>Código</th>
           <th>Motivo acción</th>
           <th>Estado</th>
+          <th>Acciones</th>
         </tr>
       </thead>
       <tbody>
         @if (loading()) {
-          <tr><td colspan="6" class="empty">Cargando registros desde SATT.API...</td></tr>
+          <tr><td colspan="7" class="empty">Cargando registros desde SATT.API...</td></tr>
         } @else if (loadError()) {
-          <tr><td colspan="6" class="empty error">{{ loadError() }}</td></tr>
+          <tr><td colspan="7" class="empty error">{{ loadError() }}</td></tr>
         } @else {
           @for (item of paginatedItems(); track item.id; let i = $index) {
             <tr>
@@ -37,9 +39,19 @@
               <td>{{ item.reasonCode }}</td>
               <td>{{ item.reasonDescription }}</td>
               <td><span class="badge" [class.off]="!item.active">{{ item.active ? 'Activo' : 'Anulado' }}</span></td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="status-action"
+                  [class.deactivate]="item.active"
+                  [disabled]="savingId() !== null"
+                  (click)="setActive(item, !item.active)">
+                  @if (savingId() === item.id) { Guardando... } @else { {{ item.active ? 'Inactivar' : 'Activar' }} }
+                </button>
+              </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="empty">No hay registros para la búsqueda realizada.</td></tr>
+            <tr><td colspan="7" class="empty">No hay registros para la búsqueda realizada.</td></tr>
           }
         }
       </tbody>
@@ -61,3 +73,26 @@
     </div>
   }
 </section></main>
+
+@if (pendingInactivation(); as item) {
+  <div class="modal-backdrop" (click)="cancelInactivation()">
+    <section
+      class="confirm-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="inactivate-title"
+      aria-describedby="inactivate-description"
+      (click)="$event.stopPropagation()">
+      <span class="eyebrow">CONFIRMAR CAMBIO</span>
+      <h2 id="inactivate-title">¿Inactivar este registro?</h2>
+      <p id="inactivate-description">
+        Se inactivará <strong>{{ item.planDescription }} / {{ item.reasonDescription }}</strong>.
+        Puedes volver a activarlo después.
+      </p>
+      <footer>
+        <button type="button" class="secondary" (click)="cancelInactivation()">Cancelar</button>
+        <button type="button" class="confirm-danger" (click)="confirmInactivation()">Inactivar</button>
+      </footer>
+    </section>
+  </div>
+}

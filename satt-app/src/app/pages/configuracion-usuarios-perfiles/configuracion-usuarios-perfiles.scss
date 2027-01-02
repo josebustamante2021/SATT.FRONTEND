@@ -439,3 +439,117 @@ td small {
 .person-results small { color: #74848d; font-size: .63rem; }
 @media (max-width: 720px) { .header-actions { width: 100%; } .header-actions button { flex: 1; } }
 .api-status{margin:0 0 .75rem;padding:.6rem .85rem;border:1px solid #cfe3ee;border-radius:.6rem;background:#eef7fb;color:#0e5f82;font-size:.72rem}.api-status.error-status{border-color:#f5c2cd;background:#fff0f3;color:#b42342}
+
+.profile-confirm-backdrop { z-index: 1200; }
+.profile-confirm-dialog { width: min(430px, 100%); padding: 1.2rem; border: 1px solid #dce8ee; border-radius: .9rem; background: #fff; box-shadow: 0 25px 90px #17334440; }
+.profile-confirm-dialog h2 { margin: .45rem 0; color: #243b4a; font-size: 1.05rem; }
+.profile-confirm-dialog p { margin: .5rem 0 1.1rem; color: #637681; line-height: 1.5; }
+.profile-confirm-dialog footer { display: flex; justify-content: flex-end; gap: .45rem; }
+.profile-confirm-danger { min-height: 2.2rem; padding: .45rem .75rem; border: 0; border-radius: .5rem; background: #ff0a41; color: #fff; font: inherit; font-size: .68rem; font-weight: 750; cursor: pointer; }
+.profile-confirm-danger:hover { background: #dc0838; }
+
+.form-modal.profile-modal {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: min(720px, 100%);
+  max-height: min(90vh, 44rem);
+}
+.profile-modal > header {
+  align-items: center;
+  padding: 1.15rem 1.4rem;
+  background: linear-gradient(110deg, #f3f9fb, #fff 72%);
+}
+.profile-modal > header h2 {
+  margin-top: 0.35rem;
+  color: #263f4d;
+  font-size: 1.15rem;
+}
+.profile-modal > .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.1rem;
+  padding: 1.3rem 1.4rem;
+}
+.profile-modal .form-grid > label:not(.check) {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  color: #46545b;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+.profile-modal input:not([type='checkbox']),
+.profile-modal textarea {
+  min-height: 2.6rem;
+  border-color: #d4e1e6;
+}
+.profile-modal textarea {
+  resize: vertical;
+}
+.profile-modal input:focus-visible,
+.profile-modal textarea:focus-visible {
+  border-color: #0f789e;
+  outline: 3px solid #0f789e24;
+}
+.profile-modal input[readonly] {
+  background: #f3f6f7;
+  color: #74848d;
+}
+.profile-exclusion {
+  min-height: 4.1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #dce8ee;
+  border-radius: 0.65rem;
+  background: #f5fafc;
+}
+.profile-exclusion input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #ff0a41;
+}
+.profile-exclusion > span {
+  display: grid;
+  gap: 0.2rem;
+}
+.profile-exclusion strong {
+  color: #334b58;
+  font-size: 0.7rem;
+}
+.profile-exclusion small {
+  color: #71828a;
+  font-size: 0.64rem;
+  font-weight: 400;
+}
+.profile-error {
+  margin: 0 1.4rem 0.8rem;
+}
+.profile-modal > footer {
+  padding: 0.9rem 1.4rem 1.1rem;
+  border-top: 1px solid #edf1f3;
+  background: #fbfcfd;
+}
+@media (max-width: 600px) {
+  .modal-backdrop {
+    padding: 0.65rem;
+  }
+  .form-modal.profile-modal {
+    max-height: 94vh;
+  }
+  .profile-modal > header {
+    padding: 1rem;
+  }
+  .profile-modal > .form-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    padding: 1rem;
+  }
+  .profile-modal .wide {
+    grid-column: auto;
+  }
+  .profile-error {
+    margin: 0 1rem 0.8rem;
+  }
+  .profile-modal > footer {
+    padding: 0.8rem 1rem 1rem;
+  }
+}

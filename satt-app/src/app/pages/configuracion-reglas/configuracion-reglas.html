@@ -6,6 +6,9 @@
           <h1>{{ pageTitle() }}</h1>
           <p>{{ pageDescription() }}</p>
         </div>
+        @if (mode() === 'advising') {
+          <button class="button button-primary" type="button" (click)="openAdvising()">Crear</button>
+        }
       </header>
 
       <section class="catalog-card">
@@ -29,7 +32,6 @@
           } @else if (advisingError() && !advisingFormOpen()) {
             <p class="api-status api-status--error" role="alert">{{ advisingError() }}</p>
           }
-          <div class="advising-actions"><button type="button" class="btn-primary" (click)="openAdvising()">Crear</button></div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -68,7 +70,7 @@
                       </span>
                       <small class="sub-info">{{ item.requiredFormatCode ? 'Formato ' + item.requiredFormatCode : 'Sin formato requerido' }}</small>
                     </td>
-                    <td><button type="button" (click)="openAdvising(item)">Modificar</button><button type="button" (click)="annulAdvising(item.id)">Anular</button></td>
+                    <td><div class="row-actions"><button class="text-button" type="button" (click)="openAdvising(item)">Modificar</button><button class="text-button text-button-cancel" type="button" (click)="annulAdvising(item.id)">Inactivar</button></div></td>
                   </tr>
                 }
               </tbody>
@@ -78,43 +80,179 @@
 
         @if (advisingFormOpen()) {
           <div class="modal-backdrop" (click)="advisingFormOpen.set(false)">
-            <form class="advising-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="saveAdvising($event)">
-              <h2>{{ editingAdvisingId() ? 'Modificar tipo de asesoría' : 'Nuevo tipo de asesoría' }}</h2>
+            <form
+              class="advising-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="advising-form-title"
+              (click)="$event.stopPropagation()"
+              (submit)="saveAdvising($event)"
+            >
+              <header class="modal-header">
+                <div>
+                  <p class="eyebrow">CATÁLOGO DE ASESORÍA</p>
+                  <h2 id="advising-form-title">
+                    {{ editingAdvisingId() ? 'Modificar tipo de asesoría' : 'Crear tipo de asesoría' }}
+                  </h2>
+                  <p class="modal-description">
+                    Define la vigencia, los programas y las condiciones aplicables.
+                  </p>
+                </div>
+                <button
+                  class="icon-button"
+                  type="button"
+                  aria-label="Cerrar"
+                  (click)="advisingFormOpen.set(false)"
+                  [disabled]="advisingSaving()"
+                >
+                  ×
+                </button>
+              </header>
               <div class="advising-form-grid">
-                <label>Tipo de asesoría<input required [value]="advisingDraft().name" (input)="setAdvisingField('name',$event)" /></label>
-                <label>Código de ítem (número)<input type="text" inputmode="numeric" pattern="[0-9]+" required [value]="advisingDraft().itemCode ?? ''" (input)="setAdvisingField('itemCode',$event)" /></label>
-                <label>Programa plan
-                  <input type="search" [value]="programPlanSearch()" (input)="setAdvisingSearch('programPlanSearch',$event)" placeholder="Filtrar programa plan" />
-                  <select multiple [value]="advisingDraft().programPlanIds ?? []" (change)="setMultiAdvising('programPlanIds',$event)">
-                    @for (item of programPlanOptions(); track item.id) { <option [value]="item.id" [selected]="(advisingDraft().programPlanIds ?? []).includes(item.id)">{{ item.code }} · {{ item.description }}</option> }
-                  </select>
+                <label class="advising-field">
+                  Tipo de asesoría
+                  <input required [value]="advisingDraft().name" (input)="setAdvisingField('name',$event)" />
                 </label>
-                <label>Motivo acción
-                  <input type="search" [value]="reasonActionSearch()" (input)="setAdvisingSearch('reasonActionSearch',$event)" placeholder="Filtrar motivo acción" />
-                  <select multiple [value]="advisingDraft().reasonActionIds ?? []" (change)="setMultiAdvising('reasonActionIds',$event)">
-                    @for (item of reasonActionOptions(); track item.id) { <option [value]="item.id" [selected]="(advisingDraft().reasonActionIds ?? []).includes(item.id)">{{ item.code }} · {{ item.description }}</option> }
-                  </select>
+                <label class="advising-field">
+                  Código de ítem (número)
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]+"
+                    required
+                    [value]="advisingDraft().itemCode ?? ''"
+                    (input)="setAdvisingField('itemCode',$event)"
+                  />
                 </label>
-                <label>Condición académica<input required [value]="advisingDraft().conditionRequired" (input)="setAdvisingField('conditionRequired',$event)" /></label>
-                <label>Vigencia (meses)<input type="number" min="1" [value]="advisingDraft().durationMonths" (input)="setAdvisingField('durationMonths',$event)" /></label>
-                <label>Formato requerido
+                <label class="advising-field">
+                  Programa plan
+                  <input
+                    type="search"
+                    [value]="programPlanSearch()"
+                    (input)="setAdvisingSearch('programPlanSearch',$event)"
+                    placeholder="Filtrar programa plan"
+                  />
+                  <select
+                    multiple
+                    aria-label="Programas plan asociados"
+                    [value]="advisingDraft().programPlanIds ?? []"
+                    (change)="setMultiAdvising('programPlanIds',$event)"
+                  >
+                    @for (item of programPlanOptions(); track item.id) {
+                      <option
+                        [value]="item.id"
+                        [selected]="(advisingDraft().programPlanIds ?? []).includes(item.id)"
+                      >
+                        {{ item.code }} · {{ item.description }}
+                      </option>
+                    }
+                  </select>
+                  <small class="field-hint">Puede seleccionar más de un programa plan.</small>
+                </label>
+                <label class="advising-field">
+                  Motivo acción
+                  <input
+                    type="search"
+                    [value]="reasonActionSearch()"
+                    (input)="setAdvisingSearch('reasonActionSearch',$event)"
+                    placeholder="Filtrar motivo acción"
+                  />
+                  <select
+                    multiple
+                    aria-label="Motivos de acción asociados"
+                    [value]="advisingDraft().reasonActionIds ?? []"
+                    (change)="setMultiAdvising('reasonActionIds',$event)"
+                  >
+                    @for (item of reasonActionOptions(); track item.id) {
+                      <option
+                        [value]="item.id"
+                        [selected]="(advisingDraft().reasonActionIds ?? []).includes(item.id)"
+                      >
+                        {{ item.code }} · {{ item.description }}
+                      </option>
+                    }
+                  </select>
+                  <small class="field-hint">Puede seleccionar más de un motivo de acción.</small>
+                </label>
+                <label class="advising-field">
+                  Condición académica
+                  <input
+                    required
+                    [value]="advisingDraft().conditionRequired"
+                    (input)="setAdvisingField('conditionRequired',$event)"
+                  />
+                </label>
+                <label class="advising-field">
+                  Vigencia (meses)
+                  <input
+                    type="number"
+                    min="1"
+                    [value]="advisingDraft().durationMonths"
+                    (input)="setAdvisingField('durationMonths',$event)"
+                  />
+                </label>
+                <label class="advising-field">
+                  Formato requerido
                   <select (change)="setAdvisingFormat($event)">
                     <option value="" [selected]="!advisingDraft().requiredFormatCode">Seleccionar</option>
-                    @for (format of formatOptions(); track format.code) { <option [value]="format.code" [selected]="format.code === advisingDraft().requiredFormatCode">{{ format.label }}</option> }
+                    @for (format of formatOptions(); track format.code) {
+                      <option [value]="format.code" [selected]="format.code === advisingDraft().requiredFormatCode">
+                        {{ format.label }}
+                      </option>
+                    }
                   </select>
                   <small class="field-hint">Opcional. Sin seleccionar, el tipo no exige formato. Lista de tipos de documento de SATT.API.</small>
                   @if (formatsError()) { <small class="field-error" role="alert">{{ formatsError() }}</small> }
                 </label>
-                <div class="advising-checks">
-                  <label class="advising-check"><input type="checkbox" [checked]="advisingDraft().singleUseOnly" (change)="setAdvisingCheck('singleUseOnly',$event)" /> Por única vez (no renovable)</label>
-                  <label class="advising-check"><input type="checkbox" [checked]="advisingDraft().requiresPayment" (change)="setAdvisingCheck('requiresPayment',$event)" /> Genera pago</label>
+                <div class="advising-checks" aria-label="Opciones de asesoría">
+                  <label class="advising-check">
+                    <input
+                      type="checkbox"
+                      [checked]="advisingDraft().singleUseOnly"
+                      (change)="setAdvisingCheck('singleUseOnly',$event)"
+                    />
+                    <span>
+                      <strong>Por única vez</strong>
+                      <small>No renovable</small>
+                    </span>
+                  </label>
+                  <label class="advising-check">
+                    <input
+                      type="checkbox"
+                      [checked]="advisingDraft().requiresPayment"
+                      (change)="setAdvisingCheck('requiresPayment',$event)"
+                    />
+                    <span>
+                      <strong>Genera pago</strong>
+                      <small>Este tipo de asesoría requiere pago.</small>
+                    </span>
+                  </label>
                 </div>
-                <label class="wide">Descripción<textarea [value]="advisingDraft().description" (input)="setAdvisingField('description',$event)"></textarea></label>
+                <label class="advising-field wide">
+                  Descripción
+                  <textarea
+                    rows="3"
+                    [value]="advisingDraft().description"
+                    (input)="setAdvisingField('description',$event)"
+                  ></textarea>
+                </label>
               </div>
               @if (advisingError()) {
                 <p class="api-status api-status--error" role="alert">{{ advisingError() }}</p>
               }
-              <footer><button type="button" (click)="advisingFormOpen.set(false)">Cancelar</button><button class="btn-primary" type="submit" [disabled]="advisingSaving()">{{ advisingSaving() ? 'Guardando…' : 'Guardar' }}</button></footer>
+              <footer>
+                <button
+                  class="button button-secondary"
+                  type="button"
+                  (click)="advisingFormOpen.set(false)"
+                  [disabled]="advisingSaving()"
+                >
+                  Cancelar
+                </button>
+                <button class="button button-primary" type="submit" [disabled]="advisingSaving()">
+                  {{ advisingSaving() ? 'Guardando…' : 'Guardar' }}
+                </button>
+              </footer>
             </form>
           </div>
         }
@@ -146,9 +284,17 @@
                       </span>
                     </td>
                     <td>{{ item.ruleDescription }}</td>
-                    <td>
-                      <button type="button" class="btn-toggle" (click)="togglePolicy(item.id)">
-                        Cambiar a {{ item.allowed ? 'Prohibir' : 'Permitir' }}
+                    <td class="policy-actions-cell">
+                      <button
+                        type="button"
+                        class="policy-action"
+                        [class.policy-action--prohibit]="item.allowed"
+                        [class.policy-action--allow]="!item.allowed"
+                        [attr.aria-label]="item.allowed ? 'Prohibir esta política' : 'Permitir esta política'"
+                        (click)="togglePolicy(item.id)"
+                      >
+                        <span class="policy-action-icon" aria-hidden="true">{{ item.allowed ? '×' : '✓' }}</span>
+                        <span>{{ item.allowed ? 'Prohibir' : 'Permitir' }}</span>
                       </button>
                     </td>
                   </tr>

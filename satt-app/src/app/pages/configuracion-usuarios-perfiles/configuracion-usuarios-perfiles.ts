@@ -55,6 +55,7 @@ export class ConfiguracionUsuariosPerfilesPage {
   readonly userPage = signal(1);
   readonly pageSize = 10;
   readonly profileFormOpen = signal(false);
+  readonly pendingProfileInactivation = signal<AccessProfile | null>(null);
   readonly editingProfileId = signal<string | null>(null);
   readonly profileError = signal('');
   readonly profileDraft = signal<CreateProfilePayload>(this.emptyProfileDraft());
@@ -76,6 +77,7 @@ export class ConfiguracionUsuariosPerfilesPage {
   readonly menuDraft = signal<NavSection[]>([]);
   readonly userSearch = signal('');
   readonly userFormOpen = signal(false);
+  readonly pendingUserInactivation = signal<AccessUser | null>(null);
   readonly editingUserId = signal<string | null>(null);
   readonly userError = signal('');
   readonly directorySearch = signal('');
@@ -269,7 +271,23 @@ export class ConfiguracionUsuariosPerfilesPage {
   updateDescription(profile: AccessProfile, event: Event): void {
     this.access.saveProfile({ ...profile, description: this.inputValue(event) }, profile.id);
   }
-  setProfileState(profile: AccessProfile): void { if (!this.access.isMasterProfile(profile.id)) this.access.setProfileState(profile.id, { active: !profile.active }); }
+  setProfileState(profile: AccessProfile): void {
+    if (this.access.isMasterProfile(profile.id)) return;
+    if (profile.active) {
+      this.pendingProfileInactivation.set(profile);
+      return;
+    }
+    this.access.setProfileState(profile.id, { active: true });
+  }
+
+  cancelProfileInactivation(): void { this.pendingProfileInactivation.set(null); }
+
+  confirmProfileInactivation(): void {
+    const profile = this.pendingProfileInactivation();
+    if (!profile) return;
+    this.pendingProfileInactivation.set(null);
+    this.access.setProfileState(profile.id, { active: false });
+  }
 
   setMenuSearch(event: Event): void { this.menuOptionSearch.set(this.inputValue(event)); this.menuPage.set(1); }
   setMenuPageSize(event: Event): void { this.menuPageSize.set(Number(this.inputValue(event)) || 10); this.menuPage.set(1); }
@@ -518,7 +536,20 @@ export class ConfiguracionUsuariosPerfilesPage {
     this.closeUserForm();
   }
   setUserState(user: AccessUser, active: boolean): void {
-    this.access.setUserState(user.id, { active });
+    if (active) {
+      this.access.setUserState(user.id, { active: true });
+      return;
+    }
+    this.pendingUserInactivation.set(user);
+  }
+
+  cancelUserInactivation(): void { this.pendingUserInactivation.set(null); }
+
+  confirmUserInactivation(): void {
+    const user = this.pendingUserInactivation();
+    if (!user) return;
+    this.pendingUserInactivation.set(null);
+    this.access.setUserState(user.id, { active: false });
   }
   profileName(id: string): string {
     return this.access.getProfileById(id)?.name ?? 'Perfil no disponible';

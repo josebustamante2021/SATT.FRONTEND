@@ -27,6 +27,9 @@ export class ConfiguracionMenuPage {
   readonly pageSize = 10;
   readonly formOpen = signal(false);
   readonly pendingDelete = signal<MenuCatalogEntry | null>(null);
+  readonly pendingInactivation = signal<MenuCatalogEntry | null>(null);
+  private pendingFormInactivation = false;
+  private allowConfirmedInactivationSave = false;
   readonly error = signal('');
   readonly notice = signal('');
   readonly draft = signal<MenuDraft>(this.emptyDraft());
@@ -198,7 +201,11 @@ export class ConfiguracionMenuPage {
     if ((draft.menuType === 'OPCION' || !draft.expandable) && hasChildren) { this.error.set('Una opción o un menú no expandible no puede contener submenús.'); return; }
     const queryString = new URLSearchParams(Object.entries(queryParams).sort(([left], [right]) => left.localeCompare(right))).toString();
     if ((queryString ? `${normalizedPath}?${queryString}` : normalizedPath).length > 100) { this.error.set('La ruta completa, incluidos sus parámetros, no puede superar 100 caracteres.'); return; }
-    if (existing?.item.active !== false && !draft.active && hasChildren && !globalThis.confirm('Este menú tiene submenús. Al inactivarlo, estos tampoco aparecerán en navegación. ¿Continuar?')) return;
+    if (existing && existing.item.active !== false && !draft.active && !this.allowConfirmedInactivationSave) {
+      this.pendingFormInactivation = true;
+      this.pendingInactivation.set(existing);
+      return;
+    }
     const sectionTitle = parent?.sectionTitle ?? draft.sectionTitle;
     const saved = this.access.saveMenuCatalogEntry({ id: draft.id, sectionTitle: parent ? parent.sectionTitle : draft.sectionTitle, item: { label: draft.label, path: normalizedPath, queryParams, icon: draft.icon, active: draft.active, visible: draft.visible, isMain: draft.isMain }, parentPath: parent?.item.path, parentId: parent?.id, menuType: draft.menuType, expandable: draft.expandable, location: draft.location, order: draft.order });
     if (!saved) { this.error.set('No se pudo guardar. Revisa la ruta, el menú padre y los datos obligatorios.'); return; }
@@ -206,9 +213,24 @@ export class ConfiguracionMenuPage {
   }
   toggle(entry: MenuCatalogEntry): void {
     const active = entry.item.active === false;
-    const hasChildren = this.childrenOf(entry.id).length > 0;
-    if (!active && hasChildren && !globalThis.confirm('Este menú tiene submenús. Al inactivarlo, estos tampoco aparecerán en navegación mientras el padre esté inactivo. ¿Continuar?')) return;
+    if (!active) { this.pendingInactivation.set(entry); return; }
     this.access.setMenuCatalogState(entry.id, active); this.refresh();
+  }
+  cancelInactivation(): void { this.pendingFormInactivation = false; this.pendingInactivation.set(null); }
+  confirmInactivation(): void {
+    const entry = this.pendingInactivation();
+    if (!entry) return;
+    if (this.pendingFormInactivation) {
+      this.pendingFormInactivation = false;
+      this.pendingInactivation.set(null);
+      this.allowConfirmedInactivationSave = true;
+      this.save({ preventDefault: () => undefined } as Event);
+      this.allowConfirmedInactivationSave = false;
+      return;
+    }
+    this.access.setMenuCatalogState(entry.id, false);
+    this.pendingInactivation.set(null);
+    this.refresh();
   }
   remove(entry: MenuCatalogEntry): void { this.pendingDelete.set(entry); this.error.set(''); }
   cancelDelete(): void { this.pendingDelete.set(null); }

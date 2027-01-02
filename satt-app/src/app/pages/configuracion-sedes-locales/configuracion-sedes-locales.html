@@ -16,7 +16,6 @@
         (input)="onSearch(value($event))"
       />
       <span class="total">Total: {{ filteredLocals().length }} sedes</span>
-      <button type="button" class="primary" [disabled]="loading() || !!loadError()" (click)="openCreate()">Nueva sede</button>
     </div>
 
     @if (actionError()) {
@@ -32,14 +31,13 @@
             <th>Sede / campus</th>
             <th>Filial</th>
             <th>Estado</th>
-            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
           @if (loading()) {
-            <tr><td colspan="6" class="empty">Cargando sedes desde SATT.API...</td></tr>
+            <tr><td colspan="5" class="empty">Cargando sedes desde SATT.API...</td></tr>
           } @else if (loadError()) {
-            <tr><td colspan="6" class="empty error">{{ loadError() }}</td></tr>
+            <tr><td colspan="5" class="empty error">{{ loadError() }}</td></tr>
           } @else {
             @for (local of paginatedLocals(); track local.idCampus; let i = $index) {
               <tr>
@@ -52,17 +50,9 @@
                     {{ local.activo ? 'Activo' : 'Inactivo' }}
                   </span>
                 </td>
-                <td class="actions">
-                  <button type="button" class="soft" [disabled]="saving()" (click)="openEdit(local)">Editar</button>
-                  @if (local.activo) {
-                    <button type="button" class="danger" [disabled]="saving()" (click)="deactivate(local)">Inactivar</button>
-                  } @else {
-                    <button type="button" class="secondary" [disabled]="saving()" (click)="activate(local)">Activar</button>
-                  }
-                </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" class="empty">No hay sedes para la búsqueda realizada.</td></tr>
+              <tr><td colspan="5" class="empty">No hay sedes para la búsqueda realizada.</td></tr>
             }
           }
         </tbody>

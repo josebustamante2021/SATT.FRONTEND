@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { ProgramPlanCatalogService } from '../../services/program-plan-catalog.service';
+import { firstValueFrom } from 'rxjs';
+import { ProgramPlanCatalogItem, ProgramPlanCatalogService } from '../../services/program-plan-catalog.service';
 
 const normalize = (value: string): string =>
   value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase().trim();
@@ -16,6 +18,9 @@ export class ConfiguracionProgramaPlanPage {
   readonly query = signal('');
   readonly currentPage = signal(1);
   readonly pageSize = signal(10);
+  readonly savingId = signal<string | null>(null);
+  readonly actionError = signal('');
+  readonly pendingInactivation = signal<ProgramPlanCatalogItem | null>(null);
 
   constructor() {
     // Vuelve a consultar la API cada vez que se abre la pantalla.
@@ -40,8 +45,49 @@ export class ConfiguracionProgramaPlanPage {
   readonly pageEnd = computed(() => Math.min(this.safePage() * this.pageSize(), this.filteredItems().length));
 
   value(event: Event): string { return (event.target as HTMLInputElement | HTMLSelectElement).value; }
+  setActive(item: ProgramPlanCatalogItem, active: boolean): void {
+    if (this.savingId()) return;
+    if (!active) {
+      this.pendingInactivation.set(item);
+      return;
+    }
+    void this.saveActive(item, true);
+  }
+
+  cancelInactivation(): void { this.pendingInactivation.set(null); }
+
+  confirmInactivation(): void {
+    const item = this.pendingInactivation();
+    if (!item) return;
+    this.pendingInactivation.set(null);
+    void this.saveActive(item, false);
+  }
+
+  private async saveActive(item: ProgramPlanCatalogItem, active: boolean): Promise<void> {
+    this.savingId.set(item.id);
+    this.actionError.set('');
+    try {
+      await firstValueFrom(this.catalog.setActive(item, active));
+      this.catalog.reload();
+    } catch (error: unknown) {
+      this.actionError.set(this.getActionError(error));
+    } finally {
+      this.savingId.set(null);
+    }
+  }
+
   onSearch(value: string): void { this.query.set(value); this.currentPage.set(1); }
   setPageSize(value: string): void { this.pageSize.set(Number(value) || 10); this.currentPage.set(1); }
   nextPage(): void { if (this.safePage() < this.totalPages()) this.currentPage.set(this.safePage() + 1); }
   previousPage(): void { if (this.safePage() > 1) this.currentPage.set(this.safePage() - 1); }
+
+  private getActionError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) return 'No se pudo conectar con SATT.API para actualizar el estado.';
+      const body = error.error as { message?: string; errors?: string[] } | null;
+      if (body?.message) return `${body.message}${body.errors?.length ? ` ${body.errors.join(' ')}` : ''}`;
+    }
+    if (error instanceof Error) return error.message;
+    return 'Ocurrió un error al actualizar el estado del registro.';
+  }
 }

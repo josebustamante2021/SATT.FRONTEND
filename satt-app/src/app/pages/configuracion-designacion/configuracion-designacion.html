@@ -58,7 +58,7 @@
           <tr>
             <th class="col-number" scope="col">N°</th>
             <th class="col-dni" scope="col">DNI</th>
-            <th scope="col">Nombres</th>
+            <th class="col-name" scope="col">Nombres</th>
             <th class="col-dedication" scope="col">Tipo dedicación</th>
             <th class="col-motive" scope="col">Motivo</th>
             <th class="col-ciei" scope="col">Es miembro CIEI</th>
@@ -74,7 +74,7 @@
             <tr>
               <td class="col-number" data-label="N°">{{ rowNumber(rowIndex) }}</td>
               <td class="col-dni" data-label="DNI">{{ item.dni }}</td>
-              <td class="name-cell" data-label="Nombres">{{ item.fullName }}</td>
+              <td class="col-name name-cell" data-label="Nombres">{{ item.fullName }}</td>
               <td class="col-dedication" data-label="Tipo dedicación">{{ dedicationLabels[item.dedication] }}</td>
               <td class="col-motive" data-label="Motivo">{{ item.roleName }}</td>
               <td class="col-ciei" data-label="Es miembro CIEI">{{ item.ciieMember ? 'Sí' : 'No' }}</td>
@@ -90,8 +90,8 @@
                 <div class="row-actions">
                   <button class="text-button" type="button" data-access-action="consultar" (click)="openDetail(item)">Ver detalles</button>
                   <button class="text-button" type="button" data-access-action="editar" (click)="openEditForm(item)">Modificar</button>
-                  <button class="text-button text-button-danger" type="button" data-access-action="inactivar" (click)="requestStatusChange(item)">
-                    {{ item.active ? 'Anular' : 'Activar' }}
+                  <button class="text-button" type="button" data-access-action="inactivar" (click)="requestStatusChange(item)">
+                    {{ item.active ? 'Inactivar' : 'Activar' }}
                   </button>
                 </div>
               </td>
@@ -277,7 +277,7 @@
   <div class="modal-backdrop" (click)="cancelStatusChange()">
     <section class="modal confirmation-modal" role="alertdialog" aria-modal="true" aria-labelledby="designation-confirm-title" (click)="$event.stopPropagation()">
       <p class="eyebrow">Confirmación</p>
-      <h2 id="designation-confirm-title">{{ pending.designation.active ? '¿Anular esta designación?' : '¿Activar esta designación?' }}</h2>
+      <h2 id="designation-confirm-title">{{ pending.designation.active ? '¿Inactivar esta designación?' : '¿Activar esta designación?' }}</h2>
       <p class="confirmation-copy">
         La designación de <strong>{{ pending.designation.fullName }}</strong> como {{ pending.designation.roleName }}
         cambiará al estado
@@ -286,15 +286,13 @@
       <footer class="modal-actions">
         <button class="button button-secondary" type="button" (click)="cancelStatusChange()" [disabled]="saving()">Cancelar</button>
         <button
-          class="button"
-          [class.button-danger]="pending.designation.active"
-          [class.button-primary]="!pending.designation.active"
+          class="button button-primary"
           type="button"
           data-access-action="inactivar"
           (click)="confirmStatusChange()"
           [disabled]="saving()"
         >
-          {{ saving() ? 'Procesando…' : pending.designation.active ? 'Anular' : 'Activar' }}
+          {{ saving() ? 'Procesando…' : pending.designation.active ? 'Inactivar' : 'Activar' }}
         </button>
       </footer>
     </section>

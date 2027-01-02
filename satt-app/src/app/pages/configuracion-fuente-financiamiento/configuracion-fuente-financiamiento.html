@@ -185,7 +185,7 @@
       </h2>
       <p class="confirmation-copy">
         @if (pending.kind === 'delete') {
-          ¿Está seguro de que desea eliminar la fuente de financiamiento <strong>{{ pending.item.description }}</strong>? Se retirará del catálogo: SATT.API no borra fuentes de financiamiento, la conserva en estado Inactivo.
+          ¿Está seguro de que desea eliminar la fuente de financiamiento <strong>{{ pending.item.description }}</strong>? Se retirará de la grilla. El estado Activo se mantiene independiente.
         } @else if (pending.item.active) {
           ¿Está seguro de que desea inactivar la fuente de financiamiento <strong>{{ pending.item.description }}</strong>? Dejará de estar disponible para nuevas asignaciones.
         } @else {

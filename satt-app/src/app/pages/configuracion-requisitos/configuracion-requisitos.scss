@@ -24,7 +24,7 @@
   border-radius: 14px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
-.page-header { padding: 1.4rem 1.7rem; h1 { margin: 0.3rem 0; font-size: 1.45rem; } p { margin: 0; color: var(--muted); font-size: 0.86rem; } }
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: 1.4rem 1.7rem; h1 { margin: 0.3rem 0; font-size: 1.45rem; } p { margin: 0; color: var(--muted); font-size: 0.86rem; } }
 
 .eyebrow { color: var(--blue); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .muted { color: var(--muted); font-size: 0.8rem; }
@@ -47,6 +47,13 @@
 .btn-primary { background: var(--primary); color: #fff; &:hover:not(:disabled) { background: var(--primary-dark); } }
 .btn-secondary { background: var(--surface); border-color: var(--blue-border); color: var(--blue-dark); &:hover:not(:disabled) { background: var(--blue-soft); } }
 .btn-sm { min-height: 32px; justify-self: start; }
+.button { display: inline-flex; min-height: 2.55rem; align-items: center; justify-content: center; padding: .55rem .9rem; border: 1px solid transparent; border-radius: .55rem; cursor: pointer; font: inherit; font-size: .875rem; font-weight: 650; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease; }
+.button:focus-visible, .text-button:focus-visible { outline: 3px solid rgb(37 99 235 / 28%); outline-offset: 2px; }
+.button:disabled { cursor: not-allowed; opacity: .55; }
+.button-primary { background: #ff0a41; color: #fff; }
+.button-primary:hover:not(:disabled) { background: #e5083a; }
+.button-secondary { border-color: #cbd5e1; background: #fff; color: #334155; }
+.button-secondary:hover:not(:disabled) { border-color: #93c5fd; background: #eff6ff; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; background: var(--blue-soft); border-bottom: 1px solid var(--blue-border); }
 .search-box {
@@ -75,7 +82,14 @@ th { background: #f8fafc; color: var(--blue-dark); font-size: 0.68rem; text-tran
 .status { background: #dcfce7; color: #166534; }
 .status--inactive { background: #f3f4f6; color: var(--muted); }
 
-.actions { white-space: nowrap; }
+.actions { width: 270px; white-space: nowrap; }
+.row-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: .3rem; white-space: nowrap; }
+.text-button { display: inline-flex; flex: 0 0 auto; min-height: 2rem; align-items: center; justify-content: center; gap: .35rem; padding: .38rem .5rem; border: 1px solid transparent; border-radius: .45rem; cursor: pointer; font: inherit; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.text-button:not(.text-button-danger) { border-color: #cce5ed; background: #eaf5f8; color: #0e5f82; }
+.text-button:not(.text-button-danger):hover:not(:disabled) { background: #0e5f82; color: #fff; }
+.text-button-danger { border-color: #f3d0d7; background: #fff0f2; color: #b42332; }
+.text-button-danger:hover:not(:disabled) { border-color: #b42332; background: #b42332; color: #fff; }
+.text-button:disabled { cursor: not-allowed; opacity: .5; }
 .act {
   margin: 0.1rem; padding: 0.38rem 0.6rem; border: 1px solid var(--blue-border); border-radius: 6px;
   background: var(--surface); color: var(--blue-dark); font: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer;
@@ -199,6 +213,8 @@ select {
 
 @media (max-width: 760px) {
   .requirements-page { padding: 0.75rem; }
+  .page-header { align-items: stretch; flex-direction: column; }
+  .page-header > .button { width: 100%; }
   .form-grid, .option-grid, .mapping { grid-template-columns: 1fr; }
   .full { grid-column: auto; }
   .toolbar { align-items: stretch; }
@@ -208,3 +224,5 @@ select {
 
 .api-status { margin: 0 0 .75rem; padding: .65rem .9rem; border: 1px solid #c7d7f5; border-radius: .7rem; background: #eef4ff; color: #1e3a8a; font-size: .85rem; font-weight: 600; }
 .api-status--error { border-color: #ffc2cf; background: #fff1f4; color: #b0002a; }
+.inactivation-confirm { width: min(100%, 28rem); }
+.inactivation-confirm > p { padding: 0 1.35rem; color: #475569; line-height: 1.5; }

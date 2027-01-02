@@ -185,7 +185,7 @@
       </h2>
       <p class="confirmation-copy">
         @if (pending.kind === 'delete') {
-          ¿Está seguro de que desea eliminar el ODS <strong>{{ pending.item.name }}</strong>? Se retirará del catálogo: SATT.API no borra ODS, lo conserva en estado Inactivo.
+          ¿Está seguro de que desea eliminar el ODS <strong>{{ pending.item.name }}</strong>? Se retirará de la grilla. El estado Activo se mantiene independiente.
         } @else if (pending.item.active) {
           ¿Está seguro de que desea inactivar el ODS <strong>{{ pending.item.name }}</strong>? Dejará de estar disponible para nuevas asignaciones.
         } @else {
